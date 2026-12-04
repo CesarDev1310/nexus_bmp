@@ -1,0 +1,62 @@
+# HU-077 CA2: cualquier trabajo en rojo debe impedir la integración (protección de rama).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run setup:env
+      - run: npm run db:up
+      - run: npm run verify
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run e2e -w apps/web
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: >-
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0
+          detect --source=/repo --redact --verbose
+
+  dependencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Producción: sin excepciones. Herramientas de desarrollo: ver la excepción de `tar`
+      # en docs/verificaciones-diferidas.md.
+      - run: npm audit --omit=dev
+      - run: npm audit --audit-level=critical
+
+  imagenes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run setup:env
+      - run: docker compose --profile app up -d --build --wait db api web
+      - run: curl --fail --insecure --retry 10 --retry-all-errors https://localhost:8443/
+      - name: La API responde por TLS con su formato de error
+        run: |
+          curl --insecure --silent https://localhost:8443/api/v1/noexiste | grep -q '"codigo":"NO_ENCONTRADO"'

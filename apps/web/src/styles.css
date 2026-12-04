@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+@layer base {
+  body {
+    @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
+  }
+
+  /* Foco visible en toda la interfaz (WCAG 2.2 AA). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-700;
+  }
+}
+
+@utility boton {
+  @apply min-h-11 cursor-pointer rounded-md px-4 py-2 font-medium disabled:cursor-wait disabled:opacity-60;
+}
+
+@utility boton-primario {
+  @apply boton bg-blue-700 text-white hover:bg-blue-800;
+}
+
+@utility boton-secundario {
+  @apply boton border border-slate-400 bg-white text-slate-800 hover:bg-slate-100;
+}
+
+@utility campo {
+  @apply min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 py-2 aria-invalid:border-red-700;
+}

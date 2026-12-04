@@ -1,0 +1,29 @@
+# Pila local con TLS (HU-077 CA5). El certificado lo firma la autoridad interna de Caddy.
+{
+	auto_https disable_redirects
+}
+
+:80 {
+	redir https://localhost:8443{uri} permanent
+}
+
+https://localhost {
+	tls internal
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

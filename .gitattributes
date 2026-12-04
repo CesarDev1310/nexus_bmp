@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Los CSV de QA se guardan tal cual (CRLF).
+*.csv -text
+*.png binary
+*.jpg binary
+*.pdf binary

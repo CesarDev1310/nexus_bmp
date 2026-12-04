@@ -1,0 +1,31 @@
+{
+  "name": "nexus",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup:env": "node scripts/setup-env.mjs",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w apps/api",
+    "db:seed": "npm run seed -w apps/api",
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:web": "npm start -w apps/web",
+    "format": "prettier --write \"apps/**/*.{ts,html,css,json}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,html,css,json}\"",
+    "lint": "npm run lint --workspaces",
+    "boundaries": "npm run boundaries -w apps/api",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces",
+    "openapi:check": "npm run openapi:check -w apps/api",
+    "verify": "npm run format:check && npm run lint && npm run boundaries && npm run build && npm run openapi:check && npm test"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.0"
+  }
+}

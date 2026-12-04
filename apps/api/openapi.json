@@ -1,0 +1,372 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_iniciar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredencialesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_renovar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_cerrar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sesion": {
+      "get": {
+        "operationId": "AuthController_ver",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/continuar": {
+      "post": {
+        "operationId": "AuthController_continuar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/notificaciones/no-leidas": {
+      "get": {
+        "operationId": "NotificacionesController_noLeidas",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoLeidasDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "NEXUS Business Management Platform",
+    "description": "",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "nx_acceso"
+      }
+    },
+    "schemas": {
+      "ErrorDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "campo": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlacionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "codigo",
+          "mensaje",
+          "campo",
+          "correlacionId"
+        ]
+      },
+      "CredencialesDto": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "correo",
+          "password"
+        ]
+      },
+      "UsuarioDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombres": {
+            "type": "string"
+          },
+          "apellidos": {
+            "type": "string"
+          },
+          "correo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombres",
+          "apellidos",
+          "correo"
+        ]
+      },
+      "EmpresaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombreComercial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombreComercial"
+        ]
+      },
+      "SesionDto": {
+        "type": "object",
+        "properties": {
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioDto"
+          },
+          "empresa": {
+            "$ref": "#/components/schemas/EmpresaDto"
+          },
+          "expiraEnSegundos": {
+            "type": "number",
+            "description": "Segundos hasta expirar si la persona no actúa."
+          },
+          "limitadaPorDuracionMaxima": {
+            "type": "boolean",
+            "description": "El límite es la duración máxima, no la inactividad."
+          }
+        },
+        "required": [
+          "usuario",
+          "empresa",
+          "expiraEnSegundos",
+          "limitadaPorDuracionMaxima"
+        ]
+      },
+      "NoLeidasDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total"
+        ]
+      }
+    }
+  }
+}

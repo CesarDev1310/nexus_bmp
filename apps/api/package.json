@@ -1,0 +1,52 @@
+{
+  "name": "@nexus/api",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:dev": "ts-node src/main.ts",
+    "migrate": "node scripts/migrate.js",
+    "seed": "ts-node seeds/seed.ts",
+    "lint": "eslint src test seeds",
+    "boundaries": "depcruise src --config .dependency-cruiser.cjs",
+    "openapi": "ts-node scripts/openapi.ts",
+    "openapi:check": "ts-node scripts/openapi.ts --check",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.4.0",
+    "argon2": "^0.45.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.0.0",
+    "helmet": "^8.1.0",
+    "kysely": "^0.28.0",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@nestjs/testing": "^11.1.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^7.2.0",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^9.39.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.1.0",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
