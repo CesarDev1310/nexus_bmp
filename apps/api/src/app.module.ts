@@ -3,10 +3,16 @@ import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import type { ValidationError } from 'class-validator';
 import { FiltroErrores } from './http/filtro-errores';
 import { ProteccionGuard } from './http/proteccion.guard';
+import { AccesosModule } from './modules/accesos';
+import { AdministracionModule } from './modules/administracion';
 import { AuditoriaModule } from './modules/auditoria';
+import { CorreoModule } from './modules/correo';
 import { EmpresasModule } from './modules/empresas';
 import { IdentidadModule } from './modules/identidad';
 import { NotificacionesModule } from './modules/notificaciones';
+import { OperacionModule } from './modules/operacion';
+import { OrganizacionModule } from './modules/organizacion';
+import { SolicitudesModule } from './modules/solicitudes';
 import { CompartidoModule } from './shared/compartido.module';
 import { ErrorValidacion } from './shared/errores';
 
@@ -22,10 +28,16 @@ function errorDeValidacion(errores: ValidationError[]): ErrorValidacion {
 @Module({
   imports: [
     CompartidoModule,
+    OperacionModule,
     AuditoriaModule,
+    CorreoModule,
     EmpresasModule,
     IdentidadModule,
+    AccesosModule,
+    OrganizacionModule,
+    AdministracionModule,
     NotificacionesModule,
+    SolicitudesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ProteccionGuard },

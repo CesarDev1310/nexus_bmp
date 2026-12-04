@@ -1,6 +1,95 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "SaludController_ver",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaludDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaludDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "operacion"
+        ]
+      }
+    },
+    "/api/v1/operacion/metricas": {
+      "get": {
+        "operationId": "MetricasController_metricas",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": "Bearer METRICS_TOKEN",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "operacion"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "AuthController_iniciar",
@@ -29,10 +118,322 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SesionDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DesafioDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa": {
+      "post": {
+        "operationId": "AuthController_segundoFactor",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegundoFactorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/SesionDto"
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/configuracion": {
+      "post": {
+        "operationId": "AuthController_prepararSegundoFactor",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracionMfaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/activar": {
+      "post": {
+        "operationId": "AuthController_activarSegundoFactor",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigosDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/recuperar": {
+      "post": {
+        "operationId": "AuthController_recuperar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecuperarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/restablecer": {
+      "post": {
+        "operationId": "AuthController_restablecer",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnlaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/activar": {
+      "post": {
+        "operationId": "AuthController_activar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnlaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/contrasena": {
+      "post": {
+        "operationId": "AuthController_cambiarContrasena",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioContrasenaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
           },
           "default": {
             "description": "Error",
@@ -192,6 +593,2427 @@
         ]
       }
     },
+    "/api/v1/plataforma/superadministradores": {
+      "get": {
+        "operationId": "SuperadminController_listar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuperadministradorDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "post": {
+        "operationId": "SuperadminController_invitar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperadminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/reenviar-invitacion": {
+      "post": {
+        "operationId": "SuperadminController_reenviar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/desactivar": {
+      "post": {
+        "operationId": "SuperadminController_desactivar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/bloquear": {
+      "post": {
+        "operationId": "SuperadminController_bloquear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/activar": {
+      "post": {
+        "operationId": "SuperadminController_activar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/restablecer-contrasena": {
+      "post": {
+        "operationId": "SuperadminController_restablecerContrasena",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/superadministradores/{id}/restablecer-mfa": {
+      "post": {
+        "operationId": "SuperadminController_restablecerMfa",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/mi-acceso": {
+      "get": {
+        "operationId": "AccesosController_miAcceso",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiAccesoDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accesos"
+        ]
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "operationId": "AccesosController_listar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RolDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accesos"
+        ]
+      },
+      "post": {
+        "operationId": "AccesosController_crear",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolNuevoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accesos"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}": {
+      "put": {
+        "operationId": "AccesosController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accesos"
+        ]
+      },
+      "delete": {
+        "operationId": "AccesosController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accesos"
+        ]
+      }
+    },
+    "/api/v1/areas": {
+      "get": {
+        "operationId": "EstructuraController_areas",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AreaDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      },
+      "post": {
+        "operationId": "EstructuraController_crearArea",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      }
+    },
+    "/api/v1/areas/{id}": {
+      "put": {
+        "operationId": "EstructuraController_editarArea",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      }
+    },
+    "/api/v1/cargos": {
+      "get": {
+        "operationId": "EstructuraController_cargos",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CargoDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      },
+      "post": {
+        "operationId": "EstructuraController_crearCargo",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CargoNuevoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      }
+    },
+    "/api/v1/cargos/{id}": {
+      "put": {
+        "operationId": "EstructuraController_editarCargo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CargoEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "organizacion"
+        ]
+      }
+    },
+    "/api/v1/usuarios": {
+      "get": {
+        "operationId": "UsuariosController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Invitado",
+                "Activo",
+                "Inactivo",
+                "Bloqueado"
+              ]
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UsuarioEmpresaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "post": {
+        "operationId": "UsuariosController_invitar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}": {
+      "get": {
+        "operationId": "UsuariosController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioEmpresaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "put": {
+        "operationId": "UsuariosController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/roles": {
+      "put": {
+        "operationId": "UsuariosController_cambiarRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolesUsuarioDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/reenviar-invitacion": {
+      "post": {
+        "operationId": "UsuariosController_reenviar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/anular-invitacion": {
+      "post": {
+        "operationId": "UsuariosController_anular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/pendientes": {
+      "get": {
+        "operationId": "UsuariosController_pendientes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/desactivar": {
+      "post": {
+        "operationId": "UsuariosController_desactivar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InhabilitacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/reactivar": {
+      "post": {
+        "operationId": "UsuariosController_reactivar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/bloquear": {
+      "post": {
+        "operationId": "UsuariosController_bloquear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InhabilitacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/desbloquear": {
+      "post": {
+        "operationId": "UsuariosController_desbloquear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/revocar-sesiones": {
+      "post": {
+        "operationId": "UsuariosController_revocar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/restablecer-mfa": {
+      "post": {
+        "operationId": "UsuariosController_restablecerMfa",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoAccionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/alertas-organizacion": {
+      "get": {
+        "operationId": "UsuariosController_alertas",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertaOrganizacionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/alertas-organizacion/{id}/resolver": {
+      "post": {
+        "operationId": "UsuariosController_resolver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/perfil": {
+      "get": {
+        "operationId": "UsuariosController_perfil",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioEmpresaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "put": {
+        "operationId": "UsuariosController_editarPerfil",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfilEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas": {
+      "get": {
+        "operationId": "PlataformaEmpresasController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EmpresaDetalleDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "post": {
+        "operationId": "PlataformaEmpresasController_registrar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}": {
+      "get": {
+        "operationId": "PlataformaEmpresasController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDetalleDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "put": {
+        "operationId": "PlataformaEmpresasController_modificar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/estado": {
+      "post": {
+        "operationId": "PlataformaEmpresasController_cambiarEstado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioEstadoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/modulos": {
+      "get": {
+        "operationId": "PlataformaEmpresasController_modulos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstadoModuloDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "put": {
+        "operationId": "PlataformaEmpresasController_cambiarModulos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModulosDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/administradores": {
+      "get": {
+        "operationId": "PlataformaEmpresasController_administradores",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "post": {
+        "operationId": "PlataformaEmpresasController_invitarAdministrador",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministradorNuevoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/administradores/{usuarioId}/reenviar-invitacion": {
+      "post": {
+        "operationId": "PlataformaEmpresasController_reenviarInvitacion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/administradores/{usuarioId}/restablecer-mfa": {
+      "post": {
+        "operationId": "PlataformaEmpresasController_restablecerMfa",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/empresa": {
+      "get": {
+        "operationId": "EmpresaController_empresa",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDetalleDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      }
+    },
+    "/api/v1/empresa/parametros": {
+      "put": {
+        "operationId": "EmpresaController_actualizar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParametrosDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      }
+    },
+    "/api/v1/empresa/logo": {
+      "put": {
+        "operationId": "EmpresaController_guardarLogo",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "archivo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      },
+      "get": {
+        "operationId": "EmpresaController_logo",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      }
+    },
     "/api/v1/notificaciones/no-leidas": {
       "get": {
         "operationId": "NotificacionesController_noLeidas",
@@ -228,6 +3050,1651 @@
         },
         "tags": [
           "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/notificaciones": {
+      "get": {
+        "operationId": "NotificacionesController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NotificacionDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/notificaciones/leidas": {
+      "post": {
+        "operationId": "NotificacionesController_marcarTodas",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/notificaciones/{id}/leida": {
+      "post": {
+        "operationId": "NotificacionesController_marcar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/tipos-solicitud": {
+      "get": {
+        "operationId": "TiposController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TipoVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      },
+      "post": {
+        "operationId": "TiposController_crear",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TipoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      }
+    },
+    "/api/v1/tipos-solicitud/{id}": {
+      "get": {
+        "operationId": "TiposController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TipoVistaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      },
+      "put": {
+        "operationId": "TiposController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TipoEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      }
+    },
+    "/api/v1/tipos-solicitud/{id}/flujo": {
+      "put": {
+        "operationId": "TiposController_activarFlujo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlujoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      }
+    },
+    "/api/v1/solicitudes": {
+      "get": {
+        "operationId": "SolicitudesController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "codigo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipoId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Borrador",
+                "En revisión",
+                "Observada",
+                "Aprobada",
+                "Rechazada",
+                "Cancelada",
+                "Cerrada"
+              ]
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solicitanteId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "aprobadorId",
+            "required": false,
+            "in": "query",
+            "description": "Con etapa asignada o ya decidida por esa persona.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pendienteDe",
+            "required": false,
+            "in": "query",
+            "description": "Con una etapa pendiente de esa persona.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vencida",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "bandeja",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "por_aprobar",
+                "sin_aprobador"
+              ]
+            }
+          },
+          {
+            "name": "orden",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "reciente",
+              "type": "string",
+              "enum": [
+                "reciente",
+                "antiguo",
+                "codigo",
+                "codigo_desc"
+              ]
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ElementoSolicitudDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      },
+      "post": {
+        "operationId": "SolicitudesController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/resumen": {
+      "get": {
+        "operationId": "SolicitudesController_resumen",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/opciones": {
+      "get": {
+        "operationId": "SolicitudesController_opciones",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/exportar": {
+      "post": {
+        "operationId": "SolicitudesController_exportar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportacionNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/exportaciones/{id}": {
+      "get": {
+        "operationId": "SolicitudesController_exportacion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportacionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/exportaciones/{id}/archivo": {
+      "get": {
+        "operationId": "SolicitudesController_archivoExportado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}": {
+      "get": {
+        "operationId": "SolicitudesController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleSolicitudDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      },
+      "put": {
+        "operationId": "SolicitudesController_guardar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BorradorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/enviar": {
+      "post": {
+        "operationId": "SolicitudesController_enviar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/reenviar": {
+      "post": {
+        "operationId": "SolicitudesController_reenviar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReenvioDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/cancelar": {
+      "post": {
+        "operationId": "SolicitudesController_cancelar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/aprobar": {
+      "post": {
+        "operationId": "SolicitudesController_aprobar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/rechazar": {
+      "post": {
+        "operationId": "SolicitudesController_rechazar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/observar": {
+      "post": {
+        "operationId": "SolicitudesController_observar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/anular": {
+      "post": {
+        "operationId": "SolicitudesController_anular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnulacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/reasignar": {
+      "post": {
+        "operationId": "SolicitudesController_reasignar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasignacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/adjuntos": {
+      "post": {
+        "operationId": "AdjuntosController_subir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "archivo": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "requisito": {
+                    "type": "string"
+                  },
+                  "sensible": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adjuntos"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/adjuntos/{adjuntoId}": {
+      "delete": {
+        "operationId": "AdjuntosController_retirar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adjuntoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adjuntos"
+        ]
+      }
+    },
+    "/api/v1/adjuntos/{id}/sensible": {
+      "put": {
+        "operationId": "AdjuntosController_marcar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensibleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adjuntos"
+        ]
+      }
+    },
+    "/api/v1/adjuntos/{id}/enlace": {
+      "post": {
+        "operationId": "AdjuntosController_enlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adjuntos"
+        ]
+      }
+    },
+    "/api/v1/descargas/{token}": {
+      "get": {
+        "operationId": "AdjuntosController_descargar",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adjuntos"
         ]
       }
     }
@@ -274,21 +4741,46 @@
           "correlacionId"
         ]
       },
-      "CredencialesDto": {
+      "ComponentesDto": {
         "type": "object",
         "properties": {
-          "correo": {
+          "baseDeDatos": {
             "type": "string",
-            "maxLength": 254
+            "enum": [
+              "ok",
+              "error"
+            ]
           },
-          "password": {
+          "almacenamiento": {
             "type": "string",
-            "maxLength": 128
+            "enum": [
+              "ok",
+              "error"
+            ]
           }
         },
         "required": [
-          "correo",
-          "password"
+          "baseDeDatos",
+          "almacenamiento"
+        ]
+      },
+      "SaludDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "componentes": {
+            "$ref": "#/components/schemas/ComponentesDto"
+          }
+        },
+        "required": [
+          "estado",
+          "componentes"
         ]
       },
       "UsuarioDto": {
@@ -338,7 +4830,14 @@
             "$ref": "#/components/schemas/UsuarioDto"
           },
           "empresa": {
-            "$ref": "#/components/schemas/EmpresaDto"
+            "nullable": true,
+            "description": "Nulo en la plataforma.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmpresaDto"
+              }
+            ]
           },
           "expiraEnSegundos": {
             "type": "number",
@@ -347,13 +4846,1230 @@
           "limitadaPorDuracionMaxima": {
             "type": "boolean",
             "description": "El límite es la duración máxima, no la inactividad."
+          },
+          "esPlataforma": {
+            "type": "boolean"
+          },
+          "mfaPendiente": {
+            "type": "boolean",
+            "description": "Debe configurar el segundo factor antes de continuar."
           }
         },
         "required": [
           "usuario",
           "empresa",
           "expiraEnSegundos",
-          "limitadaPorDuracionMaxima"
+          "limitadaPorDuracionMaxima",
+          "esPlataforma",
+          "mfaPendiente"
+        ]
+      },
+      "DesafioDto": {
+        "type": "object",
+        "properties": {
+          "mfaRequerido": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "desafio": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfaRequerido",
+          "desafio"
+        ]
+      },
+      "CredencialesDto": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "correo",
+          "password"
+        ]
+      },
+      "SegundoFactorDto": {
+        "type": "object",
+        "properties": {
+          "desafio": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Entregado por el ingreso."
+          },
+          "codigo": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Código TOTP de 6 dígitos o código de recuperación."
+          }
+        },
+        "required": [
+          "desafio",
+          "codigo"
+        ]
+      },
+      "ConfiguracionMfaDto": {
+        "type": "object",
+        "properties": {
+          "secreto": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "qr": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "secreto",
+          "uri",
+          "qr"
+        ]
+      },
+      "CodigoDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "codigo"
+        ]
+      },
+      "CodigosDto": {
+        "type": "object",
+        "properties": {
+          "codigos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "codigos"
+        ]
+      },
+      "RecuperarDto": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "correo"
+        ]
+      },
+      "EnlaceDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
+      "CambioContrasenaDto": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "nueva": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "actual",
+          "nueva"
+        ]
+      },
+      "SuperadministradorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "correo": {
+            "type": "string"
+          },
+          "nombres": {
+            "type": "string"
+          },
+          "apellidos": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "mfaActivo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "correo",
+          "nombres",
+          "apellidos",
+          "estado",
+          "mfaActivo"
+        ]
+      },
+      "SuperadminDto": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "nombres": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "apellidos": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "correo",
+          "nombres",
+          "apellidos"
+        ]
+      },
+      "MotivoDto": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "motivo"
+        ]
+      },
+      "MiAccesoDto": {
+        "type": "object",
+        "properties": {
+          "modulos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "configuracion",
+                "solicitudes",
+                "compras",
+                "inventario",
+                "gastos",
+                "documentos",
+                "tareas",
+                "reportes",
+                "auditoria"
+              ]
+            }
+          },
+          "permisos": {
+            "type": "object",
+            "description": "Clave `modulo.operacion` de cada permiso efectivo y su alcance.",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "propios",
+                "area",
+                "empresa"
+              ]
+            }
+          },
+          "especiales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "documentos.sensibles",
+                "solicitudes.modificar_cerradas",
+                "gastos.anular"
+              ]
+            }
+          },
+          "auditorPuro": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "modulos",
+          "permisos",
+          "especiales",
+          "auditorPuro"
+        ]
+      },
+      "PermisoDto": {
+        "type": "object",
+        "properties": {
+          "modulo": {
+            "type": "string",
+            "enum": [
+              "configuracion",
+              "solicitudes",
+              "compras",
+              "inventario",
+              "gastos",
+              "documentos",
+              "tareas",
+              "reportes",
+              "auditoria"
+            ]
+          },
+          "operacion": {
+            "type": "string",
+            "enum": [
+              "consultar",
+              "crear",
+              "editar",
+              "aprobar",
+              "eliminar",
+              "exportar"
+            ]
+          },
+          "alcance": {
+            "type": "string",
+            "enum": [
+              "propios",
+              "area",
+              "empresa"
+            ]
+          }
+        },
+        "required": [
+          "modulo",
+          "operacion",
+          "alcance"
+        ]
+      },
+      "RolDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermisoDto"
+            }
+          },
+          "especiales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "documentos.sensibles",
+                "solicitudes.modificar_cerradas",
+                "gastos.anular"
+              ]
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "clave": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "usuarios": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "permisos",
+          "especiales",
+          "id",
+          "clave",
+          "version",
+          "usuarios"
+        ]
+      },
+      "RolNuevoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermisoDto"
+            }
+          },
+          "especiales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "documentos.sensibles",
+                "solicitudes.modificar_cerradas",
+                "gastos.anular"
+              ]
+            }
+          }
+        },
+        "required": [
+          "nombre",
+          "permisos",
+          "especiales"
+        ]
+      },
+      "RolEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermisoDto"
+            }
+          },
+          "especiales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "documentos.sensibles",
+                "solicitudes.modificar_cerradas",
+                "gastos.anular"
+              ]
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "permisos",
+          "especiales",
+          "version"
+        ]
+      },
+      "AreaDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "padreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jefeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activa": {
+            "type": "boolean",
+            "default": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "nivel": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "version",
+          "id",
+          "nivel"
+        ]
+      },
+      "AreaNuevaDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "padreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jefeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activa": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "nombre"
+        ]
+      },
+      "AreaEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "padreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jefeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activa": {
+            "type": "boolean",
+            "default": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "version"
+        ]
+      },
+      "CargoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "superiorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "version",
+          "id"
+        ]
+      },
+      "CargoNuevoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "superiorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "nombre"
+        ]
+      },
+      "CargoEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "superiorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "version"
+        ]
+      },
+      "RolAsignadoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "clave": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "clave"
+        ]
+      },
+      "UsuarioEmpresaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombres": {
+            "type": "string"
+          },
+          "apellidos": {
+            "type": "string"
+          },
+          "correo": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Invitado",
+              "Activo",
+              "Inactivo",
+              "Bloqueado"
+            ]
+          },
+          "bloqueadoTemporalmente": {
+            "type": "boolean"
+          },
+          "areaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "cargoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolAsignadoDto"
+            }
+          },
+          "mfaActivo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "nombres",
+          "apellidos",
+          "correo",
+          "estado",
+          "bloqueadoTemporalmente",
+          "areaId",
+          "cargoId",
+          "roles",
+          "mfaActivo",
+          "version"
+        ]
+      },
+      "InvitacionDto": {
+        "type": "object",
+        "properties": {
+          "nombres": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "apellidos": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cargoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "rolIds": {
+            "description": "Colaborador se añade solo.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "nombres",
+          "apellidos",
+          "correo"
+        ]
+      },
+      "PersonaEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombres": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "apellidos": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cargoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombres",
+          "apellidos",
+          "version"
+        ]
+      },
+      "RolesUsuarioDto": {
+        "type": "object",
+        "properties": {
+          "rolIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rolIds"
+        ]
+      },
+      "InhabilitacionDto": {
+        "type": "object",
+        "properties": {
+          "urgente": {
+            "type": "boolean",
+            "description": "Continúa sin reemplazar sus responsabilidades."
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "MotivoAccionDto": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "motivo"
+        ]
+      },
+      "AlertaOrganizacionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "usuarioId": {
+            "type": "string"
+          },
+          "pendientes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resueltaEn": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "usuarioId",
+          "pendientes",
+          "motivo",
+          "fechaCreacion",
+          "resueltaEn"
+        ]
+      },
+      "PerfilEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombres": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "apellidos": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombres",
+          "apellidos",
+          "version"
+        ]
+      },
+      "EmpresaDetalleDto": {
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "nombreComercial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "identificadorTributario": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "pais": {
+            "type": "string",
+            "maxLength": 2,
+            "description": "ISO 3166-1 alfa-2."
+          },
+          "direccion": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "moneda": {
+            "type": "string",
+            "maxLength": 3,
+            "description": "ISO 4217."
+          },
+          "zonaHoraria": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Zona IANA."
+          },
+          "correoContacto": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "telefonoContacto": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "E.164."
+          },
+          "version": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Activa",
+              "Suspendida",
+              "Desactivada"
+            ]
+          },
+          "modulos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "configuracion",
+                "solicitudes",
+                "compras",
+                "inventario",
+                "gastos",
+                "documentos",
+                "tareas",
+                "reportes",
+                "auditoria"
+              ]
+            }
+          },
+          "formatoFecha": {
+            "type": "string"
+          },
+          "idioma": {
+            "type": "string"
+          },
+          "prefijoSolicitud": {
+            "type": "string"
+          },
+          "aprobadorRespaldoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "tieneLogo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "razonSocial",
+          "nombreComercial",
+          "identificadorTributario",
+          "pais",
+          "direccion",
+          "moneda",
+          "zonaHoraria",
+          "correoContacto",
+          "telefonoContacto",
+          "version",
+          "id",
+          "estado",
+          "modulos",
+          "formatoFecha",
+          "idioma",
+          "prefijoSolicitud",
+          "aprobadorRespaldoId",
+          "tieneLogo"
+        ]
+      },
+      "EmpresaNuevaDto": {
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "nombreComercial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "identificadorTributario": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "pais": {
+            "type": "string",
+            "maxLength": 2,
+            "description": "ISO 3166-1 alfa-2."
+          },
+          "direccion": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "moneda": {
+            "type": "string",
+            "maxLength": 3,
+            "description": "ISO 4217."
+          },
+          "zonaHoraria": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Zona IANA."
+          },
+          "correoContacto": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "telefonoContacto": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "E.164."
+          }
+        },
+        "required": [
+          "razonSocial",
+          "nombreComercial",
+          "identificadorTributario",
+          "pais",
+          "direccion",
+          "moneda",
+          "zonaHoraria",
+          "correoContacto",
+          "telefonoContacto"
+        ]
+      },
+      "EmpresaEdicionDto": {
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "nombreComercial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "identificadorTributario": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "pais": {
+            "type": "string",
+            "maxLength": 2,
+            "description": "ISO 3166-1 alfa-2."
+          },
+          "direccion": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "moneda": {
+            "type": "string",
+            "maxLength": 3,
+            "description": "ISO 4217."
+          },
+          "zonaHoraria": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Zona IANA."
+          },
+          "correoContacto": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "telefonoContacto": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "E.164."
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "razonSocial",
+          "nombreComercial",
+          "identificadorTributario",
+          "pais",
+          "direccion",
+          "moneda",
+          "zonaHoraria",
+          "correoContacto",
+          "telefonoContacto",
+          "version"
+        ]
+      },
+      "CambioEstadoDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Activa",
+              "Suspendida",
+              "Desactivada"
+            ]
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "estado",
+          "motivo"
+        ]
+      },
+      "EstadoModuloDto": {
+        "type": "object",
+        "properties": {
+          "modulo": {
+            "type": "string",
+            "enum": [
+              "configuracion",
+              "solicitudes",
+              "compras",
+              "inventario",
+              "gastos",
+              "documentos",
+              "tareas",
+              "reportes",
+              "auditoria"
+            ]
+          },
+          "habilitado": {
+            "type": "boolean"
+          },
+          "procesosAbiertos": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "modulo",
+          "habilitado",
+          "procesosAbiertos"
+        ]
+      },
+      "ModulosDto": {
+        "type": "object",
+        "properties": {
+          "modulos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "configuracion",
+                "solicitudes",
+                "compras",
+                "inventario",
+                "gastos",
+                "documentos",
+                "tareas",
+                "reportes",
+                "auditoria"
+              ]
+            }
+          }
+        },
+        "required": [
+          "modulos"
+        ]
+      },
+      "AdministradorNuevoDto": {
+        "type": "object",
+        "properties": {
+          "nombres": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "apellidos": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "nombres",
+          "apellidos",
+          "correo"
+        ]
+      },
+      "ParametrosDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "formatoFecha": {
+            "type": "string",
+            "enum": [
+              "DD/MM/YYYY",
+              "YYYY-MM-DD",
+              "MM/DD/YYYY"
+            ]
+          },
+          "zonaHoraria": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "idioma": {
+            "type": "string",
+            "enum": [
+              "es-PE"
+            ]
+          },
+          "prefijoSolicitud": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "aprobadorRespaldoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "formatoFecha",
+          "zonaHoraria",
+          "idioma",
+          "prefijoSolicitud"
         ]
       },
       "NoLeidasDto": {
@@ -365,6 +6081,1089 @@
         },
         "required": [
           "total"
+        ]
+      },
+      "NotificacionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "solicitudId": {
+            "type": "string",
+            "nullable": true
+          },
+          "creada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leidaEn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "titulo",
+          "solicitudId",
+          "creada",
+          "leidaEn"
+        ]
+      },
+      "CampoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,50}$"
+          },
+          "etiqueta": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "texto_largo",
+              "numero",
+              "importe",
+              "fecha",
+              "lista",
+              "casilla"
+            ]
+          },
+          "ayuda": {
+            "type": "object",
+            "nullable": true
+          },
+          "obligatorio": {
+            "type": "boolean"
+          },
+          "minimo": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "maximo": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "opciones": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "principal": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "etiqueta",
+          "tipo",
+          "obligatorio"
+        ]
+      },
+      "AdjuntoRequeridoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,50}$"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "obligatorio": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "obligatorio"
+        ]
+      },
+      "EtapaDto": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "usuario",
+              "rol",
+              "jefe_area",
+              "jefe_superior"
+            ]
+          },
+          "usuarioId": {
+            "type": "object",
+            "nullable": true
+          },
+          "rolId": {
+            "type": "object",
+            "nullable": true
+          },
+          "ambito": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "area",
+              "empresa"
+            ]
+          },
+          "plazoHoras": {
+            "type": "object",
+            "nullable": true,
+            "description": "Horas calendario, de 1 a 720."
+          }
+        },
+        "required": [
+          "tipo"
+        ]
+      },
+      "TipoVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "versionFormulario": {
+            "type": "number"
+          },
+          "conFlujo": {
+            "type": "boolean"
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoDto"
+            }
+          },
+          "adjuntos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjuntoRequeridoDto"
+            }
+          },
+          "etapas": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "activo",
+          "version",
+          "versionFormulario",
+          "conFlujo",
+          "campos",
+          "adjuntos",
+          "etapas"
+        ]
+      },
+      "TipoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoDto"
+            }
+          },
+          "adjuntos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjuntoRequeridoDto"
+            }
+          }
+        },
+        "required": [
+          "nombre",
+          "activo",
+          "campos",
+          "adjuntos"
+        ]
+      },
+      "TipoEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoDto"
+            }
+          },
+          "adjuntos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjuntoRequeridoDto"
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "activo",
+          "campos",
+          "adjuntos",
+          "version"
+        ]
+      },
+      "FlujoDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "etapas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "etapas"
+        ]
+      },
+      "ReferenciaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "ElementoSolicitudDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "asunto": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observada",
+              "Aprobada",
+              "Rechazada",
+              "Cancelada",
+              "Cerrada"
+            ]
+          },
+          "solicitante": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDto"
+              }
+            ]
+          },
+          "importe": {
+            "type": "string",
+            "nullable": true
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "fechaCreacion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fechaEnvio": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "aprobadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "venceEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "vencida": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "asunto",
+          "tipo",
+          "estado",
+          "solicitante",
+          "area",
+          "importe",
+          "moneda",
+          "tipoCambio",
+          "fechaCreacion",
+          "fechaEnvio",
+          "version",
+          "aprobadores",
+          "venceEn",
+          "vencida"
+        ]
+      },
+      "ResumenDto": {
+        "type": "object",
+        "properties": {
+          "pendientes": {
+            "type": "number"
+          },
+          "observadas": {
+            "type": "number"
+          },
+          "aprobadas": {
+            "type": "number"
+          },
+          "rechazadas": {
+            "type": "number"
+          },
+          "vencidas": {
+            "type": "number",
+            "description": "Marca sobre las pendientes; no se suma al total."
+          },
+          "total": {
+            "type": "number"
+          },
+          "porAprobar": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pendientes",
+          "observadas",
+          "aprobadas",
+          "rechazadas",
+          "vencidas",
+          "total",
+          "porAprobar"
+        ]
+      },
+      "OpcionesDto": {
+        "type": "object",
+        "properties": {
+          "tipos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "solicitantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "aprobadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          }
+        },
+        "required": [
+          "tipos",
+          "areas",
+          "solicitantes",
+          "aprobadores"
+        ]
+      },
+      "ExportacionNuevaDto": {
+        "type": "object",
+        "properties": {
+          "pagina": {
+            "type": "number",
+            "default": 1
+          },
+          "tamano": {
+            "type": "number",
+            "default": 20,
+            "maximum": 100
+          },
+          "buscar": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "tipoId": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observada",
+              "Aprobada",
+              "Rechazada",
+              "Cancelada",
+              "Cerrada"
+            ]
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "solicitanteId": {
+            "type": "string"
+          },
+          "aprobadorId": {
+            "type": "string",
+            "description": "Con etapa asignada o ya decidida por esa persona."
+          },
+          "pendienteDe": {
+            "type": "string",
+            "description": "Con una etapa pendiente de esa persona."
+          },
+          "vencida": {
+            "type": "boolean"
+          },
+          "bandeja": {
+            "type": "string",
+            "enum": [
+              "por_aprobar",
+              "sin_aprobador"
+            ]
+          },
+          "orden": {
+            "type": "string",
+            "enum": [
+              "reciente",
+              "antiguo",
+              "codigo",
+              "codigo_desc"
+            ],
+            "default": "reciente"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "ExportacionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "Lista",
+              "Fallida"
+            ]
+          },
+          "filas": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "formato",
+          "estado",
+          "filas"
+        ]
+      },
+      "FormularioDto": {
+        "type": "object",
+        "properties": {
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoDto"
+            }
+          },
+          "adjuntos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjuntoRequeridoDto"
+            }
+          }
+        },
+        "required": [
+          "campos",
+          "adjuntos"
+        ]
+      },
+      "AdjuntoVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requisito": {
+            "type": "string",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "tamano": {
+            "type": "number"
+          },
+          "analisis": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "Limpio",
+              "Infectado"
+            ]
+          },
+          "sensible": {
+            "type": "boolean"
+          },
+          "fechaCreacion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retiradoEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "requisito",
+          "nombre",
+          "tipo",
+          "tamano",
+          "analisis",
+          "sensible",
+          "fechaCreacion",
+          "retiradoEn"
+        ]
+      },
+      "EtapaVistaDto": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "aprobadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "venceEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "vencida": {
+            "type": "boolean"
+          },
+          "sinAprobador": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "numero",
+          "total",
+          "aprobadores",
+          "venceEn",
+          "vencida",
+          "sinAprobador"
+        ]
+      },
+      "EventoDto": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "usuario": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDto"
+              }
+            ]
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ronda": {
+            "type": "number"
+          },
+          "etapa": {
+            "type": "number",
+            "nullable": true
+          },
+          "comentario": {
+            "type": "string",
+            "nullable": true
+          },
+          "cambios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "de": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "a": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          }
+        },
+        "required": [
+          "tipo",
+          "usuario",
+          "fecha",
+          "ronda",
+          "etapa",
+          "comentario",
+          "cambios",
+          "de",
+          "a"
+        ]
+      },
+      "AccionesDto": {
+        "type": "object",
+        "properties": {
+          "editar": {
+            "type": "boolean"
+          },
+          "enviar": {
+            "type": "boolean"
+          },
+          "reenviar": {
+            "type": "boolean"
+          },
+          "cancelar": {
+            "type": "boolean"
+          },
+          "decidir": {
+            "type": "boolean"
+          },
+          "anular": {
+            "type": "boolean"
+          },
+          "reasignar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "editar",
+          "enviar",
+          "reenviar",
+          "cancelar",
+          "decidir",
+          "anular",
+          "reasignar"
+        ]
+      },
+      "DetalleSolicitudDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "asunto": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observada",
+              "Aprobada",
+              "Rechazada",
+              "Cancelada",
+              "Cerrada"
+            ]
+          },
+          "solicitante": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDto"
+              }
+            ]
+          },
+          "importe": {
+            "type": "string",
+            "nullable": true
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "fechaCreacion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fechaEnvio": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "formulario": {
+            "$ref": "#/components/schemas/FormularioDto"
+          },
+          "adjuntos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjuntoVistaDto"
+            }
+          },
+          "etapa": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EtapaVistaDto"
+              }
+            ]
+          },
+          "eventos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventoDto"
+            }
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesDto"
+          },
+          "soloLectura": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "asunto",
+          "tipo",
+          "estado",
+          "solicitante",
+          "area",
+          "importe",
+          "moneda",
+          "tipoCambio",
+          "fechaCreacion",
+          "fechaEnvio",
+          "version",
+          "valores",
+          "formulario",
+          "adjuntos",
+          "etapa",
+          "eventos",
+          "acciones",
+          "soloLectura"
+        ]
+      },
+      "SolicitudNuevaDto": {
+        "type": "object",
+        "properties": {
+          "tipoId": {
+            "type": "string"
+          },
+          "asunto": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "tipoId"
+        ]
+      },
+      "BorradorDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "asunto": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "version",
+          "asunto",
+          "valores"
+        ]
+      },
+      "VersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ReenvioDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "respuesta": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Obligatoria si no cambia nada."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CancelacionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Obligatorio si la solicitud ya tiene código."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "DecisionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "De 10 a 2000 caracteres para rechazar u observar."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AnulacionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "version",
+          "motivo"
+        ]
+      },
+      "ReasignacionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "aprobadorId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "motivo",
+          "aprobadorId"
+        ]
+      },
+      "SensibleDto": {
+        "type": "object",
+        "properties": {
+          "sensible": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Obligatorio para quitar la marca después del envío."
+          }
+        },
+        "required": [
+          "sensible"
         ]
       }
     }

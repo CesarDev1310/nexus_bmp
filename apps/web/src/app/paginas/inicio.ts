@@ -1,45 +1,100 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AccesoService } from '../nucleo/acceso.service';
+import { Api } from '../nucleo/api';
+import { Envio } from '../nucleo/envio';
 import { SesionService } from '../sesion/sesion.service';
+import { Mensajes } from '../ui/mensajes';
 
-/** Pantalla inicial de R0. El menú por módulos y permisos llega con HU-002. */
+interface Resumen {
+  pendientes: number;
+  observadas: number;
+  aprobadas: number;
+  rechazadas: number;
+  vencidas: number;
+  total: number;
+  porAprobar: number;
+}
+
+interface Tarjeta {
+  titulo: string;
+  valor: number;
+  filtro: Record<string, string>;
+  nota?: string;
+}
+
+/** Resumen de solicitudes según lo que cada persona puede ver (HU-014). */
 @Component({
   selector: 'app-inicio',
+  imports: [RouterLink, Mensajes],
   template: `
-    @if (servicio.sesion(); as sesion) {
-      <header class="border-b border-slate-300 bg-white">
-        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
-          <div class="min-w-0">
-            <p class="font-semibold">NEXUS</p>
-            <p class="text-sm break-words text-slate-600">{{ sesion.empresa.nombreComercial }}</p>
-          </div>
-          <button type="button" class="boton-secundario" (click)="cerrar()">Cerrar sesión</button>
-        </div>
-      </header>
-      <main class="mx-auto max-w-5xl p-4">
-        <h1 class="text-2xl font-semibold break-words">
-          Hola, {{ sesion.usuario.nombres }} {{ sesion.usuario.apellidos }}
-        </h1>
-        <p class="mt-2 break-words text-slate-700">{{ sesion.usuario.correo }}</p>
-        <p class="mt-6 rounded-md border border-slate-300 bg-white p-4">
-          Todavía no hay módulos disponibles.
-        </p>
-        @if (error()) {
-          <p role="alert" class="mt-4 text-red-700">{{ error() }}</p>
+    @if (sesion.sesion(); as actual) {
+      <h1 class="titulo">Hola, {{ actual.usuario.nombres }} {{ actual.usuario.apellidos }}</h1>
+      <p class="mt-1 break-words text-slate-700">{{ actual.usuario.correo }}</p>
+    }
+    <app-mensajes [envio]="envio" />
+
+    @if (!acceso.tiene('solicitudes')) {
+      <p class="tarjeta mt-6">Todavía no hay módulos disponibles.</p>
+    } @else if (resumen(); as cifras) {
+      <h2 class="mt-6 text-lg font-semibold">Solicitudes</h2>
+      <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        @for (tarjeta of tarjetas(cifras); track tarjeta.titulo) {
+          <li>
+            <a
+              class="tarjeta block h-full hover:bg-slate-100"
+              routerLink="/solicitudes"
+              [queryParams]="tarjeta.filtro"
+            >
+              <span class="block text-sm text-slate-700">{{ tarjeta.titulo }}</span>
+              <span class="block text-3xl font-semibold tabular-nums">{{ tarjeta.valor }}</span>
+              @if (tarjeta.nota) {
+                <span class="block text-sm text-slate-600">{{ tarjeta.nota }}</span>
+              }
+            </a>
+          </li>
         }
-      </main>
+      </ul>
+      @if (cifras.total === 0 && cifras.porAprobar === 0) {
+        <p class="mt-3">Todavía no hay solicitudes enviadas.</p>
+      }
     }
   `,
 })
 export class Inicio {
-  protected readonly servicio = inject(SesionService);
-  protected readonly error = signal<string | null>(null);
+  private readonly api = inject(Api);
+  protected readonly sesion = inject(SesionService);
+  protected readonly acceso = inject(AccesoService);
+  protected readonly envio = new Envio();
+  protected readonly resumen = signal<Resumen | null>(null);
 
-  protected async cerrar(): Promise<void> {
-    this.error.set(null);
-    try {
-      await this.servicio.cerrar();
-    } catch {
-      this.error.set('No se pudo cerrar la sesión. Intente nuevamente.');
+  constructor() {
+    if (!this.acceso.tiene('solicitudes')) return;
+    void this.envio.ejecutar(async () =>
+      this.resumen.set(await this.api.get<Resumen>('/solicitudes/resumen')),
+    );
+  }
+
+  protected tarjetas(cifras: Resumen): Tarjeta[] {
+    const lista: Tarjeta[] = [
+      { titulo: 'Pendientes', valor: cifras.pendientes, filtro: { estado: 'En revisión' } },
+      {
+        titulo: 'Vencidas',
+        valor: cifras.vencidas,
+        filtro: { vencida: 'true' },
+        nota: 'Incluidas en Pendientes',
+      },
+      { titulo: 'Observadas', valor: cifras.observadas, filtro: { estado: 'Observada' } },
+      { titulo: 'Aprobadas', valor: cifras.aprobadas, filtro: { estado: 'Aprobada' } },
+      { titulo: 'Rechazadas', valor: cifras.rechazadas, filtro: { estado: 'Rechazada' } },
+    ];
+    if (cifras.porAprobar > 0) {
+      lista.unshift({
+        titulo: 'Por aprobar',
+        valor: cifras.porAprobar,
+        filtro: { bandeja: 'por_aprobar' },
+      });
     }
+    return lista;
   }
 }

@@ -3,7 +3,8 @@ import type { Request } from 'express';
 export interface SesionActiva {
   sesionId: string;
   usuarioId: string;
-  empresaId: string;
+  /** Nulo: identidad de plataforma (Superadministrador). */
+  empresaId: string | null;
 }
 
 export type Peticion = Request & {

@@ -5,7 +5,9 @@ import { clientePg } from './soporte/pg';
 export default async function prepararBase(): Promise<void> {
   const db = await clientePg('nexus_migrator');
   try {
-    await db.query('DROP SCHEMA IF EXISTS identidad CASCADE');
+    for (const esquema of ['identidad', 'cola', 'operacion']) {
+      await db.query(`DROP SCHEMA IF EXISTS ${esquema} CASCADE`);
+    }
     await db.query('DROP SCHEMA IF EXISTS public CASCADE');
     await db.query('CREATE SCHEMA public');
 

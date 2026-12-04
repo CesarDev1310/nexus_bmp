@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { API, SesionService } from './sesion.service';
 
-const SIN_RENOVACION = [`${API}/auth/login`, `${API}/auth/refresh`, `${API}/auth/logout`];
+const SIN_RENOVACION = ['login', 'mfa', 'refresh', 'logout'].map((r) => `${API}/auth/${r}`);
 
 /**
  * Añade la cabecera contra CSRF y, ante un 401 por token de acceso vencido, renueva una vez

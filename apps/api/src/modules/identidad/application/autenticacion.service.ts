@@ -1,14 +1,24 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
-import { TenantDb } from '../../../shared/base-de-datos';
-import { DemasiadasPeticiones, NoAutenticado } from '../../../shared/errores';
+import { Inject, Injectable } from '@nestjs/common';
+import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
+import { CONFIGURACION, type Configuracion } from '../../../shared/configuracion';
+import { NoAutenticado } from '../../../shared/errores';
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import { AuditoriaService, type EventoAuditoria } from '../../auditoria';
 import { RepositorioEmpresas } from '../../empresas';
 import { motivoDeRechazo, POLITICA, type Rechazo, vigenciaSesion } from '../domain/politica';
-import { Contrasenas, type Perfil, RepositorioIdentidad, type SesionValidada } from './puertos';
-import { claveLimite, hashToken, nuevoToken } from './tokens';
+import { pasoValido } from '../domain/totp';
+import { Intentos } from './intentos.service';
+import {
+  Contrasenas,
+  type Cuenta,
+  type CuentaDetallada,
+  type Perfil,
+  RepositorioIdentidad,
+  type SesionValidada,
+} from './puertos';
+import { claveLimite, descifrarSecreto, hashCodigo, hashToken, nuevoToken } from './tokens';
 
 export interface Tokens {
   acceso: string;
@@ -17,14 +27,27 @@ export interface Tokens {
 
 export interface VistaSesion {
   usuario: Perfil;
-  empresa: { id: string; nombreComercial: string };
+  /** Nulo para el Superadministrador. */
+  empresa: { id: string; nombreComercial: string } | null;
   expiraEnSegundos: number;
   limitadaPorDuracionMaxima: boolean;
+  esPlataforma: boolean;
+  mfaPendiente: boolean;
 }
+
+export type Ingreso = { tokens: Tokens; vista: VistaSesion } | { desafio: string };
 
 const CREDENCIALES_INVALIDAS: Rechazo = {
   codigo: 'CREDENCIALES_INVALIDAS',
   mensaje: 'Correo o contraseña incorrectos.',
+};
+const CODIGO_INVALIDO: Rechazo = {
+  codigo: 'CODIGO_INVALIDO',
+  mensaje: 'El código no es válido o ya se usó.',
+};
+const DESAFIO_VENCIDO: Rechazo = {
+  codigo: 'DESAFIO_VENCIDO',
+  mensaje: 'La verificación venció. Vuelva a ingresar su contraseña.',
 };
 
 function intentoDeSesion(
@@ -35,6 +58,9 @@ function intentoDeSesion(
   return { usuarioId, accion: 'sesion.inicio', entidad: 'sesion', entidadId: sesionId, resultado };
 }
 
+// El rechazo se devuelve y se lanza fuera: lanzar dentro revertiría su auditoría.
+type Resultado = { rechazo: Rechazo } | Ingreso;
+
 @Injectable()
 export class AutenticacionService {
   constructor(
@@ -44,16 +70,14 @@ export class AutenticacionService {
     private readonly contrasenas: Contrasenas,
     private readonly empresas: RepositorioEmpresas,
     private readonly auditoria: AuditoriaService,
+    private readonly intentos: Intentos,
+    @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
   ) {}
 
-  async iniciarSesion(
-    correo: string,
-    password: string,
-    origen: OrigenPeticion,
-  ): Promise<{ tokens: Tokens; vista: VistaSesion }> {
+  async iniciarSesion(correo: string, password: string, origen: OrigenPeticion): Promise<Ingreso> {
     const ip = origen.ip ?? '';
     await this.limitarPorIp(ip);
-    await this.consumirCupo(
+    await this.intentos.consumirCupo(
       claveLimite('cuenta-ip', correo.toLowerCase(), ip),
       POLITICA.limiteAutenticacionCuentaIp,
     );
@@ -63,7 +87,6 @@ export class AutenticacionService {
       cuenta?.passwordHash ?? null,
       password,
     );
-    const ahora = this.reloj.ahora();
 
     if (!cuenta) {
       await this.auditoria.registrarAparte(null, intentoDeSesion(null, 'fallo'), origen);
@@ -72,92 +95,93 @@ export class AutenticacionService {
 
     // Durante el bloqueo la respuesta es la misma con clave correcta o errónea, para no
     // confirmar la contraseña a quien está probando.
-    if (cuenta.bloqueadoHasta && ahora < cuenta.bloqueadoHasta) {
-      await this.auditoria.registrarAparte(
-        cuenta.empresaId,
-        intentoDeSesion(cuenta.usuarioId, 'denegado'),
-        origen,
-      );
+    if (await this.bloqueadaTemporalmente(cuenta, origen)) {
       throw this.rechazo(CREDENCIALES_INVALIDAS);
     }
 
-    if (!passwordCorrecta) {
-      await this.db.enEmpresa(cuenta.empresaId, async (trx) => {
-        const bloqueada = await this.repositorio.registrarFallo(trx, cuenta.usuarioId, ahora);
-        await this.auditoria.registrar(
-          trx,
-          cuenta.empresaId,
-          intentoDeSesion(cuenta.usuarioId, 'fallo'),
-          origen,
-        );
-        if (bloqueada) {
-          await this.auditoria.registrar(
-            trx,
-            cuenta.empresaId,
-            {
-              usuarioId: cuenta.usuarioId,
-              accion: 'cuenta.bloqueo',
-              entidad: 'usuario',
-              entidadId: cuenta.usuarioId,
-              resultado: 'exito',
-            },
-            origen,
-          );
-          // El aviso por correo al titular llega con HU-079.
-        }
-      });
-      throw this.rechazo(CREDENCIALES_INVALIDAS);
-    }
-
-    const tokens: Tokens = { acceso: nuevoToken(), refresco: nuevoToken() };
-    const sesionId = randomUUID();
-
-    // El rechazo se devuelve y se lanza fuera: lanzar dentro revertiría su auditoría.
-    type Ingreso = { rechazo: Rechazo } | { vista: VistaSesion };
-    const resultado = await this.db.enEmpresa(cuenta.empresaId, async (trx): Promise<Ingreso> => {
-      const empresa = await this.empresas.buscar(trx, cuenta.empresaId);
-      const motivo = motivoDeRechazo(cuenta.estado, empresa?.estado === 'Activa');
-      const entra =
-        !motivo && (await this.repositorio.registrarExito(trx, cuenta.usuarioId, ahora));
-
-      if (!empresa || !entra) {
-        await this.auditoria.registrar(
-          trx,
-          cuenta.empresaId,
-          intentoDeSesion(cuenta.usuarioId, 'denegado'),
-          origen,
-        );
-        return { rechazo: motivo ?? CREDENCIALES_INVALIDAS };
+    const resultado = await this.db.enAmbito(cuenta.empresaId, async (trx): Promise<Resultado> => {
+      if (!passwordCorrecta) {
+        await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'fallo'), origen);
+        await this.intentos.fallo(trx, await this.destinatario(trx, cuenta.usuarioId), origen);
+        return { rechazo: CREDENCIALES_INVALIDAS };
       }
 
-      await this.repositorio.crearSesion(trx, {
-        sesionId,
-        usuarioId: cuenta.usuarioId,
-        ahora,
-        acceso: hashToken(tokens.acceso),
-        refresco: hashToken(tokens.refresco),
-      });
-      await this.auditoria.registrar(
-        trx,
-        cuenta.empresaId,
-        intentoDeSesion(cuenta.usuarioId, 'exito', sesionId),
-        origen,
-      );
+      const motivo = motivoDeRechazo(cuenta.estado, await this.empresaActiva(trx, cuenta));
+      if (motivo) {
+        await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'denegado'), origen);
+        return { rechazo: motivo };
+      }
 
-      const vista: VistaSesion = {
-        usuario: await this.repositorio.perfil(trx, cuenta.usuarioId),
-        empresa: { id: empresa.id, nombreComercial: empresa.nombreComercial },
-        ...vigenciaSesion(
-          ahora,
-          new Date(ahora.getTime() + POLITICA.duracionMaximaSeg * 1000),
-          ahora,
-        ),
-      };
-      return { vista };
+      // Con segundo factor, la contraseña sola no abre sesión ni reinicia el contador.
+      if (cuenta.mfaActivo) {
+        const desafio = nuevoToken();
+        await this.repositorio.emitirToken(
+          trx,
+          cuenta.usuarioId,
+          'desafio_mfa',
+          hashToken(desafio),
+          this.reloj.ahora(),
+          POLITICA.desafioMfaSeg,
+        );
+        return { desafio };
+      }
+      return this.abrirSesion(trx, cuenta, origen);
     });
 
     if ('rechazo' in resultado) throw this.rechazo(resultado.rechazo);
-    return { tokens, vista: resultado.vista };
+    return resultado;
+  }
+
+  /** Segundo paso del ingreso (HU-053). Los fallos cuentan para el bloqueo (CA3). */
+  async verificarSegundoFactor(
+    desafio: string,
+    codigo: string,
+    origen: OrigenPeticion,
+  ): Promise<{ tokens: Tokens; vista: VistaSesion }> {
+    const ip = origen.ip ?? '';
+    await this.limitarPorIp(ip);
+    const hash = hashToken(desafio);
+    const titular = await this.db.sinEmpresa((trx) =>
+      this.repositorio.verToken(trx, hash, 'desafio_mfa', this.reloj.ahora()),
+    );
+    if (!titular) throw this.rechazo(DESAFIO_VENCIDO);
+    await this.intentos.consumirCupo(
+      claveLimite('mfa', titular.usuarioId, ip),
+      POLITICA.limiteAutenticacionCuentaIp,
+    );
+
+    const cuenta = await this.db.sinEmpresa((trx) =>
+      this.repositorio.cuentaPorId(trx, titular.usuarioId),
+    );
+    if (!cuenta) throw this.rechazo(DESAFIO_VENCIDO);
+    if (await this.bloqueadaTemporalmente(cuenta, origen)) {
+      throw this.rechazo(CREDENCIALES_INVALIDAS);
+    }
+
+    const resultado = await this.db.enAmbito(cuenta.empresaId, async (trx): Promise<Resultado> => {
+      const motivo = motivoDeRechazo(cuenta.estado, await this.empresaActiva(trx, cuenta));
+      if (motivo) {
+        await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'denegado'), origen);
+        return { rechazo: motivo };
+      }
+      if (!(await this.codigoCorrecto(trx, cuenta.usuarioId, codigo))) {
+        await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'fallo'), origen);
+        await this.intentos.fallo(trx, cuenta, origen);
+        return { rechazo: CODIGO_INVALIDO };
+      }
+      const consumido = await this.repositorio.consumirToken(
+        trx,
+        hash,
+        'desafio_mfa',
+        this.reloj.ahora(),
+      );
+      if (!consumido) return { rechazo: DESAFIO_VENCIDO };
+      return this.abrirSesion(trx, cuenta, origen);
+    });
+
+    if ('rechazo' in resultado) throw this.rechazo(resultado.rechazo);
+    if (!('tokens' in resultado)) throw this.rechazo(DESAFIO_VENCIDO);
+    return resultado;
   }
 
   /** Rota el token de refresco. No cuenta como actividad (D-07). */
@@ -202,7 +226,10 @@ export class AutenticacionService {
     );
     if (!sesion) throw new NoAutenticado();
     await this.exigirEmpresaActiva(sesion.empresaId);
-    await this.consumirCupo(claveLimite('usuario', sesion.usuarioId), POLITICA.limiteUsuario);
+    await this.intentos.consumirCupo(
+      claveLimite('usuario', sesion.usuarioId),
+      POLITICA.limiteUsuario,
+    );
     return sesion;
   }
 
@@ -236,18 +263,104 @@ export class AutenticacionService {
   }
 
   async verSesion(sesion: SesionValidada): Promise<VistaSesion> {
-    return this.db.enEmpresa(sesion.empresaId, async (trx) => {
-      const empresa = await this.empresas.buscar(trx, sesion.empresaId);
-      if (!empresa) throw new NoAutenticado();
-      return {
-        usuario: await this.repositorio.perfil(trx, sesion.usuarioId),
-        empresa: { id: empresa.id, nombreComercial: empresa.nombreComercial },
-        ...vigenciaSesion(sesion.ultimaActividad, sesion.expiraEn, this.reloj.ahora()),
-      };
-    });
+    return this.db.enAmbito(sesion.empresaId, async (trx) => ({
+      ...(await this.identidadDe(trx, sesion.usuarioId, sesion.empresaId)),
+      mfaPendiente: sesion.mfaPendiente,
+      ...vigenciaSesion(sesion.ultimaActividad, sesion.expiraEn, this.reloj.ahora()),
+    }));
   }
 
-  private async exigirEmpresaActiva(empresaId: string): Promise<void> {
+  private async identidadDe(trx: Transaccion, usuarioId: string, empresaId: string | null) {
+    const empresa = empresaId ? await this.empresas.buscar(trx, empresaId) : null;
+    if (empresaId && !empresa) throw new NoAutenticado();
+    return {
+      usuario: await this.repositorio.perfil(trx, usuarioId),
+      empresa: empresa ? { id: empresa.id, nombreComercial: empresa.nombreComercial } : null,
+      esPlataforma: empresaId === null,
+    };
+  }
+
+  private async abrirSesion(
+    trx: Transaccion,
+    cuenta: Cuenta,
+    origen: OrigenPeticion,
+  ): Promise<Resultado> {
+    const ahora = this.reloj.ahora();
+    if (!(await this.repositorio.registrarExito(trx, cuenta.usuarioId, ahora))) {
+      await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'denegado'), origen);
+      return { rechazo: CREDENCIALES_INVALIDAS };
+    }
+    const tokens: Tokens = { acceso: nuevoToken(), refresco: nuevoToken() };
+    const sesionId = randomUUID();
+    await this.repositorio.crearSesion(trx, {
+      sesionId,
+      usuarioId: cuenta.usuarioId,
+      ahora,
+      acceso: hashToken(tokens.acceso),
+      refresco: hashToken(tokens.refresco),
+    });
+    await this.auditar(trx, cuenta, intentoDeSesion(cuenta.usuarioId, 'exito', sesionId), origen);
+
+    const detalle = (await this.repositorio.cuentaPorId(trx, cuenta.usuarioId)) as CuentaDetallada;
+    const vista: VistaSesion = {
+      ...(await this.identidadDe(trx, cuenta.usuarioId, cuenta.empresaId)),
+      mfaPendiente: detalle.mfaObligatorio && !detalle.mfaActivo,
+      ...vigenciaSesion(
+        ahora,
+        new Date(ahora.getTime() + POLITICA.duracionMaximaSeg * 1000),
+        ahora,
+      ),
+    };
+    return { tokens, vista };
+  }
+
+  /** Un código TOTP vigente y no usado, o un código de recuperación. */
+  private async codigoCorrecto(
+    trx: Transaccion,
+    usuarioId: string,
+    codigo: string,
+  ): Promise<boolean> {
+    const ahora = this.reloj.ahora();
+    if (!/^\d{6}$/.test(codigo)) {
+      return this.repositorio.usarCodigo(trx, usuarioId, hashCodigo(codigo), ahora);
+    }
+    const factor = await this.repositorio.factor(trx, usuarioId);
+    if (!factor?.activo) return false;
+    const secreto = descifrarSecreto(factor.secretoCifrado, this.configuracion.claveCifrado);
+    const paso = pasoValido(secreto, codigo, ahora);
+    return paso !== null && this.repositorio.usarPaso(trx, usuarioId, paso);
+  }
+
+  private async bloqueadaTemporalmente(cuenta: Cuenta, origen: OrigenPeticion): Promise<boolean> {
+    if (!cuenta.bloqueadoHasta || this.reloj.ahora() >= cuenta.bloqueadoHasta) return false;
+    await this.auditoria.registrarAparte(
+      cuenta.empresaId,
+      intentoDeSesion(cuenta.usuarioId, 'denegado'),
+      origen,
+    );
+    return true;
+  }
+
+  private async destinatario(trx: Transaccion, usuarioId: string): Promise<CuentaDetallada> {
+    return (await this.repositorio.cuentaPorId(trx, usuarioId)) as CuentaDetallada;
+  }
+
+  private auditar(
+    trx: Transaccion,
+    cuenta: Cuenta,
+    evento: EventoAuditoria,
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    return this.auditoria.registrar(trx, cuenta.empresaId, evento, origen);
+  }
+
+  private async empresaActiva(trx: Transaccion, cuenta: Cuenta): Promise<boolean> {
+    if (!cuenta.empresaId) return true;
+    return (await this.empresas.buscar(trx, cuenta.empresaId))?.estado === 'Activa';
+  }
+
+  private async exigirEmpresaActiva(empresaId: string | null): Promise<void> {
+    if (!empresaId) return;
     const empresa = await this.db.enEmpresa(empresaId, (trx) =>
       this.empresas.buscar(trx, empresaId),
     );
@@ -255,14 +368,7 @@ export class AutenticacionService {
   }
 
   private limitarPorIp(ip: string): Promise<void> {
-    return this.consumirCupo(claveLimite('ip', ip), POLITICA.limiteAutenticacionIp);
-  }
-
-  private async consumirCupo(clave: string, limite: number): Promise<void> {
-    const permitido = await this.db.sinEmpresa((trx) =>
-      this.repositorio.consumirCupo(trx, clave, this.reloj.ahora(), limite),
-    );
-    if (!permitido) throw new DemasiadasPeticiones();
+    return this.intentos.consumirCupo(claveLimite('ip', ip), POLITICA.limiteAutenticacionIp);
   }
 
   private rechazo(motivo: Rechazo): NoAutenticado {

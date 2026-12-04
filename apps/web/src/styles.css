@@ -9,10 +9,14 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-blue-700;
   }
+
+  a:not([class]) {
+    @apply text-blue-800 underline underline-offset-2;
+  }
 }
 
 @utility boton {
-  @apply min-h-11 cursor-pointer rounded-md px-4 py-2 font-medium disabled:cursor-wait disabled:opacity-60;
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 @utility boton-primario {
@@ -23,6 +27,23 @@
   @apply boton border border-slate-400 bg-white text-slate-800 hover:bg-slate-100;
 }
 
+@utility boton-peligro {
+  @apply boton border border-red-700 bg-white text-red-800 hover:bg-red-50;
+}
+
 @utility campo {
-  @apply min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 py-2 aria-invalid:border-red-700;
+  @apply min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 py-2 aria-invalid:border-red-700 disabled:bg-slate-100;
+}
+
+@utility tarjeta {
+  @apply rounded-lg border border-slate-300 bg-white p-4;
+}
+
+@utility titulo {
+  @apply text-2xl font-semibold break-words;
+}
+
+/* La tabla se desplaza dentro de su contenedor: la página nunca desborda a 360 px. */
+@utility tabla {
+  @apply w-full border-collapse text-left text-sm [&_td]:border-t [&_td]:border-slate-200 [&_td]:p-2 [&_td]:align-top [&_th]:p-2 [&_th]:font-semibold;
 }

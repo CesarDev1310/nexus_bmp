@@ -1,4 +1,4 @@
-/** Reglas de D-07, D-08 y la sección 2.2. */
+/** Reglas de D-07, D-08, HU-052, HU-054 y la sección 2.2. */
 export const POLITICA = {
   accesoSeg: 15 * 60,
   inactividadSeg: 30 * 60,
@@ -10,6 +10,10 @@ export const POLITICA = {
   limiteAutenticacionCuentaIp: 10,
   limiteAutenticacionIp: 100,
   limiteUsuario: 100,
+  recuperacionSeg: 30 * 60,
+  invitacionSeg: 72 * 60 * 60,
+  desafioMfaSeg: 5 * 60,
+  codigosRecuperacion: 10,
 } as const;
 
 export type EstadoCuenta = 'Invitado' | 'Activo' | 'Inactivo' | 'Bloqueado';

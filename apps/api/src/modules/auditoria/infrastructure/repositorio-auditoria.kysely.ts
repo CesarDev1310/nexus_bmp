@@ -15,11 +15,21 @@ interface FilaEvento {
   contexto_id: string;
 }
 
+interface Contexto {
+  id: string;
+  ip: string | null;
+  detalle: string | null;
+}
+
 interface TablasAuditoria {
-  auditoria_contexto: { id: string; empresa_id: string; ip: string | null };
+  auditoria_contexto: Contexto & { empresa_id: string };
   auditoria_evento: FilaEvento & { empresa_id: string };
-  auditoria_contexto_plataforma: { id: string; ip: string | null };
+  auditoria_contexto_plataforma: Contexto;
   auditoria_plataforma: FilaEvento;
+}
+
+function contexto(id: string, evento: EventoFechado): Contexto {
+  return { id, ip: evento.ip, detalle: evento.detalle ? JSON.stringify(evento.detalle) : null };
 }
 
 function fila(evento: EventoFechado, contextoId: string): FilaEvento {
@@ -43,7 +53,7 @@ export class RepositorioAuditoriaKysely extends RepositorioAuditoria {
     const contextoId = randomUUID();
     await db
       .insertInto('auditoria_contexto')
-      .values({ id: contextoId, empresa_id: empresaId, ip: evento.ip })
+      .values({ ...contexto(contextoId, evento), empresa_id: empresaId })
       .execute();
     await db
       .insertInto('auditoria_evento')
@@ -56,7 +66,7 @@ export class RepositorioAuditoriaKysely extends RepositorioAuditoria {
     const contextoId = randomUUID();
     await db
       .insertInto('auditoria_contexto_plataforma')
-      .values({ id: contextoId, ip: evento.ip })
+      .values(contexto(contextoId, evento))
       .execute();
     await db.insertInto('auditoria_plataforma').values(fila(evento, contextoId)).execute();
   }

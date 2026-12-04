@@ -19,11 +19,13 @@ export class AuditoriaService {
    */
   async registrar(
     trx: Transaccion,
-    empresaId: string,
+    empresaId: string | null,
     evento: EventoAuditoria,
     origen: OrigenPeticion,
   ): Promise<void> {
-    await this.repositorio.insertar(trx, empresaId, this.fechar(evento, origen));
+    const fechado = this.fechar(evento, origen);
+    if (empresaId) await this.repositorio.insertar(trx, empresaId, fechado);
+    else await this.repositorio.insertarPlataforma(trx, fechado);
   }
 
   /**
@@ -35,14 +37,7 @@ export class AuditoriaService {
     evento: EventoAuditoria,
     origen: OrigenPeticion,
   ): Promise<void> {
-    const fechado = this.fechar(evento, origen);
-    if (empresaId) {
-      await this.db.enEmpresa(empresaId, (trx) =>
-        this.repositorio.insertar(trx, empresaId, fechado),
-      );
-    } else {
-      await this.db.sinEmpresa((trx) => this.repositorio.insertarPlataforma(trx, fechado));
-    }
+    await this.db.enAmbito(empresaId, (trx) => this.registrar(trx, empresaId, evento, origen));
   }
 
   private fechar(evento: EventoAuditoria, origen: OrigenPeticion): EventoFechado {
