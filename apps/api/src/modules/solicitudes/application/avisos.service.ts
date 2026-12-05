@@ -13,6 +13,7 @@ const TITULOS: Record<TipoAviso, (codigo: string) => string> = {
   vencida: (c) => `Etapa vencida en la solicitud ${c}`,
   sin_aprobador: (c) => `Solicitud ${c} sin aprobador`,
   reasignada: (c) => `Se le asignó la solicitud ${c}`,
+  delegada: (c) => `Se le delegó la solicitud ${c}`,
 };
 
 @Injectable()

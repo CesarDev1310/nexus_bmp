@@ -148,3 +148,65 @@ acceso a la cuenta: no copiarlo en tickets ni chats.
 
 El comando no comprueba la identidad de las dos personas; solo registra sus nombres. El control
 real es quién tiene acceso al servidor.
+
+## 6. Solicitudes de titulares de datos personales (HU-073)
+
+Responde la empresa que registró a la persona; NEXUS le da las herramientas. Los plazos legales de
+respuesta (Ley N.º 29733) los debe fijar el asesor legal: **este procedimiento no los ha validado**.
+
+1. Registrar la solicitud: fecha, quién la pide, qué pide (acceso o supresión) y por qué canal.
+2. Verificar la identidad del titular por un canal distinto del que usó para pedir.
+3. **Acceso:** el Administrador empresarial abre **Configuración → Usuarios → la persona → Datos
+   personales** y descarga el archivo. Contiene su cuenta, su actividad y sus solicitudes. Revisarlo
+   y entregarlo por un canal seguro.
+4. **Supresión:**
+   1. Confirmar con el área legal que no hay una obligación de conservar los datos sin anonimizar.
+   2. Desactivar al usuario (reasignar lo que tenga pendiente).
+   3. En **Datos personales**, escribir su correo y confirmar. No se puede deshacer.
+5. Responder al titular y anotar la fecha de cierre.
+
+Qué hace la supresión y qué no:
+
+- Reemplaza nombre y correo, borra sus credenciales y sesiones, y quita la IP de sus eventos y los
+  valores guardados sobre su persona. Los eventos de auditoría se conservan con un identificador.
+- **No** edita lo que otras personas escribieron (comentarios, asuntos, formularios) ni el contenido
+  de los archivos adjuntos. Si nombran al titular, hay que revisarlos a mano.
+- **No** alcanza a los respaldos ya hechos: se eliminan al vencer su retención (30 días). Si se
+  restaura uno, hay que repetir la supresión.
+
+## 7. Entrega de los datos de una empresa (HU-080)
+
+1. La solicitud debe llegar **desde el correo de contacto** registrado.
+2. Llamar al **teléfono registrado** y confirmar que la empresa la hizo.
+3. En **Plataforma → Empresas → la empresa → Entrega de datos**, anotar ambas fechas y generar.
+4. El contacto recibe el enlace por correo y la clave por mensaje de texto. El enlace vence en 72 h.
+5. Cambiar el correo o el teléfono de contacto anula los enlaces y bloquea nuevas entregas 72 h. Un
+   cambio de contacto seguido de una solicitud es una señal de posible suplantación.
+
+En producción todavía no hay proveedor de mensajes de texto, así que no se pueden generar paquetes.
+
+## 8. Incidentes de seguridad (HU-073 CA3)
+
+Sirve para accesos no autorizados, pérdida o exposición de datos y credenciales filtradas.
+
+| Rol | Responsabilidad |
+|---|---|
+| Responsable de seguridad | Dirige el incidente y decide el cierre |
+| Responsable de operaciones | Contiene, recupera y conserva evidencia |
+| Responsable legal | Decide a quién se notifica y en qué plazo |
+
+Los tres deben estar designados por escrito antes del lanzamiento (D-25). Nombres: **pendiente**.
+
+1. **Registrar** hora de detección, quién avisó y qué se observó.
+2. **Contener**: cerrar sesiones o desactivar usuarios, suspender la empresa afectada, cambiar los
+   secretos expuestos (`.env` o el gestor de secretos).
+3. **Preservar** evidencia antes de cambiar nada más: exportar la auditoría (**Auditoría →
+   Exportar**), guardar los registros del servidor y anotar el identificador de correlación.
+4. **Evaluar** qué datos, de qué empresas y de cuántas personas.
+5. **Notificar**: a las empresas afectadas; el responsable legal decide sobre la autoridad y los
+   titulares.
+6. **Recuperar** (sección 2 si hubo daño en los datos) y verificar el aislamiento entre empresas.
+7. **Cerrar** con causa, acciones correctivas y fecha de revisión.
+
+No copiar contraseñas, claves ni enlaces de activación en tickets o chats.
+

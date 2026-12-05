@@ -1,17 +1,28 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsEmail,
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { Recortar, Texto } from '../../../shared/dto';
-import { type EstadoEmpresa, FORMATOS_FECHA, IDIOMAS, type Modulo, MODULOS } from '../../empresas';
+import { Fecha, Recortar, Texto } from '../../../shared/dto';
+import {
+  type EstadoEmpresa,
+  FORMATOS_FECHA,
+  IDIOMAS,
+  MAXIMO_FERIADOS,
+  type Modulo,
+  MODULOS,
+} from '../../empresas';
 
 const ESTADOS_EMPRESA = ['Activa', 'Suspendida', 'Desactivada'] as const;
 
@@ -67,6 +78,8 @@ export class EmpresaDetalleDto extends EmpresaEdicionDto {
   @ApiProperty() formatoFecha!: string;
   @ApiProperty() idioma!: string;
   @ApiProperty() prefijoSolicitud!: string;
+  @ApiProperty() prefijoOrden!: string;
+  @ApiProperty() toleranciaOrdenes!: string;
   @ApiProperty({ type: String, nullable: true }) aprobadorRespaldoId!: string | null;
   @ApiProperty() tieneLogo!: boolean;
 }
@@ -125,8 +138,52 @@ export class ParametrosDto {
   @Texto(20)
   prefijoSolicitud!: string;
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Ingrese un texto.' })
+  @MaxLength(20)
+  prefijoOrden?: string;
+
+  @ApiPropertyOptional({ description: 'Porcentaje, de 0 a 100.' })
+  @IsOptional()
+  @IsString({ message: 'Ingrese un número.' })
+  @MaxLength(10)
+  toleranciaOrdenes?: string;
+
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
   @IsUUID(undefined, { message: 'Seleccione un usuario válido.' })
   aprobadorRespaldoId: string | null = null;
+}
+
+export class FeriadoDto {
+  @Fecha()
+  fecha!: string;
+
+  @Texto()
+  nombre!: string;
+}
+
+export class CalendarioDto {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  version!: number;
+
+  @ApiProperty({ type: [Number], description: '1 = lunes … 7 = domingo.' })
+  @IsArray()
+  @ArrayMaxSize(7)
+  @IsInt({ each: true })
+  diasLaborables!: number[];
+
+  @ApiProperty({ type: [FeriadoDto] })
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_FERIADOS, { message: `Registre como máximo ${MAXIMO_FERIADOS} feriados.` })
+  @ValidateNested({ each: true })
+  @Type(() => FeriadoDto)
+  feriados!: FeriadoDto[];
+}
+
+export class CalendarioVistaDto extends CalendarioDto {
+  @ApiProperty() zonaHoraria!: string;
 }

@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { Generated, Selectable } from 'kysely';
+import { type Generated, type Selectable, sql } from 'kysely';
 import { tablas, type Transaccion } from '../../../shared/base-de-datos';
 import { type ConsultaPaginada, desplazamiento, patronBusqueda } from '../../../shared/paginacion';
-import { type CambiosEmpresa, RepositorioEmpresas } from '../application/repositorio-empresas';
+import {
+  type CambiosEmpresa,
+  type EmpresaRegistrada,
+  RepositorioEmpresas,
+} from '../application/repositorio-empresas';
+import type { Calendario, Feriado } from '../domain/calendario';
 import type {
   DatosEmpresa,
   Empresa,
@@ -28,6 +33,8 @@ interface TablaEmpresa {
   formato_fecha: Generated<string>;
   idioma: Generated<string>;
   prefijo_solicitud: Generated<string>;
+  prefijo_orden: Generated<string>;
+  tolerancia_ordenes: Generated<string>;
   aprobador_respaldo_id: string | null;
   logo_clave: string | null;
   logo_tipo: string | null;
@@ -36,10 +43,15 @@ interface TablaEmpresa {
   modificado_por: string | null;
   fecha_modificacion: Date | null;
   version: Generated<number>;
+  contacto_cambiado_en: Generated<Date | null>;
+  desactivada_en: Generated<Date | null>;
+  depurada_en: Generated<Date | null>;
+  dias_laborables: Generated<number[]>;
 }
 
 interface Tablas {
   empresa: TablaEmpresa;
+  feriado: { empresa_id: string; fecha: string; nombre: string };
 }
 
 const COLUMNAS: Record<keyof CambiosEmpresa, keyof TablaEmpresa> = {
@@ -58,9 +70,14 @@ const COLUMNAS: Record<keyof CambiosEmpresa, keyof TablaEmpresa> = {
   formatoFecha: 'formato_fecha',
   idioma: 'idioma',
   prefijoSolicitud: 'prefijo_solicitud',
+  prefijoOrden: 'prefijo_orden',
+  toleranciaOrdenes: 'tolerancia_ordenes',
   aprobadorRespaldoId: 'aprobador_respaldo_id',
   logoClave: 'logo_clave',
   logoTipo: 'logo_tipo',
+  contactoCambiadoEn: 'contacto_cambiado_en',
+  desactivadaEn: 'desactivada_en',
+  diasLaborables: 'dias_laborables',
 };
 
 function aEmpresa(fila: Selectable<TablaEmpresa>): Empresa {
@@ -81,11 +98,16 @@ function aEmpresa(fila: Selectable<TablaEmpresa>): Empresa {
     formatoFecha: fila.formato_fecha,
     idioma: fila.idioma,
     prefijoSolicitud: fila.prefijo_solicitud,
+    prefijoOrden: fila.prefijo_orden,
+    toleranciaOrdenes: fila.tolerancia_ordenes,
     aprobadorRespaldoId: fila.aprobador_respaldo_id,
     logoClave: fila.logo_clave,
     logoTipo: fila.logo_tipo,
     fechaCreacion: fila.fecha_creacion,
     version: fila.version,
+    contactoCambiadoEn: fila.contacto_cambiado_en,
+    desactivadaEn: fila.desactivada_en,
+    depuradaEn: fila.depurada_en,
   };
 }
 
@@ -113,8 +135,43 @@ export class RepositorioEmpresasKysely extends RepositorioEmpresas {
     return fila ? aEmpresa(fila) : null;
   }
 
-  ids(trx: Transaccion): Promise<{ id: string; estado: EstadoEmpresa }[]> {
-    return tablas<Tablas>(trx).selectFrom('empresa').select(['id', 'estado']).execute();
+  async calendario(trx: Transaccion, empresaId: string): Promise<Calendario> {
+    const empresa = await tablas<Tablas>(trx)
+      .selectFrom('empresa')
+      .select(['dias_laborables', 'zona_horaria'])
+      .where('id', '=', empresaId)
+      .executeTakeFirstOrThrow();
+    const feriados = await tablas<Tablas>(trx)
+      .selectFrom('feriado')
+      .select([sql<string>`to_char(fecha, 'YYYY-MM-DD')`.as('fecha'), 'nombre'])
+      .where('empresa_id', '=', empresaId)
+      .orderBy('fecha')
+      .execute();
+    return {
+      diasLaborables: empresa.dias_laborables,
+      zonaHoraria: empresa.zona_horaria,
+      feriados,
+    };
+  }
+
+  async reemplazarFeriados(
+    trx: Transaccion,
+    empresaId: string,
+    feriados: Feriado[],
+  ): Promise<void> {
+    await tablas<Tablas>(trx).deleteFrom('feriado').where('empresa_id', '=', empresaId).execute();
+    if (feriados.length === 0) return;
+    await tablas<Tablas>(trx)
+      .insertInto('feriado')
+      .values(feriados.map((f) => ({ empresa_id: empresaId, fecha: f.fecha, nombre: f.nombre })))
+      .execute();
+  }
+
+  ids(trx: Transaccion): Promise<EmpresaRegistrada[]> {
+    return tablas<Tablas>(trx)
+      .selectFrom('empresa')
+      .select(['id', 'estado', 'desactivada_en as desactivadaEn', 'depurada_en as depuradaEn'])
+      .execute();
   }
 
   async listar(

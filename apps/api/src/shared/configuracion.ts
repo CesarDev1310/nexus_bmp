@@ -26,6 +26,8 @@ export interface Configuracion {
     alertas: string;
   };
   antivirus: { modo: 'clamav' | 'simulado'; host: string; puerto: number };
+  /** `ninguno`: no hay proveedor de mensajes de texto (HU-080 CA4). */
+  sms: 'simulado' | 'ninguno';
   claveCifrado: Buffer;
   tokenMetricas: string;
   tareas: { activas: boolean; intervaloSeg: number };
@@ -71,6 +73,12 @@ export function cargarConfiguracion(
     throw new Error('El antimalware simulado no se admite en producción.');
   }
 
+  const sms = env.SMS_MODO || (produccionReal ? 'ninguno' : 'simulado');
+  if (sms !== 'simulado' && sms !== 'ninguno') throw new Error(`SMS_MODO no reconocido: ${sms}`);
+  if (produccionReal && sms === 'simulado') {
+    throw new Error('El envío simulado de mensajes de texto no se admite en producción.');
+  }
+
   return {
     entorno,
     puerto: entero(env.API_PORT, 3000),
@@ -107,6 +115,7 @@ export function cargarConfiguracion(
       host: env.CLAMAV_HOST || 'localhost',
       puerto: entero(env.CLAMAV_PORT, 53310),
     },
+    sms,
     claveCifrado: clave32(secretos.obtener('APP_ENCRYPTION_KEY'), 'APP_ENCRYPTION_KEY'),
     tokenMetricas: secretos.obtener('METRICS_TOKEN'),
     tareas: {

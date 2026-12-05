@@ -28,6 +28,12 @@ export class DirectorioService {
     return new Map((await this.repositorio.areas(trx)).map((a) => [a.id, a.nombre]));
   }
 
+  /** Las que admiten operaciones nuevas. */
+  async areasActivas(trx: Transaccion): Promise<Map<string, string>> {
+    const areas = (await this.repositorio.areas(trx)).filter((a) => a.activa);
+    return new Map(areas.map((a) => [a.id, a.nombre]));
+  }
+
   /** Jefes desde el área hacia la raíz; null donde el área no tiene jefe (HU-013). */
   async jefesDesde(trx: Transaccion, areaId: string | null): Promise<(string | null)[]> {
     const areas = new Map((await this.repositorio.areas(trx)).map((a) => [a.id, a]));

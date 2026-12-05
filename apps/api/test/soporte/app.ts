@@ -103,6 +103,11 @@ export class Cliente {
     return this.enviar('post', ruta, cuerpo, undefined, true);
   }
 
+  /** GET cuya respuesta es un archivo. */
+  bajar(ruta: string) {
+    return this.enviar('get', ruta, undefined, undefined, true);
+  }
+
   login(correo: string, password: string = CLAVE) {
     return this.post('/auth/login', { correo, password });
   }

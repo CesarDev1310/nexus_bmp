@@ -178,6 +178,7 @@ export class UsuarioEmpresaDto {
   @ApiProperty({ type: String, nullable: true }) cargoId!: string | null;
   @ApiProperty({ type: [RolAsignadoDto] }) roles!: RolAsignadoDto[];
   @ApiProperty() mfaActivo!: boolean;
+  @ApiProperty() anonimizado!: boolean;
   @ApiProperty() version!: number;
 }
 

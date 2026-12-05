@@ -113,6 +113,8 @@ export class Marco {
     const lista: (Enlace | false)[] = actual?.esPlataforma
       ? [
           { ruta: '/plataforma/empresas', texto: 'Empresas' },
+          { ruta: '/plataforma/avisos', texto: 'Avisos' },
+          { ruta: '/plataforma/retencion', texto: 'Retención' },
           { ruta: '/plataforma/superadministradores', texto: 'Superadministradores' },
         ]
       : [
@@ -122,6 +124,23 @@ export class Marco {
             ruta: '/solicitudes/nueva',
             texto: 'Nueva solicitud',
           },
+          this.acceso.puede('compras') && { ruta: '/ordenes-compra', texto: 'Órdenes de compra' },
+          this.acceso.puede('compras') && { ruta: '/proveedores', texto: 'Proveedores' },
+          this.acceso.puede('compras') && {
+            ruta: '/reportes/compras',
+            texto: 'Reporte de compras',
+          },
+          this.acceso.puede('gastos') && { ruta: '/gastos', texto: 'Gastos' },
+          this.acceso.puede('tareas') && { ruta: '/tareas', texto: 'Tareas' },
+          this.acceso.puede('documentos') && { ruta: '/documentos', texto: 'Documentos' },
+          this.acceso.tiene('solicitudes') &&
+            this.acceso.puede('reportes') && { ruta: '/indicadores', texto: 'Indicadores' },
+          this.acceso.puede('reportes') &&
+            (this.acceso.puede('gastos') || this.acceso.puede('compras')) && {
+              ruta: '/reportes/gastos-y-compras',
+              texto: 'Gastos y compras',
+            },
+          this.acceso.puede('auditoria') && { ruta: '/auditoria', texto: 'Auditoría' },
           this.acceso.puede('configuracion') && { ruta: '/configuracion', texto: 'Configuración' },
         ];
     return [...lista.filter((e): e is Enlace => !!e), { ruta: '/cuenta', texto: 'Mi cuenta' }];
@@ -129,6 +148,8 @@ export class Marco {
 
   constructor() {
     const router = inject(Router);
+    // Las pantallas sin guarda de empresa, como Mi cuenta, también arman el menú completo.
+    this.acceso.cargar().catch(() => undefined);
     router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),

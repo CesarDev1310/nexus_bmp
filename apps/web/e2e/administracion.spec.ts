@@ -1,28 +1,15 @@
 // Configuración de empresa y plataforma, con el segundo factor obligatorio.
 import { expect, type Page, test } from '@playwright/test';
 import {
+  activarSegundoFactor,
   cerrarSesion,
   codigo,
   ingresar,
-  olvidarSegundoFactor,
   reiniciarLimites,
   revisarPantalla,
 } from './soporte';
 
 test.beforeEach(reiniciarLimites);
-
-/** Primer ingreso de una cuenta que debe configurar su segundo factor. */
-async function activarSegundoFactor(page: Page, correo: string): Promise<string> {
-  await olvidarSegundoFactor(correo);
-  await ingresar(page, correo);
-  await page.getByRole('button', { name: 'Generar código QR' }).click();
-  const secreto = (await page.getByTestId('secreto').textContent())?.trim() ?? '';
-  await revisarPantalla(page);
-  await page.getByRole('textbox', { name: 'Código de 6 dígitos' }).fill(codigo(secreto));
-  await page.getByRole('button', { name: 'Activar' }).click();
-  await page.getByRole('button', { name: 'Ya los guardé' }).click();
-  return secreto;
-}
 
 async function recorrer(page: Page, pantallas: [string, string | RegExp][]): Promise<void> {
   for (const [ruta, titulo] of pantallas) {

@@ -9,12 +9,12 @@ import { Mensajes } from '../../ui/mensajes';
 import {
   type AdjuntoRequerido,
   type CampoFormulario,
-  type Etapa,
   identificador,
   type TipoCampo,
   type TipoSolicitud,
 } from '../solicitudes/modelos';
 import type { Persona } from './empresa';
+import { Flujo } from './flujo';
 
 const TIPOS: { clave: TipoCampo; texto: string }[] = [
   { clave: 'texto', texto: 'Texto' },
@@ -25,9 +25,6 @@ const TIPOS: { clave: TipoCampo; texto: string }[] = [
   { clave: 'lista', texto: 'Lista' },
   { clave: 'casilla', texto: 'Casilla' },
 ];
-
-/** Etapas que R1 permite configurar (HU-019 CA1). */
-const MAXIMO_ETAPAS = 2;
 
 interface CampoEditable extends CampoFormulario {
   /** Opciones de una lista, una por línea. */
@@ -47,13 +44,22 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
 /** Formulario, adjuntos requeridos y flujo de un tipo de solicitud (HU-017 y HU-019). */
 @Component({
   selector: 'app-tipo',
-  imports: [FormsModule, RouterLink, Campo, Mensajes],
+  imports: [FormsModule, RouterLink, Campo, Mensajes, Flujo],
   template: `
     <p><a routerLink="/configuracion/tipos-solicitud">Volver a tipos de solicitud</a></p>
     <h1 class="titulo mt-2">{{ id ? 'Tipo de solicitud' : 'Nuevo tipo de solicitud' }}</h1>
     <app-mensajes [envio]="envio" />
 
-    @if (listo()) {
+    @if (listo() && actual()?.sistema) {
+      <section class="tarjeta mt-4">
+        <h2 class="text-lg font-semibold">{{ actual()?.nombre }}</h2>
+        <p class="mt-1">
+          Es un tipo de la plataforma: su formulario no se modifica. Aquí define su flujo de
+          aprobación.
+        </p>
+      </section>
+    }
+    @if (listo() && !actual()?.sistema) {
       <form class="mt-4" (ngSubmit)="guardar()" novalidate>
         <section class="tarjeta" aria-labelledby="t-formulario">
           <h2 id="t-formulario" class="text-lg font-semibold">Formulario</h2>
@@ -220,92 +226,15 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
           </button>
         }
       </form>
-
-      @if (id) {
-        <section class="tarjeta mt-4" aria-labelledby="t-flujo">
-          <h2 id="t-flujo" class="text-lg font-semibold">Flujo de aprobación</h2>
-          <app-mensajes [envio]="flujo" />
-          <form class="mt-2" (ngSubmit)="activarFlujo()" novalidate>
-            @for (etapa of etapas; track $index; let i = $index) {
-              <fieldset class="mt-3 rounded-md border border-slate-300 p-3">
-                <legend class="px-1 font-medium">Etapa {{ i + 1 }}</legend>
-                <div class="grid gap-3 sm:grid-cols-3">
-                  <app-campo etiqueta="Quién aprueba">
-                    <select class="campo" [name]="'quien-' + i" [(ngModel)]="etapa.tipo">
-                      <option value="jefe_area">Jefe del área del solicitante</option>
-                      <option value="jefe_superior">Jefe del área superior</option>
-                      <option value="usuario">Un usuario</option>
-                      <option value="rol">Un rol</option>
-                    </select>
-                  </app-campo>
-                  @if (etapa.tipo === 'usuario') {
-                    <app-campo etiqueta="Usuario">
-                      <select class="campo" [name]="'usuario-' + i" [(ngModel)]="etapa.usuarioId">
-                        @for (persona of personas(); track persona.id) {
-                          <option [ngValue]="persona.id">
-                            {{ persona.nombres }} {{ persona.apellidos }}
-                          </option>
-                        }
-                      </select>
-                    </app-campo>
-                  }
-                  @if (etapa.tipo === 'rol') {
-                    <app-campo etiqueta="Rol">
-                      <select class="campo" [name]="'rol-' + i" [(ngModel)]="etapa.rolId">
-                        @for (rol of roles(); track rol.id) {
-                          <option [ngValue]="rol.id">{{ rol.nombre }}</option>
-                        }
-                      </select>
-                    </app-campo>
-                    <app-campo etiqueta="Ámbito">
-                      <select class="campo" [name]="'ambito-' + i" [(ngModel)]="etapa.ambito">
-                        <option value="area">Área del solicitante</option>
-                        <option value="empresa">Toda la empresa</option>
-                      </select>
-                    </app-campo>
-                  }
-                  <app-campo etiqueta="Plazo en horas" ayuda="De 1 a 720; vacío es sin plazo.">
-                    <input
-                      class="campo"
-                      type="number"
-                      min="1"
-                      max="720"
-                      [name]="'plazo-' + i"
-                      [(ngModel)]="etapa.plazoHoras"
-                    />
-                  </app-campo>
-                </div>
-                <button
-                  type="button"
-                  class="boton-peligro mt-2"
-                  [attr.aria-label]="'Quitar etapa ' + (i + 1)"
-                  (click)="etapas.splice(i, 1)"
-                >
-                  Quitar etapa
-                </button>
-              </fieldset>
-            }
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="boton-secundario"
-                [disabled]="etapas.length >= maximoEtapas"
-                (click)="etapas.push({ tipo: 'jefe_area' })"
-              >
-                Agregar etapa
-              </button>
-              @if (acceso.puede('configuracion', 'editar')) {
-                <button
-                  type="submit"
-                  class="boton-primario"
-                  [disabled]="flujo.ocupado() || etapas.length === 0"
-                >
-                  Activar flujo
-                </button>
-              }
-            </div>
-          </form>
-        </section>
+    }
+    @if (listo()) {
+      @if (actual(); as tipo) {
+        <app-flujo
+          [tipo]="tipo"
+          [personas]="personas()"
+          [roles]="roles()"
+          (activado)="recargar()"
+        />
       }
     }
   `,
@@ -317,10 +246,10 @@ export class Tipo {
   protected id: string | null = inject(ActivatedRoute).snapshot.params['id'] ?? null;
 
   protected readonly tipos = TIPOS;
-  protected readonly maximoEtapas = MAXIMO_ETAPAS;
   protected readonly envio = new Envio();
-  protected readonly flujo = new Envio();
   protected readonly listo = signal(false);
+  /** Lo guardado: de ahí parte el editor del flujo. */
+  protected readonly actual = signal<TipoSolicitud | null>(null);
   protected readonly personas = signal<Persona[]>([]);
   protected readonly roles = signal<{ id: string; nombre: string }[]>([]);
 
@@ -328,7 +257,6 @@ export class Tipo {
   protected activo = true;
   protected campos: CampoEditable[] = [];
   protected adjuntos: AdjuntoRequerido[] = [];
-  protected etapas: Etapa[] = [];
   private version = 1;
 
   constructor() {
@@ -356,7 +284,7 @@ export class Tipo {
     this.version = tipo.version;
     this.campos = tipo.campos.map(editable);
     this.adjuntos = tipo.adjuntos.map((a) => ({ ...a }));
-    this.etapas = (tipo.etapas ?? []).map((e) => ({ ...e }));
+    this.actual.set(tipo);
   }
 
   protected agregarCampo(): void {
@@ -423,17 +351,7 @@ export class Tipo {
     }, 'Tipo guardado.');
   }
 
-  protected async activarFlujo(): Promise<void> {
-    const etapas = this.etapas.map((e) => ({
-      tipo: e.tipo,
-      ...(e.tipo === 'usuario' ? { usuarioId: e.usuarioId } : {}),
-      ...(e.tipo === 'rol' ? { rolId: e.rolId, ambito: e.ambito } : {}),
-      plazoHoras: e.plazoHoras || null,
-    }));
-    await this.flujo.ejecutar(async () => {
-      await this.api.put(`/tipos-solicitud/${this.id}/flujo`, { version: this.version, etapas });
-      await this.cargar();
-      this.listo.set(true);
-    }, 'Flujo activado.');
+  protected async recargar(): Promise<void> {
+    await this.envio.ejecutar(() => this.cargar());
   }
 }

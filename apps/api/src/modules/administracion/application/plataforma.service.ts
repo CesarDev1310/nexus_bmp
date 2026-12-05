@@ -11,7 +11,13 @@ import { type ConsultaPaginada, type Pagina, pagina } from '../../../shared/pagi
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import { AccesosService } from '../../accesos';
-import { type Accion, AuditoriaService, type Detalle } from '../../auditoria';
+import {
+  type Accion,
+  AuditoriaService,
+  type Cambio,
+  type Detalle,
+  diferencias,
+} from '../../auditoria';
 import {
   datoInvalido,
   type DatosEmpresa,
@@ -43,6 +49,12 @@ const identificadorEnUso = () =>
     'IDENTIFICADOR_EN_USO',
     'Ya existe una empresa con ese identificador tributario en el país.',
     'identificadorTributario',
+  );
+
+const depurada = () =>
+  new Conflicto(
+    'EMPRESA_DEPURADA',
+    'Los datos de esta empresa ya se depuraron al vencer su retención.',
   );
 
 function exigirDatosValidos(datos: DatosEmpresa): void {
@@ -103,20 +115,27 @@ export class PlataformaService {
           'moneda',
         );
       }
+      if (actual.depuradaEn) throw depurada();
+      // HU-080 CA4: cambiar a quién se entregan los datos detiene las entregas por 72 h.
+      const otroContacto =
+        datos.correoContacto !== actual.correoContacto ||
+        datos.telefonoContacto !== actual.telefonoContacto;
       const resultado = await this.empresas.actualizar(
         trx,
         id,
         version,
-        datos,
+        { ...datos, contactoCambiadoEn: otroContacto ? this.reloj.ahora() : undefined },
         actorId,
         this.reloj.ahora(),
       );
       if (resultado === 'version') throw new ConflictoVersion();
       if (resultado === 'duplicado') throw identificadorEnUso();
-      const cambios = (Object.keys(datos) as (keyof DatosEmpresa)[])
-        .filter((campo) => datos[campo] !== actual[campo])
-        .map((campo) => `${campo}: ${actual[campo]} → ${datos[campo]}`);
-      await this.auditar(trx, id, actorId, 'empresa.modificacion', origen, { cambios });
+      const cambios = diferencias<DatosEmpresa>(
+        actual,
+        datos,
+        Object.keys(datos) as (keyof DatosEmpresa)[],
+      );
+      await this.auditar(trx, id, actorId, 'empresa.modificacion', origen, undefined, cambios);
     });
   }
 
@@ -136,13 +155,14 @@ export class PlataformaService {
           `Una empresa ${actual.estado} no puede pasar a ${estado}.`,
         );
       }
+      if (actual.depuradaEn) throw depurada();
       const ahora = this.reloj.ahora();
       const pausadaDesde = estado === 'Activa' ? null : (actual.pausadaDesde ?? ahora);
       await this.empresas.actualizar(
         trx,
         id,
         actual.version,
-        { estado, pausadaDesde },
+        { estado, pausadaDesde, desactivadaEn: estado === 'Desactivada' ? ahora : null },
         actorId,
         ahora,
       );
@@ -151,11 +171,15 @@ export class PlataformaService {
       } else if (actual.pausadaDesde) {
         await this.procesos.reanudar(trx, actual.pausadaDesde, ahora);
       }
-      await this.auditar(trx, id, actorId, 'empresa.estado', origen, {
-        desde: actual.estado,
-        hacia: estado,
-        motivo,
-      });
+      await this.auditar(
+        trx,
+        id,
+        actorId,
+        'empresa.estado',
+        origen,
+        { desde: actual.estado, hacia: estado, motivo },
+        diferencias({ estado: actual.estado }, { estado }, ['estado']),
+      );
     });
   }
 
@@ -195,10 +219,18 @@ export class PlataformaService {
         actorId,
         this.reloj.ahora(),
       );
-      await this.auditar(trx, id, actorId, 'empresa.modulos', origen, {
-        habilitados: ordenados.filter((m) => !actual.modulos.includes(m)),
-        deshabilitados: actual.modulos.filter((m) => !ordenados.includes(m)),
-      });
+      await this.auditar(
+        trx,
+        id,
+        actorId,
+        'empresa.modulos',
+        origen,
+        {
+          habilitados: ordenados.filter((m) => !actual.modulos.includes(m)),
+          deshabilitados: actual.modulos.filter((m) => !ordenados.includes(m)),
+        },
+        diferencias({ modulos: actual.modulos }, { modulos: ordenados }, ['modulos']),
+      );
     });
   }
 
@@ -313,6 +345,7 @@ export class PlataformaService {
     accion: Accion,
     origen: OrigenPeticion,
     detalle?: Detalle,
+    cambios?: Cambio[],
   ): Promise<void> {
     return this.auditoria.registrar(
       trx,
@@ -324,6 +357,7 @@ export class PlataformaService {
         entidadId: id,
         resultado: 'exito',
         detalle,
+        cambios,
       },
       origen,
     );

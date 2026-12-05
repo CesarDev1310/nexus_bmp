@@ -340,6 +340,10 @@ export class RepositorioIdentidadKysely extends RepositorioIdentidad {
     }));
   }
 
+  async anonimizar(trx: Transaccion, usuarioId: string): Promise<void> {
+    await sql`select identidad.anonimizar_cuenta(${usuarioId})`.execute(trx);
+  }
+
   async cambiarEstado(trx: Transaccion, usuarioId: string, estado: EstadoCuenta): Promise<boolean> {
     const { rows } = await sql<{ ok: boolean }>`
       select identidad.cambiar_estado(${usuarioId}, ${estado}) as ok`.execute(trx);

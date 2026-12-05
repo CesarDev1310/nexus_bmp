@@ -65,6 +65,11 @@ export class CuentasService {
     }
   }
 
+  /** HU-073: la cuenta deja de identificar a la persona y no vuelve a usarse. */
+  anonimizar(trx: Transaccion, usuarioId: string): Promise<void> {
+    return this.repositorio.anonimizar(trx, usuarioId);
+  }
+
   revocarSesiones(trx: Transaccion, usuarioId: string, motivo: string): Promise<void> {
     return this.repositorio.revocarSesiones(trx, usuarioId, this.reloj.ahora(), motivo);
   }

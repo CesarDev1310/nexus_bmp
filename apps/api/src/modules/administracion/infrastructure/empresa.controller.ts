@@ -22,7 +22,7 @@ import type { ArchivoSubido } from '../../../shared/archivos';
 import { origenDe, type Peticion } from '../../../shared/peticion';
 import { Acceso, ConAcceso, type ContextoAcceso, Requiere } from '../../accesos';
 import { MAXIMO_LOGO, ParametrosService } from '../application/parametros.service';
-import { EmpresaDetalleDto, ParametrosDto } from './dto';
+import { CalendarioDto, CalendarioVistaDto, EmpresaDetalleDto, ParametrosDto } from './dto';
 import { vistaEmpresa } from './vistas';
 
 @ApiTags('empresa')
@@ -48,6 +48,31 @@ export class EmpresaController {
     @Req() peticion: Peticion,
   ): Promise<void> {
     return this.parametros.actualizar(acceso, version, parametros, origenDe(peticion));
+  }
+
+  @Get('calendario')
+  @Requiere('configuracion', 'consultar')
+  @ApiOkResponse({ type: CalendarioVistaDto })
+  calendario(@Acceso() acceso: ContextoAcceso): Promise<CalendarioVistaDto> {
+    return this.parametros.calendario(acceso.empresaId);
+  }
+
+  @Put('calendario')
+  @HttpCode(204)
+  @Requiere('configuracion', 'editar')
+  @ApiNoContentResponse()
+  guardarCalendario(
+    @Acceso() acceso: ContextoAcceso,
+    @Body() { version, diasLaborables, feriados }: CalendarioDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.parametros.guardarCalendario(
+      acceso,
+      version,
+      diasLaborables,
+      feriados,
+      origenDe(peticion),
+    );
   }
 
   @Put('logo')

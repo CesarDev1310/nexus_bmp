@@ -84,6 +84,14 @@ export class RepositorioCorreoKysely extends RepositorioCorreo {
     await sql`update cola.correo set proximo_intento = ${proximo} where id = ${id}`.execute(trx);
   }
 
+  async anonimizar(trx: Transaccion, destinatario: string): Promise<void> {
+    await sql`
+      update cola.correo
+      set destinatario = 'anonimizado', cuerpo = null,
+          estado = case when estado = 'Pendiente' then 'Omitido' else estado end
+      where lower(destinatario) = lower(${destinatario})`.execute(trx);
+  }
+
   async resumen(trx: Transaccion): Promise<ResumenCola> {
     const { rows } = await sql<{ pendientes: string; fallidos: string }>`
       select count(*) filter (where estado = 'Pendiente') as pendientes,

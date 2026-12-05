@@ -1,11 +1,14 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { RecursoNoEncontrado } from '../../../shared/errores';
 import { Planificador } from '../../../shared/tareas';
+import { DocumentosService } from '../../documentos';
 import { ProcesosDeEmpresa } from '../../empresas';
 import { MonitorService } from '../../operacion';
 import { DirectorioService, ProcesosDeOrganizacion } from '../../organizacion';
+import { editable } from '../domain/solicitud';
 import { AdjuntosService } from './adjuntos.service';
 import { EtapasService } from './etapas.service';
-import { ExportacionesService } from './exportaciones.service';
+import { PermisosSolicitudService } from './permisos.service';
 import { PlazosService } from './plazos.service';
 import { RepositorioSolicitudes } from './repositorios';
 
@@ -23,16 +26,51 @@ export class IntegracionService implements OnModuleInit {
     private readonly etapas: EtapasService,
     private readonly adjuntos: AdjuntosService,
     private readonly plazos: PlazosService,
-    private readonly exportaciones: ExportacionesService,
     private readonly planificador: Planificador,
     private readonly monitor: MonitorService,
+    private readonly documentos: DocumentosService,
+    private readonly permisos: PermisosSolicitudService,
   ) {}
 
   onModuleInit(): void {
+    this.organizacion.alExportarDatos(async (trx, usuarioId) => ({
+      titulo: 'Solicitudes y comentarios',
+      filas: [
+        ['Código', 'Asunto', 'Qué es', 'Texto escrito', 'Fecha'],
+        ...(await this.repositorio.escritoPor(trx, usuarioId)).map((f) => [
+          f.codigo,
+          f.asunto,
+          f.tipo,
+          f.texto || null,
+          f.fecha.toISOString(),
+        ]),
+      ],
+    }));
+    // HU-063: un documento asociado a una solicitud exige poder verla.
+    this.documentos.registrarEntidad('solicitud', async (trx, acceso, id) => {
+      try {
+        const { solicitud, instantanea } = await this.permisos.cargar(trx, acceso, id);
+        // Quien solo conserva lo que vio al decidir no accede a documentos posteriores (D-24).
+        if (instantanea) return null;
+        // Un borrador todavía no tiene área propia: cuenta la de su autor.
+        const autor = solicitud.solicitanteId;
+        const areaId =
+          solicitud.areaId ??
+          (await this.directorio.integrantes(trx, [autor])).get(autor)?.areaId ??
+          null;
+        return { areaId, editable: editable(solicitud.estado) };
+      } catch (error) {
+        if (error instanceof RecursoNoEncontrado) return null;
+        throw error;
+      }
+    });
     this.empresas.alContarAbiertos('solicitudes', (trx) => this.repositorio.contarAbiertas(trx));
     this.empresas.alComprobarImportes((trx) => this.repositorio.hayImportes(trx));
     this.empresas.alReanudar((trx, pausadaDesde, ahora) =>
-      this.repositorio.desplazarPlazos(trx, pausadaDesde, ahora),
+      this.plazos.reanudar(trx, pausadaDesde, ahora),
+    );
+    this.empresas.alCambiarCalendario((trx, anterior, nuevo) =>
+      this.plazos.recalcular(trx, anterior, nuevo),
     );
     this.empresas.alCambiarRespaldo((trx) => this.etapas.reevaluar(trx));
 
@@ -50,11 +88,6 @@ export class IntegracionService implements OnModuleInit {
       ejecutar: () => this.adjuntos.analizarPendientes(),
     });
     this.planificador.registrar({ nombre: 'plazos', ejecutar: () => this.plazos.revisar() });
-    this.planificador.registrar({
-      nombre: 'exportaciones',
-      ejecutar: () => this.exportaciones.procesarPendientes(),
-    });
     this.monitor.registrarCola('antimalware', () => this.adjuntos.resumenCola());
-    this.monitor.registrarCola('exportaciones', () => this.exportaciones.resumenCola());
   }
 }

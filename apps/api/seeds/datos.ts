@@ -1,5 +1,6 @@
 // Datos ficticios de la fase 2 de QA (HU-001 CA8).
 import type { ClaveRol } from '../src/modules/accesos/domain/permisos';
+import type { Modulo } from '../src/modules/empresas/domain/empresa';
 
 interface UsuarioSemilla {
   correo: string;
@@ -34,6 +35,10 @@ interface EmpresaSemilla {
   areas?: AreaSemilla[];
   respaldo?: string;
   tipos?: TipoSemilla[];
+  /** Además de los del MVP. */
+  modulos?: Modulo[];
+  centros?: { codigo: string; nombre: string; area: string }[];
+  gastos?: { tipo: string; categorias: string[] }[];
 }
 
 const persona = (
@@ -77,6 +82,11 @@ export const EMPRESAS: EmpresaSemilla[] = [
         area: 'Finanzas',
       }),
       persona('carlos.diaz@andina.test', 'Carlos', 'Díaz', { roles: ['auditor'] }),
+      persona('carla.vega@andina.test', 'Carla', 'Vega', { roles: ['compras'], area: 'Finanzas' }),
+      persona('felix.ramos@andina.test', 'Félix', 'Ramos', {
+        roles: ['financiero'],
+        area: 'Finanzas',
+      }),
       persona('ex.usuario@andina.test', 'Ex', 'Usuario', { estado: 'Inactivo' }),
     ],
     areas: [
@@ -86,6 +96,9 @@ export const EMPRESAS: EmpresaSemilla[] = [
       { nombre: 'Finanzas', padre: 'Gerencia', jefe: 'pedro.salas@andina.test' },
     ],
     respaldo: 'pedro.salas@andina.test',
+    modulos: ['compras', 'gastos', 'tareas'],
+    gastos: [{ tipo: 'Operativos', categorias: ['Movilidad', 'Útiles de oficina'] }],
+    centros: [{ codigo: 'CC-001', nombre: 'Operación', area: 'Operaciones' }],
     tipos: [
       {
         nombre: 'Compra de bienes',

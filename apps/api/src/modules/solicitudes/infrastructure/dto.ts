@@ -18,7 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { MAXIMO_COMENTARIO, MAXIMO_NOMBRE, Recortar, Texto } from '../../../shared/dto';
+import { Fecha, MAXIMO_COMENTARIO, MAXIMO_NOMBRE, Recortar, Texto } from '../../../shared/dto';
 import { ConsultaPaginada } from '../../../shared/paginacion';
 import { BANDEJAS, type Bandeja } from '../application/consultas.service';
 import { ORDENES, type Orden } from '../application/repositorios';
@@ -154,15 +154,94 @@ export class EtapaDto {
   @IsOptional()
   @IsInt({ message: 'El plazo se indica en horas enteras.' })
   plazoHoras?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Días hábiles, de 1 a 30.' })
+  @IsOptional()
+  @IsInt({ message: 'El plazo se indica en días enteros.' })
+  plazoDias?: number | null;
 }
 
-export class FlujoDto extends VersionDto {
+export class RutaDto {
+  @Texto()
+  nombre!: string;
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  areaIds!: string[];
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Incluido.' })
+  @IsOptional()
+  @IsString()
+  importeDesde!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Excluido.' })
+  @IsOptional()
+  @IsString()
+  importeHasta!: string | null;
+
   @ApiProperty({ type: [EtapaDto] })
   @IsArray()
   @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => EtapaDto)
   etapas!: EtapaDto[];
+}
+
+export class FlujoDto extends VersionDto {
+  @ApiProperty({ type: [EtapaDto], description: 'Ruta por defecto.' })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => EtapaDto)
+  etapas!: EtapaDto[];
+
+  @ApiPropertyOptional({ type: [RutaDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => RutaDto)
+  rutas?: RutaDto[];
+}
+
+export class SimulacionDto {
+  @ApiProperty({ type: [EtapaDto] })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => EtapaDto)
+  etapas!: EtapaDto[];
+
+  @ApiPropertyOptional({ type: [RutaDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => RutaDto)
+  rutas?: RutaDto[];
+
+  @ApiProperty()
+  @IsUUID(undefined, { message: 'Elija quién haría la solicitud.' })
+  solicitanteId!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^\d{1,15}(\.\d{1,2})?$/, { message: 'Indique el importe con hasta 2 decimales.' })
+  importe?: string;
+
+  @ApiPropertyOptional({ description: 'ISO 4217; por defecto la moneda base.' })
+  @IsOptional()
+  @Matches(/^[A-Z]{3}$/, { message: 'Use un código de moneda ISO 4217.' })
+  moneda?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^\d{1,12}(\.\d{1,6})?$/, {
+    message: 'Indique el tipo de cambio con hasta 6 decimales.',
+  })
+  tipoCambio?: string;
 }
 
 export class SolicitudNuevaDto {
@@ -227,6 +306,12 @@ export class DecisionDto extends VersionDto {
 }
 
 export class AnulacionDto extends VersionDto {
+  @Texto(MAXIMO_COMENTARIO)
+  motivo!: string;
+}
+
+/** HU-057 CA2: el contenido completo y el motivo. */
+export class ModificacionCerradaDto extends BorradorDto {
   @Texto(MAXIMO_COMENTARIO)
   motivo!: string;
 }
@@ -306,6 +391,68 @@ export class CriteriosDto extends ConsultaPaginada {
   orden: Orden = 'reciente';
 }
 
+/** HU-016: filtros del panel. */
+export class ResumenCriteriosDto {
+  @Fecha({ opcional: true })
+  desde?: string;
+
+  @Fecha({ opcional: true })
+  hasta?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  areaId?: string;
+
+  @ApiPropertyOptional({ enum: ESTADOS_SOLICITUD })
+  @IsOptional()
+  @IsIn(ESTADOS_SOLICITUD)
+  estado?: EstadoSolicitud;
+}
+
+/** HU-043. */
+export class IndicadoresCriteriosDto {
+  @Fecha({ opcional: true })
+  desde?: string;
+
+  @Fecha({ opcional: true })
+  hasta?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  areaId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  tipoId?: string;
+}
+
+export class IndicadorDto {
+  @ApiProperty() decididas!: number;
+  @ApiProperty({ type: Number, nullable: true }) promedioHoras!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) medianaHoras!: number | null;
+  @ApiProperty() enPlazo!: number;
+  @ApiProperty({ description: 'Decididas con plazo más pendientes vencidas.' })
+  medibles!: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'De 0 a 1; nulo sin información.' })
+  cumplimiento!: number | null;
+}
+
+export class FilaIndicadorDto extends IndicadorDto {
+  @ApiProperty({ type: String, nullable: true }) id!: string | null;
+  @ApiProperty() nombre!: string;
+}
+
+export class IndicadoresDto {
+  @ApiProperty() actualizado!: Date;
+  @ApiProperty({ type: IndicadorDto }) total!: IndicadorDto;
+  @ApiProperty({ type: [FilaIndicadorDto] }) porTipo!: FilaIndicadorDto[];
+  @ApiProperty({ type: [FilaIndicadorDto] }) porArea!: FilaIndicadorDto[];
+  @ApiProperty({ type: [FilaIndicadorDto] }) porAprobador!: FilaIndicadorDto[];
+}
+
 export class ExportacionNuevaDto extends CriteriosDto {
   @ApiProperty({ enum: ['csv', 'xlsx'] })
   @IsIn(['csv', 'xlsx'])
@@ -343,6 +490,8 @@ export class ReferenciaDto {
 
 export class TipoVistaDto {
   @ApiProperty() id!: string;
+  /** Distinto de null en los tipos que trae la plataforma. */
+  @ApiProperty({ nullable: true, type: String, enum: ['compra', 'gasto'] }) sistema!: string | null;
   @ApiProperty() nombre!: string;
   @ApiProperty() activo!: boolean;
   @ApiProperty() version!: number;
@@ -351,6 +500,7 @@ export class TipoVistaDto {
   @ApiProperty({ type: [CampoDto] }) campos!: CampoDto[];
   @ApiProperty({ type: [AdjuntoRequeridoDto] }) adjuntos!: AdjuntoRequeridoDto[];
   @ApiProperty({ type: [EtapaDto], nullable: true }) etapas!: EtapaDto[] | null;
+  @ApiProperty({ type: [RutaDto], nullable: true }) rutas!: RutaDto[] | null;
 }
 
 class ResumenSolicitudDto {
@@ -392,7 +542,13 @@ class AdjuntoVistaDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) retiradoEn!: Date | null;
 }
 
+class DelegacionEtapaDto {
+  @ApiProperty({ type: ReferenciaDto }) delegado!: ReferenciaDto;
+  @ApiProperty({ type: ReferenciaDto }) titular!: ReferenciaDto;
+}
+
 class EtapaVistaDto {
+  @ApiProperty({ type: [DelegacionEtapaDto] }) delegaciones!: DelegacionEtapaDto[];
   @ApiProperty() numero!: number;
   @ApiProperty() total!: number;
   @ApiProperty({ type: [ReferenciaDto] }) aprobadores!: ReferenciaDto[];
@@ -408,6 +564,7 @@ class EventoDto {
   @ApiProperty() ronda!: number;
   @ApiProperty({ nullable: true, type: Number }) etapa!: number | null;
   @ApiProperty({ nullable: true, type: String }) comentario!: string | null;
+  @ApiProperty({ type: ReferenciaDto, nullable: true }) enNombreDe!: ReferenciaDto | null;
   @ApiProperty({ type: [String] }) cambios!: string[];
   @ApiProperty({ type: [ReferenciaDto] }) de!: ReferenciaDto[];
   @ApiProperty({ type: [ReferenciaDto] }) a!: ReferenciaDto[];
@@ -421,6 +578,8 @@ class AccionesDto {
   @ApiProperty() decidir!: boolean;
   @ApiProperty() anular!: boolean;
   @ApiProperty() reasignar!: boolean;
+  @ApiProperty() cerrar!: boolean;
+  @ApiProperty() modificarCerrada!: boolean;
 }
 
 export class DetalleSolicitudDto extends ResumenSolicitudDto {
@@ -449,11 +608,20 @@ export class ResumenDto {
   vencidas!: number;
   @ApiProperty() total!: number;
   @ApiProperty() porAprobar!: number;
+  @ApiProperty() actualizado!: Date;
 }
 
-export class ExportacionDto {
-  @ApiProperty() id!: string;
-  @ApiProperty({ enum: ['csv', 'xlsx'] }) formato!: string;
-  @ApiProperty({ enum: ['Pendiente', 'Lista', 'Fallida'] }) estado!: string;
-  @ApiProperty({ nullable: true, type: Number }) filas!: number | null;
+class EtapaSimuladaDto {
+  @ApiProperty() numero!: number;
+  @ApiProperty({ type: [ReferenciaDto] }) aprobadores!: ReferenciaDto[];
+  @ApiProperty() origen!: string;
+  @ApiProperty({ nullable: true, type: Number }) plazoHoras!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) plazoDias!: number | null;
+}
+
+export class SimulacionVistaDto {
+  @ApiProperty({ nullable: true, type: String }) ruta!: string | null;
+  @ApiProperty({ nullable: true, type: String }) importeBase!: string | null;
+  @ApiProperty() monedaBase!: string;
+  @ApiProperty({ type: [EtapaSimuladaDto] }) etapas!: EtapaSimuladaDto[];
 }

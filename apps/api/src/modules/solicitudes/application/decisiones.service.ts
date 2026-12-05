@@ -7,6 +7,7 @@ import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
 import { type Accion, AuditoriaService, type Detalle } from '../../auditoria';
 import type { TipoAviso } from '../../notificaciones';
+import { etapasDeRuta } from '../domain/flujo';
 import type {
   Etapa,
   EstadoEtapa,
@@ -19,7 +20,7 @@ import { AvisosService } from './avisos.service';
 import { EtapasService } from './etapas.service';
 import { type Permitido, PermisosSolicitudService } from './permisos.service';
 import { RepositorioAdjuntos, RepositorioSolicitudes, RepositorioTipos } from './repositorios';
-import { estadoNoPermite } from './solicitudes.service';
+import { estadoNoPermite, noAplicaAUnGasto } from './solicitudes.service';
 
 const MINIMO_COMENTARIO = 10;
 
@@ -73,8 +74,10 @@ export class DecisionesService {
     origen: OrigenPeticion,
   ): Promise<void> {
     const { empresaId, usuarioId } = acceso;
+    // HU-059 CA6: cuenta el momento en que llegó, no el de después de esperar un bloqueo.
+    const recibida = this.reloj.ahora();
     return this.db.enEmpresa(empresaId, async (trx) => {
-      const permitido = await this.paraDecidir(trx, acceso, id);
+      const permitido = await this.paraDecidir(trx, acceso, id, recibida);
       const { solicitud, etapa } = this.vigente(permitido, version);
       const habilitados = await this.etapas.habilitados(trx, solicitud, etapa.ronda, etapa.numero, [
         usuarioId,
@@ -91,7 +94,11 @@ export class DecisionesService {
 
       const efecto = EFECTOS[resultado];
       const flujo = await this.tipos.flujo(trx, solicitud.tipoId, solicitud.flujoVersion as number);
-      const siguiente = resultado === 'aprobacion' ? flujo[etapa.numero] : undefined;
+      const siguiente =
+        resultado === 'aprobacion' ? etapasDeRuta(flujo, solicitud.ruta)[etapa.numero] : undefined;
+      const representado: Record<string, string> = permitido.enNombreDe
+        ? { enNombreDe: permitido.enNombreDe }
+        : {};
       const estado: EstadoSolicitud = siguiente ? 'En revisión' : efecto.solicitud;
       const vigentes = (await this.adjuntos.deSolicitud(trx, id)).filter((a) => !a.retiradoEn);
       const ahora = this.reloj.ahora();
@@ -112,6 +119,7 @@ export class DecisionesService {
         etapa: etapa.numero,
         comentario: comentario || null,
         detalle: {
+          ...representado,
           visto: {
             asunto: solicitud.asunto,
             valores: solicitud.valores,
@@ -140,7 +148,10 @@ export class DecisionesService {
           `${efecto.aviso}:${etapa.id}`,
         );
       }
-      await this.auditar(trx, acceso, efecto.accion, id, origen, { etapa: etapa.numero });
+      await this.auditar(trx, acceso, efecto.accion, id, origen, {
+        etapa: etapa.numero,
+        ...representado,
+      });
     });
   }
 
@@ -155,6 +166,8 @@ export class DecisionesService {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
       const permitido = await this.comoAdministrador(trx, acceso, id);
       const { solicitud, etapa } = this.vigente(permitido, version);
+      const tipo = await this.tipos.buscar(trx, solicitud.tipoId);
+      if (tipo?.sistema === 'gasto') throw noAplicaAUnGasto();
       const ahora = this.reloj.ahora();
       await this.repositorio.actualizarEtapa(trx, etapa.id, { estado: 'Anulada' });
       const anulada = await this.repositorio.actualizar(
@@ -215,13 +228,12 @@ export class DecisionesService {
         comentario: motivo,
         detalle: { de: etapa.aprobadores, a },
       });
-      await this.avisos.avisar(
+      await this.etapas.avisarReasignada(
         trx,
         acceso.empresaId,
         reasignada,
-        'reasignada',
-        a,
-        `reasignada:${etapa.id}:${reasignada.version}`,
+        (await this.repositorio.etapaActiva(trx, id))!,
+        `${etapa.id}:${reasignada.version}`,
       );
       await this.auditar(trx, acceso, 'solicitud.reasignacion', id, origen, {
         motivo,
@@ -239,9 +251,10 @@ export class DecisionesService {
     trx: Transaccion,
     acceso: ContextoAcceso,
     id: string,
+    recibida: Date,
   ): Promise<Permitido> {
     try {
-      return await this.permisos.cargar(trx, acceso, id, true);
+      return await this.permisos.cargar(trx, acceso, id, true, recibida);
     } catch (error) {
       if (
         !(error instanceof RecursoNoEncontrado) ||

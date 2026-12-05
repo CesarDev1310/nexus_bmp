@@ -1,6 +1,19 @@
 export { EmpresasModule } from './empresas.module';
 export { ProcesosDeEmpresa } from './application/procesos';
-export { type CambiosEmpresa, RepositorioEmpresas } from './application/repositorio-empresas';
+export {
+  type CambiosEmpresa,
+  type EmpresaRegistrada,
+  RepositorioEmpresas,
+} from './application/repositorio-empresas';
+export {
+  type Calendario,
+  calendarioInvalido,
+  DIA_HABIL_MS,
+  type Feriado,
+  MAXIMO_FERIADOS,
+  sumarHabil,
+  tiempoHabil,
+} from './domain/calendario';
 export {
   datoInvalido,
   type DatosEmpresa,

@@ -41,6 +41,8 @@ export interface Empresa {
   formatoFecha: 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY';
   idioma: string;
   prefijoSolicitud: string;
+  prefijoOrden: string;
+  toleranciaOrdenes: string;
   aprobadorRespaldoId: string | null;
   tieneLogo: boolean;
 }

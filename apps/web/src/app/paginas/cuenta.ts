@@ -1,11 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AccesoService } from '../nucleo/acceso.service';
 import { Api } from '../nucleo/api';
 import { Envio } from '../nucleo/envio';
 import { SesionService } from '../sesion/sesion.service';
 import { Campo } from '../ui/campo';
 import { Mensajes } from '../ui/mensajes';
+import { Delegaciones } from './delegaciones';
+import { PreferenciasAviso } from './preferencias-aviso';
 
 interface Perfil {
   nombres: string;
@@ -15,10 +18,10 @@ interface Perfil {
   version: number;
 }
 
-/** Perfil propio, contraseña y segundo factor (HU-011, HU-052 y HU-053). */
+/** Perfil, contraseña, segundo factor, avisos y delegación (HU-011, 052, 053, 059 y 064). */
 @Component({
   selector: 'app-cuenta',
-  imports: [FormsModule, RouterLink, Campo, Mensajes],
+  imports: [FormsModule, RouterLink, Campo, Mensajes, Delegaciones, PreferenciasAviso],
   template: `
     <h1 class="titulo">Mi cuenta</h1>
     <p class="mt-1 break-words text-slate-700">{{ sesion.sesion()?.usuario?.correo }}</p>
@@ -92,6 +95,13 @@ interface Perfil {
       </form>
     </section>
 
+    @if (sesion.sesion()?.esPlataforma === false) {
+      <app-preferencias-aviso />
+      @if (acceso.tiene('solicitudes') && !acceso.acceso()?.auditorPuro) {
+        <app-delegaciones />
+      }
+    }
+
     @if (perfil()?.mfaActivo === false) {
       <p class="tarjeta mt-4">
         Su cuenta no tiene segundo factor.
@@ -103,6 +113,7 @@ interface Perfil {
 export class Cuenta {
   private readonly api = inject(Api);
   protected readonly sesion = inject(SesionService);
+  protected readonly acceso = inject(AccesoService);
 
   protected readonly perfil = signal<Perfil | null>(null);
   protected readonly envioPerfil = new Envio();

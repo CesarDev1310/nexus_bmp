@@ -11,7 +11,7 @@ import {
 } from '../../../shared/errores';
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
-import { type Accion, AuditoriaService } from '../../auditoria';
+import { type Accion, AuditoriaService, diferencias } from '../../auditoria';
 import {
   amplia,
   clavePermiso,
@@ -56,7 +56,7 @@ export class RolesService {
       ) {
         throw nombreEnUso();
       }
-      await this.auditar(trx, acceso, 'rol.creacion', id, resumen(datos), [], origen);
+      await this.auditar(trx, acceso, 'rol.creacion', id, datos, null, origen);
       return id;
     });
   }
@@ -98,7 +98,7 @@ export class RolesService {
       );
       if (resultado === 'version') throw new ConflictoVersion();
       if (resultado === 'duplicado') throw nombreEnUso();
-      await this.auditar(trx, acceso, 'rol.modificacion', id, resumen(datos), resumen(rol), origen);
+      await this.auditar(trx, acceso, 'rol.modificacion', id, datos, rol, origen);
     });
   }
 
@@ -112,7 +112,7 @@ export class RolesService {
         throw new Conflicto('ROL_EN_USO', 'El rol tiene usuarios asignados.');
       }
       await this.repositorio.eliminarRol(trx, id);
-      await this.auditar(trx, acceso, 'rol.eliminacion', id, [], resumen(rol), origen);
+      await this.auditar(trx, acceso, 'rol.eliminacion', id, null, rol, origen);
     });
   }
 
@@ -134,10 +134,12 @@ export class RolesService {
     acceso: ContextoAcceso,
     accion: Accion,
     id: string,
-    despues: string[],
-    antes: string[],
+    despues: DatosRol | null,
+    antes: DatosRol | null,
     origen: OrigenPeticion,
   ): Promise<void> {
+    const nuevos = despues ? resumen(despues) : [];
+    const previos = antes ? resumen(antes) : [];
     return this.auditoria.registrar(
       trx,
       acceso.empresaId,
@@ -148,9 +150,14 @@ export class RolesService {
         entidadId: id,
         resultado: 'exito',
         detalle: {
-          agregados: despues.filter((p) => !antes.includes(p)),
-          quitados: antes.filter((p) => !despues.includes(p)),
+          agregados: nuevos.filter((p) => !previos.includes(p)),
+          quitados: previos.filter((p) => !nuevos.includes(p)),
         },
+        cambios: diferencias(
+          { nombre: antes?.nombre, permisos: previos.sort() },
+          { nombre: despues?.nombre, permisos: nuevos.sort() },
+          ['nombre', 'permisos'],
+        ),
       },
       origen,
     );

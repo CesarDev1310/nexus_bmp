@@ -2288,6 +2288,184 @@
         ]
       }
     },
+    "/api/v1/centros-costo": {
+      "get": {
+        "operationId": "CentrosController_listar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CentroVistaDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "centros de costo"
+        ]
+      },
+      "post": {
+        "operationId": "CentrosController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CentroDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "centros de costo"
+        ]
+      }
+    },
+    "/api/v1/centros-costo/{id}": {
+      "put": {
+        "operationId": "CentrosController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CentroEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "centros de costo"
+        ]
+      },
+      "delete": {
+        "operationId": "CentrosController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "centros de costo"
+        ]
+      }
+    },
     "/api/v1/plataforma/empresas": {
       "get": {
         "operationId": "PlataformaEmpresasController_listar",
@@ -2855,6 +3033,541 @@
         ]
       }
     },
+    "/api/v1/plataforma/empresas/{id}/suscripciones": {
+      "get": {
+        "operationId": "PlataformaDatosController_listar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuscripcionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "post": {
+        "operationId": "PlataformaDatosController_registrar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuscripcionNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/suscripciones/{suscripcionId}/renovar": {
+      "post": {
+        "operationId": "PlataformaDatosController_renovar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suscripcionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenovacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/suscripciones/{suscripcionId}/{accion}": {
+      "post": {
+        "operationId": "PlataformaDatosController_cambiar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suscripcionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionSuscripcionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/avisos": {
+      "get": {
+        "operationId": "PlataformaDatosController_avisos",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvisoPlataformaDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/avisos/leidos": {
+      "post": {
+        "operationId": "PlataformaDatosController_leidos",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/empresas/{id}/paquetes": {
+      "get": {
+        "operationId": "PlataformaDatosController_verPaquetes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "post": {
+        "operationId": "PlataformaDatosController_pedirPaquete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoPaqueteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/retencion": {
+      "get": {
+        "operationId": "PlataformaDatosController_retencion",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetencionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      },
+      "put": {
+        "operationId": "PlataformaDatosController_fijarRetencion",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetencionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/plataforma/retencion/ejecutar": {
+      "post": {
+        "operationId": "PlataformaDatosController_depurar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plataforma"
+        ]
+      }
+    },
+    "/api/v1/paquetes/{token}": {
+      "get": {
+        "operationId": "PaquetesController_descargar",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "paquetes"
+        ]
+      }
+    },
     "/api/v1/empresa": {
       "get": {
         "operationId": "EmpresaController_empresa",
@@ -2912,6 +3625,85 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ParametrosDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      }
+    },
+    "/api/v1/empresa/calendario": {
+      "get": {
+        "operationId": "EmpresaController_calendario",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioVistaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empresa"
+        ]
+      },
+      "put": {
+        "operationId": "EmpresaController_guardarCalendario",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarioDto"
               }
             }
           }
@@ -3014,6 +3806,536 @@
         ]
       }
     },
+    "/api/v1/auditoria": {
+      "get": {
+        "operationId": "BitacoraController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accion",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entidad",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resultado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "exito",
+                "fallo",
+                "denegado"
+              ]
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EntradaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auditoria"
+        ]
+      }
+    },
+    "/api/v1/auditoria/opciones": {
+      "get": {
+        "operationId": "BitacoraController_opciones",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auditoria"
+        ]
+      }
+    },
+    "/api/v1/auditoria/exportar": {
+      "post": {
+        "operationId": "BitacoraController_exportar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportacionBitacoraDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auditoria"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/actividad": {
+      "get": {
+        "operationId": "BitacoraController_actividad",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accion",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EntradaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auditoria"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/datos-personales/exportar": {
+      "post": {
+        "operationId": "DatosPersonalesController_exportar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{id}/datos-personales/suprimir": {
+      "post": {
+        "operationId": "DatosPersonalesController_suprimir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupresionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/exportaciones/{id}": {
+      "get": {
+        "operationId": "ExportacionesController_estado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportacionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "exportaciones"
+        ]
+      }
+    },
+    "/api/v1/exportaciones/{id}/archivo": {
+      "get": {
+        "operationId": "ExportacionesController_archivo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "exportaciones"
+        ]
+      }
+    },
     "/api/v1/notificaciones/no-leidas": {
       "get": {
         "operationId": "NotificacionesController_noLeidas",
@@ -3036,6 +4358,88 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/notificaciones/preferencias": {
+      "get": {
+        "operationId": "NotificacionesController_preferencias",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventoPreferenciaDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      },
+      "put": {
+        "operationId": "NotificacionesController_guardarPreferencias",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenciasDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
           },
           "default": {
             "description": "Error",
@@ -3212,6 +4616,452 @@
         },
         "tags": [
           "notificaciones"
+        ]
+      }
+    },
+    "/api/v1/documentos": {
+      "get": {
+        "operationId": "DocumentosController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "etiqueta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entidadTipo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "empresa",
+                "area",
+                "solicitud",
+                "orden"
+              ]
+            }
+          },
+          {
+            "name": "entidadId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DocumentoVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      },
+      "post": {
+        "operationId": "DocumentosController_crear",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentoNuevoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      }
+    },
+    "/api/v1/documentos/descargas/{token}": {
+      "get": {
+        "operationId": "DocumentosController_descargar",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      }
+    },
+    "/api/v1/documentos/{id}": {
+      "get": {
+        "operationId": "DocumentosController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoVistaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      },
+      "put": {
+        "operationId": "DocumentosController_modificar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentoEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      },
+      "delete": {
+        "operationId": "DocumentosController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      }
+    },
+    "/api/v1/documentos/{id}/versiones": {
+      "post": {
+        "operationId": "DocumentosController_nuevaVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "archivo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
+        ]
+      }
+    },
+    "/api/v1/documentos/{id}/versiones/{versionId}/enlace": {
+      "post": {
+        "operationId": "DocumentosController_enlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documentos"
         ]
       }
     },
@@ -3473,6 +5323,63 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tipos de solicitud"
+        ]
+      }
+    },
+    "/api/v1/tipos-solicitud/{id}/flujo/simular": {
+      "post": {
+        "operationId": "TiposController_simular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacionVistaDto"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -3753,6 +5660,49 @@
         "operationId": "SolicitudesController_resumen",
         "parameters": [
           {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Borrador",
+                "En revisión",
+                "Observada",
+                "Aprobada",
+                "Rechazada",
+                "Cancelada",
+                "Cerrada"
+              ]
+            }
+          },
+          {
             "name": "x-nexus-csrf",
             "in": "header",
             "required": false,
@@ -3767,6 +5717,79 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResumenDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/indicadores": {
+      "get": {
+        "operationId": "SolicitudesController_consultarIndicadores",
+        "parameters": [
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipoId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicadoresDto"
                 }
               }
             }
@@ -3850,93 +5873,6 @@
         },
         "responses": {
           "202": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "solicitudes"
-        ]
-      }
-    },
-    "/api/v1/solicitudes/exportaciones/{id}": {
-      "get": {
-        "operationId": "SolicitudesController_exportacion",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-nexus-csrf",
-            "in": "header",
-            "required": false,
-            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
-            "schema": {}
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExportacionDto"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "solicitudes"
-        ]
-      }
-    },
-    "/api/v1/solicitudes/exportaciones/{id}/archivo": {
-      "get": {
-        "operationId": "SolicitudesController_archivoExportado",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-nexus-csrf",
-            "in": "header",
-            "required": false,
-            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
-            "schema": {}
-          }
-        ],
-        "responses": {
-          "200": {
             "description": ""
           },
           "default": {
@@ -4358,6 +6294,106 @@
         ]
       }
     },
+    "/api/v1/solicitudes/{id}/cerrar": {
+      "post": {
+        "operationId": "SolicitudesController_cerrar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
+    "/api/v1/solicitudes/{id}/cerrada": {
+      "put": {
+        "operationId": "SolicitudesController_modificarCerrada",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModificacionCerradaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "solicitudes"
+        ]
+      }
+    },
     "/api/v1/solicitudes/{id}/anular": {
       "post": {
         "operationId": "SolicitudesController_anular",
@@ -4695,6 +6731,2330 @@
         },
         "tags": [
           "adjuntos"
+        ]
+      }
+    },
+    "/api/v1/delegaciones": {
+      "get": {
+        "operationId": "DelegacionesController_listar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelegacionesDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delegaciones"
+        ]
+      },
+      "post": {
+        "operationId": "DelegacionesController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegacionNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delegaciones"
+        ]
+      }
+    },
+    "/api/v1/delegaciones/{id}/anular": {
+      "post": {
+        "operationId": "DelegacionesController_anular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "delegaciones"
+        ]
+      }
+    },
+    "/api/v1/proveedores": {
+      "get": {
+        "operationId": "ProveedoresController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "activo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProveedorVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "proveedores"
+        ]
+      },
+      "post": {
+        "operationId": "ProveedoresController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveedorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "proveedores"
+        ]
+      }
+    },
+    "/api/v1/proveedores/{id}": {
+      "get": {
+        "operationId": "ProveedoresController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProveedorVistaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "proveedores"
+        ]
+      },
+      "put": {
+        "operationId": "ProveedoresController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveedorEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "proveedores"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra": {
+      "get": {
+        "operationId": "OrdenesController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Borrador",
+                "Emitida",
+                "Recibida parcial",
+                "Recibida completa",
+                "Anulada",
+                "Cerrada con saldo pendiente"
+              ]
+            }
+          },
+          {
+            "name": "proveedorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solicitudId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrdenVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      },
+      "post": {
+        "operationId": "OrdenesController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdenNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/solicitudes-disponibles": {
+      "get": {
+        "operationId": "OrdenesController_disponibles",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompraDisponibleDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/indicadores": {
+      "get": {
+        "operationId": "OrdenesController_indicadores",
+        "parameters": [
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicadoresCompraDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/reporte": {
+      "get": {
+        "operationId": "OrdenesController_listarReporte",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsableId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proveedorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "description": "De solicitud o de orden.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FilaCompraDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/reporte/exportar": {
+      "post": {
+        "operationId": "OrdenesController_exportar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportacionComprasDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/{id}": {
+      "get": {
+        "operationId": "OrdenesController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenVistaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      },
+      "put": {
+        "operationId": "OrdenesController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdenEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/{id}/pdf": {
+      "get": {
+        "operationId": "OrdenesController_imprimir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/{id}/emision": {
+      "post": {
+        "operationId": "OrdenesController_emitir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/{id}/anulacion": {
+      "post": {
+        "operationId": "OrdenesController_anular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/ordenes-compra/{id}/cierre": {
+      "post": {
+        "operationId": "OrdenesController_cerrar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "órdenes de compra"
+        ]
+      }
+    },
+    "/api/v1/gastos": {
+      "get": {
+        "operationId": "GastosController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Borrador",
+                "En revisión",
+                "Observado",
+                "Aprobado",
+                "Rechazado",
+                "Anulado"
+              ]
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoriaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "centroCostoId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsableId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GastoVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/gastos/opciones": {
+      "get": {
+        "operationId": "GastosController_opciones",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesGastoDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/gastos/indicadores": {
+      "get": {
+        "operationId": "GastosController_indicadores",
+        "parameters": [
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicadoresGastoDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/gastos/{id}": {
+      "get": {
+        "operationId": "GastosController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GastoDetalleDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/gastos/exportar": {
+      "post": {
+        "operationId": "GastosController_exportar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportacionGastosDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/gastos/{id}/anulacion": {
+      "post": {
+        "operationId": "GastosController_anular",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnulacionGastoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "gastos"
+        ]
+      }
+    },
+    "/api/v1/categorias-gasto": {
+      "get": {
+        "operationId": "CatalogoGastoController_listar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ElementoCatalogoVistaDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "categorías de gasto"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogoGastoController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElementoCatalogoNuevoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "categorías de gasto"
+        ]
+      }
+    },
+    "/api/v1/categorias-gasto/{id}": {
+      "put": {
+        "operationId": "CatalogoGastoController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElementoCatalogoEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "categorías de gasto"
+        ]
+      }
+    },
+    "/api/v1/tareas": {
+      "get": {
+        "operationId": "TareasController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "vista",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pendientes",
+                "vencidas",
+                "completadas"
+              ]
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Pendiente",
+                "En progreso",
+                "Completada",
+                "Cancelada"
+              ]
+            }
+          },
+          {
+            "name": "prioridad",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Baja",
+                "Media",
+                "Alta"
+              ]
+            }
+          },
+          {
+            "name": "responsableId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TareaVistaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      },
+      "post": {
+        "operationId": "TareasController_crear",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TareaNuevaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/opciones": {
+      "get": {
+        "operationId": "TareasController_opciones",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcionesTareaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}": {
+      "get": {
+        "operationId": "TareasController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TareaDetalleDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      },
+      "put": {
+        "operationId": "TareasController_editar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TareaEdicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/exportar": {
+      "post": {
+        "operationId": "TareasController_exportar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportacionTareasDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/tomar": {
+      "post": {
+        "operationId": "TareasController_tomar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/iniciar": {
+      "post": {
+        "operationId": "TareasController_iniciar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/completar": {
+      "post": {
+        "operationId": "TareasController_completar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/reabrir": {
+      "post": {
+        "operationId": "TareasController_reabrir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/cancelar": {
+      "post": {
+        "operationId": "TareasController_cancelar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
+        ]
+      }
+    },
+    "/api/v1/tareas/{id}/comentarios": {
+      "post": {
+        "operationId": "TareasController_comentar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComentarioTareaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tareas"
         ]
       }
     }
@@ -5066,12 +9426,16 @@
       "MotivoDto": {
         "type": "object",
         "properties": {
+          "version": {
+            "type": "number"
+          },
           "motivo": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 2000
           }
         },
         "required": [
+          "version",
           "motivo"
         ]
       },
@@ -5519,6 +9883,9 @@
           "mfaActivo": {
             "type": "boolean"
           },
+          "anonimizado": {
+            "type": "boolean"
+          },
           "version": {
             "type": "number"
           }
@@ -5534,6 +9901,7 @@
           "cargoId",
           "roles",
           "mfaActivo",
+          "anonimizado",
           "version"
         ]
       },
@@ -5704,6 +10072,100 @@
           "version"
         ]
       },
+      "CentroVistaDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nombre",
+          "areaId",
+          "activo",
+          "version",
+          "id",
+          "area"
+        ]
+      },
+      "CentroDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "codigo",
+          "nombre",
+          "areaId",
+          "activo"
+        ]
+      },
+      "CentroEdicionDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "codigo",
+          "nombre",
+          "areaId",
+          "activo",
+          "version"
+        ]
+      },
       "EmpresaDetalleDto": {
         "type": "object",
         "properties": {
@@ -5787,6 +10249,12 @@
           "prefijoSolicitud": {
             "type": "string"
           },
+          "prefijoOrden": {
+            "type": "string"
+          },
+          "toleranciaOrdenes": {
+            "type": "string"
+          },
           "aprobadorRespaldoId": {
             "type": "string",
             "nullable": true
@@ -5812,6 +10280,8 @@
           "formatoFecha",
           "idioma",
           "prefijoSolicitud",
+          "prefijoOrden",
+          "toleranciaOrdenes",
           "aprobadorRespaldoId",
           "tieneLogo"
         ]
@@ -6030,6 +10500,161 @@
           "correo"
         ]
       },
+      "SuscripcionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Activa",
+              "Por vencer",
+              "Vencida",
+              "Suspendida",
+              "Cancelada"
+            ]
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "plan",
+          "inicio",
+          "fin",
+          "estado",
+          "version"
+        ]
+      },
+      "SuscripcionNuevaDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "plan",
+          "inicio",
+          "fin"
+        ]
+      },
+      "RenovacionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "version",
+          "fin"
+        ]
+      },
+      "VersionSuscripcionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AvisoPlataformaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "empresaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "creada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leidaEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "empresaId",
+          "titulo",
+          "creada",
+          "leidaEn"
+        ]
+      },
+      "PedidoPaqueteDto": {
+        "type": "object",
+        "properties": {
+          "correoRemitente": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "solicitudRecibidaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "llamadaConfirmadaEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "correoRemitente",
+          "solicitudRecibidaEn",
+          "llamadaConfirmadaEn"
+        ]
+      },
+      "RetencionDto": {
+        "type": "object",
+        "properties": {
+          "anios": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "anios"
+        ]
+      },
       "ParametrosDto": {
         "type": "object",
         "properties": {
@@ -6058,6 +10683,13 @@
             "type": "string",
             "maxLength": 20
           },
+          "prefijoOrden": {
+            "type": "string"
+          },
+          "toleranciaOrdenes": {
+            "type": "string",
+            "description": "Porcentaje, de 0 a 100."
+          },
           "aprobadorRespaldoId": {
             "type": "string",
             "format": "uuid",
@@ -6072,6 +10704,253 @@
           "prefijoSolicitud"
         ]
       },
+      "FeriadoDto": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "fecha",
+          "nombre"
+        ]
+      },
+      "CalendarioVistaDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "diasLaborables": {
+            "description": "1 = lunes … 7 = domingo.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "feriados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeriadoDto"
+            }
+          },
+          "zonaHoraria": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "diasLaborables",
+          "feriados",
+          "zonaHoraria"
+        ]
+      },
+      "CalendarioDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "diasLaborables": {
+            "description": "1 = lunes … 7 = domingo.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "feriados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeriadoDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "diasLaborables",
+          "feriados"
+        ]
+      },
+      "EntradaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usuarioId": {
+            "type": "string",
+            "nullable": true
+          },
+          "usuario": {
+            "type": "string"
+          },
+          "accion": {
+            "type": "string"
+          },
+          "entidad": {
+            "type": "string"
+          },
+          "entidadId": {
+            "type": "string",
+            "nullable": true
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "exito",
+              "fallo",
+              "denegado"
+            ]
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true
+          },
+          "detalle": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "fecha",
+          "usuarioId",
+          "usuario",
+          "accion",
+          "entidad",
+          "entidadId",
+          "resultado",
+          "ip",
+          "detalle"
+        ]
+      },
+      "ExportacionBitacoraDto": {
+        "type": "object",
+        "properties": {
+          "pagina": {
+            "type": "number",
+            "default": 1
+          },
+          "tamano": {
+            "type": "number",
+            "default": 20,
+            "maximum": 100
+          },
+          "buscar": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "accion": {
+            "type": "string"
+          },
+          "usuarioId": {
+            "type": "string"
+          },
+          "entidad": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "exito",
+              "fallo",
+              "denegado"
+            ]
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "FormatoDto": {
+        "type": "object",
+        "properties": {
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "SupresionDto": {
+        "type": "object",
+        "properties": {
+          "correo": {
+            "type": "string",
+            "description": "El correo del usuario, escrito de nuevo."
+          },
+          "irreversible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "correo",
+          "irreversible"
+        ]
+      },
+      "ExportacionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "Lista",
+              "Fallida"
+            ]
+          },
+          "filas": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "formato",
+          "estado",
+          "filas"
+        ]
+      },
       "NoLeidasDto": {
         "type": "object",
         "properties": {
@@ -6081,6 +10960,62 @@
         },
         "required": [
           "total"
+        ]
+      },
+      "EventoPreferenciaDto": {
+        "type": "object",
+        "properties": {
+          "evento": {
+            "type": "string"
+          },
+          "interna": {
+            "type": "boolean"
+          },
+          "correo": {
+            "type": "boolean"
+          },
+          "obligatorio": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "evento",
+          "interna",
+          "correo",
+          "obligatorio"
+        ]
+      },
+      "CanalesDto": {
+        "type": "object",
+        "properties": {
+          "evento": {
+            "type": "string"
+          },
+          "interna": {
+            "type": "boolean"
+          },
+          "correo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "evento",
+          "interna",
+          "correo"
+        ]
+      },
+      "PreferenciasDto": {
+        "type": "object",
+        "properties": {
+          "eventos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CanalesDto"
+            }
+          }
+        },
+        "required": [
+          "eventos"
         ]
       },
       "NotificacionDto": {
@@ -6116,6 +11051,210 @@
           "solicitudId",
           "creada",
           "leidaEn"
+        ]
+      },
+      "PersonaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "VersionDocumentoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "number"
+          },
+          "nombreArchivo": {
+            "type": "string"
+          },
+          "tamano": {
+            "type": "number"
+          },
+          "analisis": {
+            "type": "string"
+          },
+          "autor": {
+            "$ref": "#/components/schemas/PersonaDto"
+          },
+          "fecha": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "nombreArchivo",
+          "tamano",
+          "analisis",
+          "autor",
+          "fecha"
+        ]
+      },
+      "AccionesDocumentoDto": {
+        "type": "object",
+        "properties": {
+          "editar": {
+            "type": "boolean"
+          },
+          "eliminar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "editar",
+          "eliminar"
+        ]
+      },
+      "DocumentoVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "etiquetas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "entidadTipo": {
+            "type": "string",
+            "enum": [
+              "empresa",
+              "area",
+              "solicitud",
+              "orden"
+            ]
+          },
+          "entidadId": {
+            "type": "string"
+          },
+          "sensible": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "creadoPor": {
+            "$ref": "#/components/schemas/PersonaDto"
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "versiones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionDocumentoDto"
+            }
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesDocumentoDto"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "categoria",
+          "etiquetas",
+          "entidadTipo",
+          "entidadId",
+          "sensible",
+          "version",
+          "creadoPor",
+          "fechaCreacion",
+          "versiones",
+          "acciones"
+        ]
+      },
+      "DocumentoNuevoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "categoria": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "etiquetas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sensible": {
+            "type": "boolean"
+          },
+          "entidadTipo": {
+            "type": "string",
+            "enum": [
+              "empresa",
+              "area",
+              "solicitud",
+              "orden"
+            ]
+          },
+          "entidadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "nombre",
+          "categoria",
+          "entidadTipo"
+        ]
+      },
+      "DocumentoEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "categoria": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "etiquetas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sensible": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "categoria",
+          "version"
         ]
       },
       "CampoDto": {
@@ -6242,10 +11381,51 @@
             "type": "object",
             "nullable": true,
             "description": "Horas calendario, de 1 a 720."
+          },
+          "plazoDias": {
+            "type": "object",
+            "nullable": true,
+            "description": "Días hábiles, de 1 a 30."
           }
         },
         "required": [
           "tipo"
+        ]
+      },
+      "RutaDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "areaIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "importeDesde": {
+            "type": "string",
+            "nullable": true,
+            "description": "Incluido."
+          },
+          "importeHasta": {
+            "type": "string",
+            "nullable": true,
+            "description": "Excluido."
+          },
+          "etapas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaDto"
+            }
+          }
+        },
+        "required": [
+          "nombre",
+          "areaIds",
+          "etapas"
         ]
       },
       "TipoVistaDto": {
@@ -6253,6 +11433,14 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "sistema": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "compra",
+              "gasto"
+            ]
           },
           "nombre": {
             "type": "string"
@@ -6287,10 +11475,18 @@
             "items": {
               "$ref": "#/components/schemas/EtapaDto"
             }
+          },
+          "rutas": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RutaDto"
+            }
           }
         },
         "required": [
           "id",
+          "sistema",
           "nombre",
           "activo",
           "version",
@@ -6298,7 +11494,8 @@
           "conFlujo",
           "campos",
           "adjuntos",
-          "etapas"
+          "etapas",
+          "rutas"
         ]
       },
       "TipoDto": {
@@ -6372,15 +11569,56 @@
             "type": "number"
           },
           "etapas": {
+            "description": "Ruta por defecto.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EtapaDto"
+            }
+          },
+          "rutas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RutaDto"
             }
           }
         },
         "required": [
           "version",
           "etapas"
+        ]
+      },
+      "SimulacionDto": {
+        "type": "object",
+        "properties": {
+          "etapas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaDto"
+            }
+          },
+          "rutas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RutaDto"
+            }
+          },
+          "solicitanteId": {
+            "type": "string"
+          },
+          "importe": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string",
+            "description": "ISO 4217; por defecto la moneda base."
+          },
+          "tipoCambio": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "etapas",
+          "solicitanteId"
         ]
       },
       "ReferenciaDto": {
@@ -6396,6 +11634,66 @@
         "required": [
           "id",
           "nombre"
+        ]
+      },
+      "EtapaSimuladaDto": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "number"
+          },
+          "aprobadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          },
+          "origen": {
+            "type": "string"
+          },
+          "plazoHoras": {
+            "type": "number",
+            "nullable": true
+          },
+          "plazoDias": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "numero",
+          "aprobadores",
+          "origen",
+          "plazoHoras",
+          "plazoDias"
+        ]
+      },
+      "SimulacionVistaDto": {
+        "type": "object",
+        "properties": {
+          "ruta": {
+            "type": "string",
+            "nullable": true
+          },
+          "importeBase": {
+            "type": "string",
+            "nullable": true
+          },
+          "monedaBase": {
+            "type": "string"
+          },
+          "etapas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaSimuladaDto"
+            }
+          }
+        },
+        "required": [
+          "ruta",
+          "importeBase",
+          "monedaBase",
+          "etapas"
         ]
       },
       "ElementoSolicitudDto": {
@@ -6520,6 +11818,10 @@
           },
           "porAprobar": {
             "type": "number"
+          },
+          "actualizado": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -6529,7 +11831,126 @@
           "rechazadas",
           "vencidas",
           "total",
-          "porAprobar"
+          "porAprobar",
+          "actualizado"
+        ]
+      },
+      "IndicadorDto": {
+        "type": "object",
+        "properties": {
+          "decididas": {
+            "type": "number"
+          },
+          "promedioHoras": {
+            "type": "number",
+            "nullable": true
+          },
+          "medianaHoras": {
+            "type": "number",
+            "nullable": true
+          },
+          "enPlazo": {
+            "type": "number"
+          },
+          "medibles": {
+            "type": "number",
+            "description": "Decididas con plazo más pendientes vencidas."
+          },
+          "cumplimiento": {
+            "type": "number",
+            "nullable": true,
+            "description": "De 0 a 1; nulo sin información."
+          }
+        },
+        "required": [
+          "decididas",
+          "promedioHoras",
+          "medianaHoras",
+          "enPlazo",
+          "medibles",
+          "cumplimiento"
+        ]
+      },
+      "FilaIndicadorDto": {
+        "type": "object",
+        "properties": {
+          "decididas": {
+            "type": "number"
+          },
+          "promedioHoras": {
+            "type": "number",
+            "nullable": true
+          },
+          "medianaHoras": {
+            "type": "number",
+            "nullable": true
+          },
+          "enPlazo": {
+            "type": "number"
+          },
+          "medibles": {
+            "type": "number",
+            "description": "Decididas con plazo más pendientes vencidas."
+          },
+          "cumplimiento": {
+            "type": "number",
+            "nullable": true,
+            "description": "De 0 a 1; nulo sin información."
+          },
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decididas",
+          "promedioHoras",
+          "medianaHoras",
+          "enPlazo",
+          "medibles",
+          "cumplimiento",
+          "id",
+          "nombre"
+        ]
+      },
+      "IndicadoresDto": {
+        "type": "object",
+        "properties": {
+          "actualizado": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/IndicadorDto"
+          },
+          "porTipo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilaIndicadorDto"
+            }
+          },
+          "porArea": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilaIndicadorDto"
+            }
+          },
+          "porAprobador": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilaIndicadorDto"
+            }
+          }
+        },
+        "required": [
+          "actualizado",
+          "total",
+          "porTipo",
+          "porArea",
+          "porAprobador"
         ]
       },
       "OpcionesDto": {
@@ -6655,39 +12076,6 @@
           "formato"
         ]
       },
-      "ExportacionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "formato": {
-            "type": "string",
-            "enum": [
-              "csv",
-              "xlsx"
-            ]
-          },
-          "estado": {
-            "type": "string",
-            "enum": [
-              "Pendiente",
-              "Lista",
-              "Fallida"
-            ]
-          },
-          "filas": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "formato",
-          "estado",
-          "filas"
-        ]
-      },
       "FormularioDto": {
         "type": "object",
         "properties": {
@@ -6761,9 +12149,30 @@
           "retiradoEn"
         ]
       },
+      "DelegacionEtapaDto": {
+        "type": "object",
+        "properties": {
+          "delegado": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "titular": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          }
+        },
+        "required": [
+          "delegado",
+          "titular"
+        ]
+      },
       "EtapaVistaDto": {
         "type": "object",
         "properties": {
+          "delegaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelegacionEtapaDto"
+            }
+          },
           "numero": {
             "type": "number"
           },
@@ -6789,6 +12198,7 @@
           }
         },
         "required": [
+          "delegaciones",
           "numero",
           "total",
           "aprobadores",
@@ -6827,6 +12237,15 @@
             "type": "string",
             "nullable": true
           },
+          "enNombreDe": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDto"
+              }
+            ]
+          },
           "cambios": {
             "type": "array",
             "items": {
@@ -6853,6 +12272,7 @@
           "ronda",
           "etapa",
           "comentario",
+          "enNombreDe",
           "cambios",
           "de",
           "a"
@@ -6881,6 +12301,12 @@
           },
           "reasignar": {
             "type": "boolean"
+          },
+          "cerrar": {
+            "type": "boolean"
+          },
+          "modificarCerrada": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6890,7 +12316,9 @@
           "cancelar",
           "decidir",
           "anular",
-          "reasignar"
+          "reasignar",
+          "cerrar",
+          "modificarCerrada"
         ]
       },
       "DetalleSolicitudDto": {
@@ -7114,6 +12542,32 @@
           "version"
         ]
       },
+      "ModificacionCerradaDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "asunto": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "valores": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "version",
+          "asunto",
+          "valores",
+          "motivo"
+        ]
+      },
       "AnulacionDto": {
         "type": "object",
         "properties": {
@@ -7164,6 +12618,1870 @@
         },
         "required": [
           "sensible"
+        ]
+      },
+      "DelegacionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titular": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "delegado": {
+            "$ref": "#/components/schemas/ReferenciaDto"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Programada",
+              "Vigente",
+              "Finalizada",
+              "Anulada"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "titular",
+          "delegado",
+          "desde",
+          "hasta",
+          "estado"
+        ]
+      },
+      "DelegacionesDto": {
+        "type": "object",
+        "properties": {
+          "hoy": {
+            "type": "string",
+            "format": "date"
+          },
+          "delegaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelegacionDto"
+            }
+          },
+          "candidatos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaDto"
+            }
+          }
+        },
+        "required": [
+          "hoy",
+          "delegaciones",
+          "candidatos"
+        ]
+      },
+      "DelegacionNuevaDto": {
+        "type": "object",
+        "properties": {
+          "delegadoId": {
+            "type": "string"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "delegadoId",
+          "desde",
+          "hasta"
+        ]
+      },
+      "ProveedorVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "razonSocial": {
+            "type": "string"
+          },
+          "identificador": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "rubro": {
+            "type": "string"
+          },
+          "contactoNombre": {
+            "type": "string"
+          },
+          "contactoCorreo": {
+            "type": "string"
+          },
+          "contactoTelefono": {
+            "type": "string"
+          },
+          "condicionesPago": {
+            "type": "string"
+          },
+          "cuenta": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "razonSocial",
+          "identificador",
+          "pais",
+          "rubro",
+          "contactoNombre",
+          "contactoCorreo",
+          "contactoTelefono",
+          "condicionesPago",
+          "cuenta",
+          "activo",
+          "version"
+        ]
+      },
+      "ProveedorDto": {
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "identificador": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "pais": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "rubro": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "contactoNombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "contactoCorreo": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "contactoTelefono": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "condicionesPago": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "cuenta": {
+            "type": "string",
+            "description": "Sin indicarla se conserva; vacía la quita. Nunca se devuelve completa."
+          },
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "razonSocial",
+          "identificador",
+          "pais",
+          "rubro",
+          "contactoNombre",
+          "contactoCorreo",
+          "contactoTelefono",
+          "condicionesPago",
+          "activo"
+        ]
+      },
+      "ProveedorEdicionDto": {
+        "type": "object",
+        "properties": {
+          "razonSocial": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "identificador": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "pais": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "rubro": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "contactoNombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "contactoCorreo": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "contactoTelefono": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "condicionesPago": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "cuenta": {
+            "type": "string",
+            "description": "Sin indicarla se conserva; vacía la quita. Nunca se devuelve completa."
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "razonSocial",
+          "identificador",
+          "pais",
+          "rubro",
+          "contactoNombre",
+          "contactoCorreo",
+          "contactoTelefono",
+          "condicionesPago",
+          "activo",
+          "version"
+        ]
+      },
+      "ReferenciaOrdenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "codigo"
+        ]
+      },
+      "ProveedorOrdenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "identificador": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "identificador"
+        ]
+      },
+      "PersonaOrdenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "LineaOrdenDto": {
+        "type": "object",
+        "properties": {
+          "lineaSolicitud": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "number"
+          },
+          "clase": {
+            "type": "string",
+            "enum": [
+              "bien",
+              "servicio"
+            ]
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "string"
+          },
+          "tasa": {
+            "type": "string"
+          },
+          "recibida": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineaSolicitud",
+          "numero",
+          "clase",
+          "descripcion",
+          "unidad",
+          "cantidad",
+          "precio",
+          "tasa",
+          "recibida",
+          "total"
+        ]
+      },
+      "AccionesOrdenDto": {
+        "type": "object",
+        "properties": {
+          "editar": {
+            "type": "boolean"
+          },
+          "emitir": {
+            "type": "boolean"
+          },
+          "anular": {
+            "type": "boolean"
+          },
+          "cerrar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "editar",
+          "emitir",
+          "anular",
+          "cerrar"
+        ]
+      },
+      "OrdenVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "Emitida",
+              "Recibida parcial",
+              "Recibida completa",
+              "Anulada",
+              "Cerrada con saldo pendiente"
+            ]
+          },
+          "solicitud": {
+            "$ref": "#/components/schemas/ReferenciaOrdenDto"
+          },
+          "proveedor": {
+            "$ref": "#/components/schemas/ProveedorOrdenDto"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "string"
+          },
+          "totalBase": {
+            "type": "string"
+          },
+          "observaciones": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": "string",
+            "nullable": true
+          },
+          "emitidaEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fechaCreacion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "creadoPor": {
+            "$ref": "#/components/schemas/PersonaOrdenDto"
+          },
+          "version": {
+            "type": "number"
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaOrdenDto"
+            }
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesOrdenDto"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "estado",
+          "solicitud",
+          "proveedor",
+          "moneda",
+          "tipoCambio",
+          "total",
+          "totalBase",
+          "observaciones",
+          "motivo",
+          "emitidaEn",
+          "fechaCreacion",
+          "creadoPor",
+          "version",
+          "lineas",
+          "acciones"
+        ]
+      },
+      "LineaDisponibleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clase": {
+            "type": "string",
+            "enum": [
+              "bien",
+              "servicio"
+            ]
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "string"
+          },
+          "tasa": {
+            "type": "string"
+          },
+          "pendiente": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "clase",
+          "descripcion",
+          "unidad",
+          "cantidad",
+          "precio",
+          "tasa",
+          "pendiente"
+        ]
+      },
+      "CompraDisponibleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "asunto": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "string"
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaDisponibleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "asunto",
+          "moneda",
+          "tipoCambio",
+          "total",
+          "lineas"
+        ]
+      },
+      "EstadoCompraDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "number"
+          },
+          "total": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado",
+          "cantidad",
+          "total"
+        ]
+      },
+      "IndicadoresCompraDto": {
+        "type": "object",
+        "properties": {
+          "moneda": {
+            "type": "string"
+          },
+          "emitido": {
+            "type": "string"
+          },
+          "porEstado": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstadoCompraDto"
+            }
+          }
+        },
+        "required": [
+          "moneda",
+          "emitido",
+          "porEstado"
+        ]
+      },
+      "ReferenciaReporteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "FilaCompraDto": {
+        "type": "object",
+        "properties": {
+          "clase": {
+            "type": "string",
+            "enum": [
+              "Solicitud",
+              "Orden"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaReporteDto"
+              }
+            ]
+          },
+          "responsable": {
+            "$ref": "#/components/schemas/ReferenciaReporteDto"
+          },
+          "proveedor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaReporteDto"
+              }
+            ]
+          },
+          "estado": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "importe": {
+            "type": "string"
+          },
+          "importeBase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clase",
+          "id",
+          "codigo",
+          "fecha",
+          "area",
+          "responsable",
+          "proveedor",
+          "estado",
+          "moneda",
+          "importe",
+          "importeBase"
+        ]
+      },
+      "ExportacionComprasDto": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "responsableId": {
+            "type": "string"
+          },
+          "proveedorId": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "description": "De solicitud o de orden."
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "PedidoDto": {
+        "type": "object",
+        "properties": {
+          "lineaSolicitud": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "string"
+          },
+          "tasa": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineaSolicitud",
+          "cantidad"
+        ]
+      },
+      "OrdenNuevaDto": {
+        "type": "object",
+        "properties": {
+          "proveedorId": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "tipoCambio": {
+            "type": "string"
+          },
+          "observaciones": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoDto"
+            }
+          },
+          "solicitudId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proveedorId",
+          "lineas",
+          "solicitudId"
+        ]
+      },
+      "OrdenEdicionDto": {
+        "type": "object",
+        "properties": {
+          "proveedorId": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "tipoCambio": {
+            "type": "string"
+          },
+          "observaciones": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoDto"
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "proveedorId",
+          "lineas",
+          "version"
+        ]
+      },
+      "ReferenciaGastoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "GastoVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "asunto": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observado",
+              "Aprobado",
+              "Rechazado",
+              "Anulado"
+            ]
+          },
+          "fecha": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoria": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "nullable": true
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "centroCosto": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "proveedor": {
+            "type": "string",
+            "nullable": true
+          },
+          "numeroComprobante": {
+            "type": "string",
+            "nullable": true
+          },
+          "importe": {
+            "type": "string",
+            "nullable": true
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "importeBase": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsable": {
+            "$ref": "#/components/schemas/ReferenciaGastoDto"
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "asunto",
+          "estado",
+          "fecha",
+          "categoria",
+          "tipo",
+          "area",
+          "centroCosto",
+          "proveedor",
+          "numeroComprobante",
+          "importe",
+          "moneda",
+          "tipoCambio",
+          "importeBase",
+          "responsable",
+          "fechaCreacion",
+          "version"
+        ]
+      },
+      "CategoriaOpcionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "tipo"
+        ]
+      },
+      "CentroOpcionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "codigo"
+        ]
+      },
+      "OpcionesGastoDto": {
+        "type": "object",
+        "properties": {
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoriaOpcionDto"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaGastoDto"
+            }
+          },
+          "centros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CentroOpcionDto"
+            }
+          }
+        },
+        "required": [
+          "categorias",
+          "areas",
+          "centros"
+        ]
+      },
+      "BarraDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "total"
+        ]
+      },
+      "IndicadoresGastoDto": {
+        "type": "object",
+        "properties": {
+          "moneda": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "porMes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarraDto"
+            }
+          },
+          "porArea": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarraDto"
+            }
+          },
+          "porCategoria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarraDto"
+            }
+          }
+        },
+        "required": [
+          "moneda",
+          "total",
+          "porMes",
+          "porArea",
+          "porCategoria"
+        ]
+      },
+      "DuplicadoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "estado": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "estado",
+          "fecha"
+        ]
+      },
+      "AccionesGastoDto": {
+        "type": "object",
+        "properties": {
+          "anular": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "anular"
+        ]
+      },
+      "GastoDetalleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "asunto": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observado",
+              "Aprobado",
+              "Rechazado",
+              "Anulado"
+            ]
+          },
+          "fecha": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoria": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "nullable": true
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "centroCosto": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaGastoDto"
+              }
+            ]
+          },
+          "proveedor": {
+            "type": "string",
+            "nullable": true
+          },
+          "numeroComprobante": {
+            "type": "string",
+            "nullable": true
+          },
+          "importe": {
+            "type": "string",
+            "nullable": true
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipoCambio": {
+            "type": "string",
+            "nullable": true
+          },
+          "importeBase": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsable": {
+            "$ref": "#/components/schemas/ReferenciaGastoDto"
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "duplicados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicadoDto"
+            }
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesGastoDto"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "asunto",
+          "estado",
+          "fecha",
+          "categoria",
+          "tipo",
+          "area",
+          "centroCosto",
+          "proveedor",
+          "numeroComprobante",
+          "importe",
+          "moneda",
+          "tipoCambio",
+          "importeBase",
+          "responsable",
+          "fechaCreacion",
+          "version",
+          "duplicados",
+          "acciones"
+        ]
+      },
+      "ExportacionGastosDto": {
+        "type": "object",
+        "properties": {
+          "buscar": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "En revisión",
+              "Observado",
+              "Aprobado",
+              "Rechazado",
+              "Anulado"
+            ]
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "categoriaId": {
+            "type": "string"
+          },
+          "centroCostoId": {
+            "type": "string"
+          },
+          "responsableId": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "AnulacionGastoDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "version",
+          "motivo"
+        ]
+      },
+      "ElementoCatalogoVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clase": {
+            "type": "string",
+            "enum": [
+              "tipo",
+              "categoria"
+            ]
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "tipoId": {
+            "type": "string",
+            "nullable": true
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "clase",
+          "nombre",
+          "tipoId",
+          "activo",
+          "version"
+        ]
+      },
+      "ElementoCatalogoNuevoDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "tipoId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Solo en categorías."
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "clase": {
+            "type": "string",
+            "enum": [
+              "tipo",
+              "categoria"
+            ]
+          }
+        },
+        "required": [
+          "nombre",
+          "activo",
+          "clase"
+        ]
+      },
+      "ElementoCatalogoEdicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "tipoId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Solo en categorías."
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "activo",
+          "version"
+        ]
+      },
+      "ReferenciaTareaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ]
+      },
+      "EntidadTareaDto": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "solicitud",
+              "orden"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "id"
+        ]
+      },
+      "AccionesTareaDto": {
+        "type": "object",
+        "properties": {
+          "editar": {
+            "type": "boolean"
+          },
+          "tomar": {
+            "type": "boolean"
+          },
+          "iniciar": {
+            "type": "boolean"
+          },
+          "completar": {
+            "type": "boolean"
+          },
+          "cancelar": {
+            "type": "boolean"
+          },
+          "reabrir": {
+            "type": "boolean"
+          },
+          "comentar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "editar",
+          "tomar",
+          "iniciar",
+          "completar",
+          "cancelar",
+          "reabrir",
+          "comentar"
+        ]
+      },
+      "TareaVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Baja",
+              "Media",
+              "Alta"
+            ]
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En progreso",
+              "Completada",
+              "Cancelada"
+            ]
+          },
+          "responsable": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaTareaDto"
+              }
+            ]
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaTareaDto"
+              }
+            ]
+          },
+          "creadaPor": {
+            "$ref": "#/components/schemas/ReferenciaTareaDto"
+          },
+          "entidad": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EntidadTareaDto"
+              }
+            ]
+          },
+          "vencida": {
+            "type": "boolean"
+          },
+          "cumplimiento": {
+            "type": "string"
+          },
+          "completadaEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesTareaDto"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "descripcion",
+          "prioridad",
+          "fechaLimite",
+          "estado",
+          "responsable",
+          "area",
+          "creadaPor",
+          "entidad",
+          "vencida",
+          "cumplimiento",
+          "completadaEn",
+          "fechaCreacion",
+          "version",
+          "acciones"
+        ]
+      },
+      "OpcionesTareaDto": {
+        "type": "object",
+        "properties": {
+          "responsables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaTareaDto"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaTareaDto"
+            }
+          }
+        },
+        "required": [
+          "responsables",
+          "areas"
+        ]
+      },
+      "ComentarioVistaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "autor": {
+            "$ref": "#/components/schemas/ReferenciaTareaDto"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "autor",
+          "texto",
+          "fecha"
+        ]
+      },
+      "TareaDetalleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Baja",
+              "Media",
+              "Alta"
+            ]
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En progreso",
+              "Completada",
+              "Cancelada"
+            ]
+          },
+          "responsable": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaTareaDto"
+              }
+            ]
+          },
+          "area": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaTareaDto"
+              }
+            ]
+          },
+          "creadaPor": {
+            "$ref": "#/components/schemas/ReferenciaTareaDto"
+          },
+          "entidad": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EntidadTareaDto"
+              }
+            ]
+          },
+          "vencida": {
+            "type": "boolean"
+          },
+          "cumplimiento": {
+            "type": "string"
+          },
+          "completadaEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fechaCreacion": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "acciones": {
+            "$ref": "#/components/schemas/AccionesTareaDto"
+          },
+          "comentarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComentarioVistaDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "descripcion",
+          "prioridad",
+          "fechaLimite",
+          "estado",
+          "responsable",
+          "area",
+          "creadaPor",
+          "entidad",
+          "vencida",
+          "cumplimiento",
+          "completadaEn",
+          "fechaCreacion",
+          "version",
+          "acciones",
+          "comentarios"
+        ]
+      },
+      "TareaNuevaDto": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Baja",
+              "Media",
+              "Alta"
+            ]
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "responsableId": {
+            "type": "string",
+            "nullable": true
+          },
+          "areaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entidadTipo": {
+            "type": "string",
+            "enum": [
+              "solicitud",
+              "orden"
+            ]
+          },
+          "entidadId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "prioridad",
+          "fechaLimite"
+        ]
+      },
+      "ExportacionTareasDto": {
+        "type": "object",
+        "properties": {
+          "buscar": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "vista": {
+            "type": "string",
+            "enum": [
+              "pendientes",
+              "vencidas",
+              "completadas"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "En progreso",
+              "Completada",
+              "Cancelada"
+            ]
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Baja",
+              "Media",
+              "Alta"
+            ]
+          },
+          "responsableId": {
+            "type": "string"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ]
+          }
+        },
+        "required": [
+          "formato"
+        ]
+      },
+      "TareaEdicionDto": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Baja",
+              "Media",
+              "Alta"
+            ]
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "responsableId": {
+            "type": "string",
+            "nullable": true
+          },
+          "areaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "titulo",
+          "prioridad",
+          "fechaLimite",
+          "version"
+        ]
+      },
+      "VersionTareaDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ComentarioTareaDto": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "texto"
         ]
       }
     }

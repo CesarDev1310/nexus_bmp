@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import type { Selectable } from 'kysely';
 import { tablas, type Transaccion } from '../../../shared/base-de-datos';
 import { type CambiosTipo, type Guardado, RepositorioTipos } from '../application/repositorios';
-import type { DefinicionEtapa } from '../domain/flujo';
-import type { Formulario, TipoSolicitud } from '../domain/solicitud';
+import type { Flujo } from '../domain/flujo';
+import type { Formulario, Sistema, TipoSolicitud } from '../domain/solicitud';
 import type { Tablas } from './tablas';
 
 const aTipo = (f: Selectable<Tablas['tipo_solicitud']>): TipoSolicitud => ({
   id: f.id,
+  sistema: f.sistema,
   nombre: f.nombre,
   activo: f.activo,
   versionActual: f.version_actual,
@@ -51,6 +52,32 @@ export class RepositorioTiposKysely extends RepositorioTipos {
         nombre,
         flujo_actual: null,
         creado_por: actorId,
+        fecha_creacion: ahora,
+        modificado_por: null,
+        fecha_modificacion: null,
+      })
+      .onConflict((o) => o.doNothing())
+      .executeTakeFirst();
+    return Number(resultado.numInsertedOrUpdatedRows) === 1;
+  }
+
+  async insertarSistema(
+    trx: Transaccion,
+    empresaId: string,
+    id: string,
+    sistema: Sistema,
+    nombre: string,
+    ahora: Date,
+  ): Promise<boolean> {
+    const resultado = await tablas<Tablas>(trx)
+      .insertInto('tipo_solicitud')
+      .values({
+        id,
+        empresa_id: empresaId,
+        sistema,
+        nombre,
+        flujo_actual: null,
+        creado_por: null,
         fecha_creacion: ahora,
         modificado_por: null,
         fecha_modificacion: null,
@@ -127,7 +154,7 @@ export class RepositorioTiposKysely extends RepositorioTipos {
     empresaId: string,
     tipoId: string,
     numero: number,
-    etapas: DefinicionEtapa[],
+    { etapas, rutas }: Flujo,
     actorId: string,
     ahora: Date,
   ): Promise<void> {
@@ -138,19 +165,19 @@ export class RepositorioTiposKysely extends RepositorioTipos {
         tipo_id: tipoId,
         numero,
         etapas: JSON.stringify(etapas),
+        rutas: JSON.stringify(rutas),
         creado_por: actorId,
         fecha_creacion: ahora,
       })
       .execute();
   }
 
-  async flujo(trx: Transaccion, tipoId: string, numero: number): Promise<DefinicionEtapa[]> {
-    const fila = await tablas<Tablas>(trx)
+  async flujo(trx: Transaccion, tipoId: string, numero: number): Promise<Flujo> {
+    return tablas<Tablas>(trx)
       .selectFrom('flujo_version')
-      .select('etapas')
+      .select(['etapas', 'rutas'])
       .where('tipo_id', '=', tipoId)
       .where('numero', '=', numero)
       .executeTakeFirstOrThrow();
-    return fila.etapas;
   }
 }

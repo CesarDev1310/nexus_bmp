@@ -4,5 +4,6 @@ export {
   type CorreoNuevo,
   type Mensaje,
   ProveedorCorreo,
+  ProveedorSms,
   type ResumenCola,
 } from './application/puertos';

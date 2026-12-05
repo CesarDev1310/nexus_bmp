@@ -37,6 +37,7 @@ interface Tablas {
     activo: boolean;
   };
   usuario: Auditable & {
+    anonimizado_en: Generated<Date | null>;
     id: string;
     empresa_id: string;
     nombres: string;
@@ -225,11 +226,27 @@ export class RepositorioOrganizacionKysely extends RepositorioOrganizacion {
       cargoId: f.cargo_id,
       fechaCreacion: f.fecha_creacion,
       version: f.version,
+      anonimizadoEn: f.anonimizado_en,
     }));
   }
 
   async persona(trx: Transaccion, id: string): Promise<Persona | null> {
     return (await this.personas(trx, [id]))[0] ?? null;
+  }
+
+  async anonimizarPersona(trx: Transaccion, id: string, ahora: Date): Promise<void> {
+    await tablas<Tablas>(trx)
+      .updateTable('usuario')
+      .set((o) => ({
+        nombres: 'Usuario',
+        apellidos: `anonimizado ${id.slice(0, 8)}`,
+        cargo_id: null,
+        anonimizado_en: ahora,
+        fecha_modificacion: ahora,
+        version: o('version', '+', 1),
+      }))
+      .where('id', '=', id)
+      .execute();
   }
 
   async insertarPersona(

@@ -1,4 +1,8 @@
 /** Formularios de los tipos de solicitud (HU-017). */
+import { MAXIMO_LINEAS, revisarLineas } from './compra';
+import { decimal } from '../../../shared/dinero';
+
+export { decimal };
 
 export const TIPOS_CAMPO = [
   'texto',
@@ -9,7 +13,9 @@ export const TIPOS_CAMPO = [
   'lista',
   'casilla',
 ] as const;
-export type TipoCampo = (typeof TIPOS_CAMPO)[number];
+/** Los demás solo existen en los formularios del sistema. */
+export type TipoCampo =
+  (typeof TIPOS_CAMPO)[number] | 'lineas' | 'centro_costo' | 'categoria_gasto' | 'area';
 
 export const MAXIMO_CAMPOS = 50;
 const LARGO_TEXTO = 150;
@@ -103,24 +109,6 @@ export function definicionInvalida(campos: Campo[], adjuntos: AdjuntoRequerido[]
   return null;
 }
 
-/**
- * D-15: decimal exacto, redondeo mitad hacia arriba (alejándose de cero). Devuelve null si el
- * texto no es un número decimal.
- */
-export function decimal(valor: unknown, cifras: number): string | null {
-  const texto = typeof valor === 'number' ? String(valor) : valor;
-  if (typeof texto !== 'string') return null;
-  const partes = /^(-?)(\d{1,12})(?:\.(\d{1,12}))?$/.exec(texto.trim());
-  if (!partes) return null;
-  const [, signo, entero, fraccion = ''] = partes;
-  const rellena = fraccion.padEnd(cifras + 1, '0');
-  let unidades = BigInt(entero + rellena.slice(0, cifras));
-  if (rellena[cifras] >= '5') unidades += 1n;
-  const digitos = unidades.toString().padStart(cifras + 1, '0');
-  const resultado = `${digitos.slice(0, -cifras)}.${digitos.slice(-cifras)}`;
-  return signo && unidades !== 0n ? `-${resultado}` : resultado;
-}
-
 function fueraDeRango(campo: Campo, medida: number | string): boolean {
   const { minimo, maximo } = campo;
   return (
@@ -174,6 +162,16 @@ function revisar(campo: Campo, valor: unknown, monedaBase: string): { valor: unk
         : 'Seleccione una opción de la lista.';
     case 'casilla':
       return typeof valor === 'boolean' ? { valor } : 'Valor no válido.';
+    case 'centro_costo':
+      return typeof valor === 'string' ? { valor } : 'Seleccione un centro de costo.';
+    case 'categoria_gasto':
+      return typeof valor === 'string' ? { valor } : 'Seleccione una categoría.';
+    case 'area':
+      return typeof valor === 'string' ? { valor } : 'Seleccione un área.';
+    case 'lineas': {
+      const lineas = revisarLineas(valor);
+      return typeof lineas === 'string' ? lineas : { valor: lineas };
+    }
   }
 }
 
@@ -222,7 +220,19 @@ export function valoresDeBorrador(valores: Valores): Valores | null {
       Object.values(valor).every(
         (v) => v === null || (['string', 'number'].includes(typeof v) && String(v).length <= 40),
       ));
-  return entradas.every(([clave, valor]) => clave.length <= 50 && aceptable(valor))
+  // Las líneas de una compra son una lista de objetos del mismo corte.
+  const linea = (dato: unknown): boolean =>
+    typeof dato === 'object' &&
+    dato !== null &&
+    Object.keys(dato).length <= 8 &&
+    Object.values(dato).every(
+      (v) => v === null || (['string', 'number'].includes(typeof v) && String(v).length <= 2000),
+    );
+  return entradas.every(([clave, valor]) =>
+    clave === 'lineas' && Array.isArray(valor)
+      ? valor.length <= MAXIMO_LINEAS && valor.every(linea)
+      : clave.length <= 50 && aceptable(valor),
+  )
     ? valores
     : null;
 }

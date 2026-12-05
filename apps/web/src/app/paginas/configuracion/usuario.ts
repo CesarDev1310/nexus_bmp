@@ -8,6 +8,8 @@ import { SesionService } from '../../sesion/sesion.service';
 import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
+import { Actividad } from './actividad';
+import { DatosPersonales } from './datos-personales';
 import type { Opcion, Usuario } from './usuarios';
 
 interface Accion {
@@ -16,10 +18,10 @@ interface Accion {
   permiso: Operacion;
 }
 
-/** Datos, roles, estado y sesiones de un usuario (HU-009, HU-010 y HU-011). */
+/** Datos, roles, estado, sesiones y actividad de un usuario (HU-008 a HU-011 y HU-073). */
 @Component({
   selector: 'app-usuario',
-  imports: [FormsModule, RouterLink, Campo, Mensajes],
+  imports: [FormsModule, RouterLink, Campo, Mensajes, Actividad, DatosPersonales],
   template: `
     <p><a routerLink="/configuracion/usuarios">Volver a usuarios</a></p>
     <app-mensajes [envio]="envio" />
@@ -58,69 +60,92 @@ interface Accion {
         </section>
       }
 
-      <section class="tarjeta mt-4" aria-labelledby="t-datos">
-        <h2 id="t-datos" class="text-lg font-semibold">Datos</h2>
-        <app-mensajes [envio]="datos" />
-        <form class="mt-3 grid gap-4 sm:grid-cols-2" (ngSubmit)="guardar()" novalidate>
-          <app-campo etiqueta="Nombres" [obligatorio]="true" [error]="datos.errorDe('nombres')">
-            <input class="campo" name="nombres" maxlength="150" [(ngModel)]="nombres" />
-          </app-campo>
-          <app-campo etiqueta="Apellidos" [obligatorio]="true" [error]="datos.errorDe('apellidos')">
-            <input class="campo" name="apellidos" maxlength="150" [(ngModel)]="apellidos" />
-          </app-campo>
-          <app-campo etiqueta="Área" [error]="datos.errorDe('areaId')">
-            <select class="campo" name="area" [(ngModel)]="areaId">
-              <option [ngValue]="null">Sin área</option>
-              @for (area of areas(); track area.id) {
-                <option [ngValue]="area.id">{{ area.nombre }}</option>
-              }
-            </select>
-          </app-campo>
-          <app-campo etiqueta="Cargo" [error]="datos.errorDe('cargoId')">
-            <select class="campo" name="cargo" [(ngModel)]="cargoId">
-              <option [ngValue]="null">Sin cargo</option>
-              @for (cargo of cargos(); track cargo.id) {
-                <option [ngValue]="cargo.id">{{ cargo.nombre }}</option>
-              }
-            </select>
-          </app-campo>
-          @if (acceso.puede('configuracion', 'editar')) {
-            <div>
-              <button type="submit" class="boton-primario" [disabled]="datos.ocupado()">
-                Guardar datos
-              </button>
-            </div>
-          }
-        </form>
-      </section>
-
-      <section class="tarjeta mt-4" aria-labelledby="t-roles">
-        <h2 id="t-roles" class="text-lg font-semibold">Roles</h2>
-        <app-mensajes [envio]="envioRoles" />
-        <form class="mt-3" (ngSubmit)="guardarRoles()">
-          <ul class="grid gap-2 sm:grid-cols-2">
-            @for (rol of roles(); track rol.id) {
-              <li>
-                <label class="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    class="size-5"
-                    [name]="rol.id"
-                    [ngModel]="elegidos.has(rol.id)"
-                    (ngModelChange)="marcar(rol.id, $event)"
-                  />
-                  {{ rol.nombre }}
-                </label>
-              </li>
+      @if (!actual.anonimizado) {
+        <section class="tarjeta mt-4" aria-labelledby="t-datos">
+          <h2 id="t-datos" class="text-lg font-semibold">Datos</h2>
+          <app-mensajes [envio]="datos" />
+          <form class="mt-3 grid gap-4 sm:grid-cols-2" (ngSubmit)="guardar()" novalidate>
+            <app-campo etiqueta="Nombres" [obligatorio]="true" [error]="datos.errorDe('nombres')">
+              <input class="campo" name="nombres" maxlength="150" [(ngModel)]="nombres" />
+            </app-campo>
+            <app-campo
+              etiqueta="Apellidos"
+              [obligatorio]="true"
+              [error]="datos.errorDe('apellidos')"
+            >
+              <input class="campo" name="apellidos" maxlength="150" [(ngModel)]="apellidos" />
+            </app-campo>
+            <app-campo etiqueta="Área" [error]="datos.errorDe('areaId')">
+              <select class="campo" name="area" [(ngModel)]="areaId">
+                <option [ngValue]="null">Sin área</option>
+                @for (area of areas(); track area.id) {
+                  <option [ngValue]="area.id">{{ area.nombre }}</option>
+                }
+              </select>
+            </app-campo>
+            <app-campo etiqueta="Cargo" [error]="datos.errorDe('cargoId')">
+              <select class="campo" name="cargo" [(ngModel)]="cargoId">
+                <option [ngValue]="null">Sin cargo</option>
+                @for (cargo of cargos(); track cargo.id) {
+                  <option [ngValue]="cargo.id">{{ cargo.nombre }}</option>
+                }
+              </select>
+            </app-campo>
+            @if (acceso.puede('configuracion', 'editar')) {
+              <div>
+                <button type="submit" class="boton-primario" [disabled]="datos.ocupado()">
+                  Guardar datos
+                </button>
+              </div>
             }
-          </ul>
-          @if (acceso.puede('configuracion', 'editar')) {
-            <button type="submit" class="boton-primario mt-3" [disabled]="envioRoles.ocupado()">
-              Guardar roles
-            </button>
-          }
-        </form>
-      </section>
+          </form>
+        </section>
+
+        <section class="tarjeta mt-4" aria-labelledby="t-roles">
+          <h2 id="t-roles" class="text-lg font-semibold">Roles</h2>
+          <app-mensajes [envio]="envioRoles" />
+          <form class="mt-3" (ngSubmit)="guardarRoles()">
+            <ul class="grid gap-2 sm:grid-cols-2">
+              @for (rol of roles(); track rol.id) {
+                <li>
+                  <label class="flex min-h-11 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      class="size-5"
+                      [name]="rol.id"
+                      [ngModel]="elegidos.has(rol.id)"
+                      (ngModelChange)="marcar(rol.id, $event)"
+                    />
+                    {{ rol.nombre }}
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (acceso.puede('configuracion', 'editar')) {
+              <button type="submit" class="boton-primario mt-3" [disabled]="envioRoles.ocupado()">
+                Guardar roles
+              </button>
+            }
+          </form>
+        </section>
+      }
+
+      @if (acceso.puede('configuracion', 'eliminar') && actual.id !== propioId()) {
+        <section class="tarjeta mt-4" aria-labelledby="t-personales">
+          <app-datos-personales
+            [usuarioId]="actual.id"
+            [inactivo]="actual.estado === 'Inactivo'"
+            [anonimizado]="actual.anonimizado"
+            (suprimidos)="recargar()"
+          />
+        </section>
+      }
+
+      @if (acceso.puede('auditoria')) {
+        <section class="tarjeta mt-4" aria-labelledby="t-actividad">
+          <app-actividad [usuarioId]="actual.id" />
+        </section>
+      }
     }
   `,
 })
@@ -173,8 +198,17 @@ export class UsuarioDetalle {
     this.pendientes.set(pendientes);
   }
 
+  protected propioId(): string | undefined {
+    return this.sesion.sesion()?.usuario.id;
+  }
+
+  protected async recargar(): Promise<void> {
+    await this.envio.ejecutar(() => this.cargar());
+  }
+
   protected acciones(usuario: Usuario): Accion[] {
-    const propia = usuario.id === this.sesion.sesion()?.usuario.id;
+    if (usuario.anonimizado) return [];
+    const propia = usuario.id === this.propioId();
     const lista: (Accion | false)[] = [
       usuario.estado === 'Invitado' && {
         ruta: 'reenviar-invitacion',

@@ -1,16 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import { CONFIGURACION, type Configuracion } from '../../../shared/configuracion';
-import { RecursoNoEncontrado } from '../../../shared/errores';
+import { ErrorValidacion, RecursoNoEncontrado } from '../../../shared/errores';
 import { type ConsultaPaginada, type Pagina, pagina } from '../../../shared/paginacion';
+import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
+import { AuditoriaService, diferencias } from '../../auditoria';
 import { CorreoService } from '../../correo';
 import { CuentasService } from '../../identidad';
 import {
-  type Notificacion,
-  RepositorioNotificaciones,
+  type Canales,
+  type Evento,
+  EVENTOS_OBLIGATORIOS,
+  preferenciasDe,
   type TipoAviso,
-} from './repositorio-notificaciones';
+  TIPOS_AVISO,
+} from '../domain/preferencias';
+import { type Notificacion, RepositorioNotificaciones } from './repositorio-notificaciones';
 
 export interface Aviso {
   empresaId: string;
@@ -33,6 +39,7 @@ export class NotificacionesService {
     private readonly repositorio: RepositorioNotificaciones,
     private readonly cuentas: CuentasService,
     private readonly correo: CorreoService,
+    private readonly auditoria: AuditoriaService,
     @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
   ) {}
 
@@ -45,15 +52,20 @@ export class NotificacionesService {
       const cuenta = estados.get(usuarioId);
       // HU-041 CA4.
       if (cuenta?.estado !== 'Activo') continue;
-      const nueva = await this.repositorio.insertar(trx, aviso.empresaId, {
-        usuarioId,
-        tipo: aviso.tipo,
-        titulo: aviso.titulo,
-        solicitudId: aviso.solicitudId,
-        claveEvento: aviso.claveEvento,
-        creada: this.reloj.ahora(),
-      });
-      if (!nueva) continue;
+      // HU-064: cada persona elige los canales; el correo no se repite por su propia clave.
+      const canales = (await this.repositorio.preferencias(trx, usuarioId)).get(aviso.tipo);
+      if (canales?.interna !== false) {
+        const nueva = await this.repositorio.insertar(trx, aviso.empresaId, {
+          usuarioId,
+          tipo: aviso.tipo,
+          titulo: aviso.titulo,
+          solicitudId: aviso.solicitudId,
+          claveEvento: aviso.claveEvento,
+          creada: this.reloj.ahora(),
+        });
+        if (!nueva) continue;
+      }
+      if (canales?.correo === false) continue;
       await this.correo.encolar(trx, {
         claveEvento: `n:${aviso.claveEvento}:${usuarioId}`,
         empresaId: aviso.empresaId,
@@ -69,6 +81,58 @@ export class NotificacionesService {
         ].join('\n'),
       });
     }
+  }
+
+  preferencias(empresaId: string, usuarioId: string): Promise<Evento[]> {
+    return this.db.enEmpresa(empresaId, async (trx) =>
+      preferenciasDe(await this.repositorio.preferencias(trx, usuarioId)),
+    );
+  }
+
+  guardarPreferencias(
+    empresaId: string,
+    usuarioId: string,
+    eventos: ({ evento: string } & Canales)[],
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    for (const { evento } of eventos) {
+      // CA2.
+      if (EVENTOS_OBLIGATORIOS.some((o) => o.evento === evento)) {
+        throw new ErrorValidacion('Ese aviso no se puede desactivar.', 'eventos');
+      }
+      if (!(TIPOS_AVISO as readonly string[]).includes(evento)) {
+        throw new ErrorValidacion('Evento desconocido.', 'eventos');
+      }
+    }
+    return this.db.enEmpresa(empresaId, async (trx) => {
+      const antes = preferenciasDe(await this.repositorio.preferencias(trx, usuarioId));
+      for (const { evento, interna, correo } of eventos) {
+        await this.repositorio.guardarPreferencia(trx, empresaId, usuarioId, evento as TipoAviso, {
+          interna,
+          correo,
+        });
+      }
+      const despues = preferenciasDe(await this.repositorio.preferencias(trx, usuarioId));
+      const resumen = (lista: Evento[]) => ({
+        desactivados: lista.flatMap((e) => [
+          ...(e.interna ? [] : [`${e.evento}: interna`]),
+          ...(e.correo ? [] : [`${e.evento}: correo`]),
+        ]),
+      });
+      await this.auditoria.registrar(
+        trx,
+        empresaId,
+        {
+          usuarioId,
+          accion: 'preferencias.modificacion',
+          entidad: 'preferencias',
+          entidadId: usuarioId,
+          resultado: 'exito',
+          cambios: diferencias(resumen(antes), resumen(despues), ['desactivados']),
+        },
+        origen,
+      );
+    });
   }
 
   async listar(

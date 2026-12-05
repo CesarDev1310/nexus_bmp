@@ -1,6 +1,6 @@
 import type { Generated } from 'kysely';
 import type { Valores, Campo, AdjuntoRequerido } from '../domain/campos';
-import type { DefinicionEtapa, Origen } from '../domain/flujo';
+import type { DefinicionEtapa, Origen, Ruta } from '../domain/flujo';
 import type {
   Adjunto,
   Contenido,
@@ -9,7 +9,6 @@ import type {
   EstadoSolicitud,
   TipoEvento,
 } from '../domain/solicitud';
-import type { Exportacion } from '../application/repositorios';
 
 /** Columnas jsonb: se escriben como texto y se leen ya convertidas. */
 type Json<T> = import('kysely').ColumnType<T, string, string>;
@@ -22,6 +21,7 @@ export interface Tablas {
     activo: Generated<boolean>;
     version_actual: Generated<number>;
     flujo_actual: number | null;
+    sistema: Generated<'compra' | 'gasto' | null>;
     creado_por: string | null;
     fecha_creacion: Date;
     modificado_por: string | null;
@@ -42,6 +42,7 @@ export interface Tablas {
     tipo_id: string;
     numero: number;
     etapas: Json<DefinicionEtapa[]>;
+    rutas: Json<Ruta[]>;
     creado_por: string | null;
     fecha_creacion: Date;
   };
@@ -52,8 +53,10 @@ export interface Tablas {
     tipo_id: string;
     tipo_version: number | null;
     flujo_version: number | null;
+    ruta: number | null;
     solicitante_id: string;
     area_id: string | null;
+    centro_costo_id: string | null;
     estado: EstadoSolicitud;
     asunto: string;
     valores: Json<Valores>;
@@ -85,6 +88,7 @@ export interface Tablas {
     vencida_notificada_en: Date | null;
     decidido_por: string | null;
     decidido_en: Date | null;
+    pausado_ms: import('kysely').Generated<string>;
   };
   solicitud_evento: {
     id: Generated<string>;
@@ -117,24 +121,21 @@ export interface Tablas {
     enviado: boolean;
     retirado_en: Date | null;
   };
+  delegacion: {
+    id: string;
+    empresa_id: string;
+    titular_id: string;
+    delegado_id: string;
+    desde: string;
+    hasta: string;
+    fecha_creacion: Date;
+    anulada_en: Date | null;
+  };
   enlace_descarga: {
     hash: Buffer;
     empresa_id: string;
     adjunto_id: string;
     usuario_id: string;
     expira_en: Date;
-  };
-  exportacion: {
-    id: string;
-    empresa_id: string;
-    usuario_id: string;
-    formato: Exportacion['formato'];
-    filtro: Json<Record<string, unknown>>;
-    estado: Exportacion['estado'];
-    filas: number | null;
-    clave: string | null;
-    intentos: number;
-    reservada_hasta: Date | null;
-    fecha_creacion: Date;
   };
 }

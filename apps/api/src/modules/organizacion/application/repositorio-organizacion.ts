@@ -25,6 +25,8 @@ export interface Persona {
   cargoId: string | null;
   fechaCreacion: Date;
   version: number;
+  /** HU-073: sus datos personales ya se suprimieron. */
+  anonimizadoEn: Date | null;
 }
 
 export interface AlertaOrganizacion {
@@ -83,6 +85,7 @@ export abstract class RepositorioOrganizacion {
 
   abstract personas(trx: Transaccion, ids?: string[]): Promise<Persona[]>;
   abstract persona(trx: Transaccion, id: string): Promise<Persona | null>;
+  abstract anonimizarPersona(trx: Transaccion, id: string, ahora: Date): Promise<void>;
   abstract insertarPersona(
     trx: Transaccion,
     empresaId: string,

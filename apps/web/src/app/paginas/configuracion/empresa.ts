@@ -63,6 +63,28 @@ export interface Persona {
           >
             <input class="campo" name="prefijo" maxlength="20" [(ngModel)]="prefijoSolicitud" />
           </app-campo>
+          @if (acceso.tiene('compras')) {
+            <app-campo
+              etiqueta="Prefijo de las órdenes de compra"
+              ayuda="Cambiarlo no renumera las existentes."
+              [error]="envio.errorDe('prefijoOrden')"
+            >
+              <input class="campo" name="prefijoOrden" maxlength="20" [(ngModel)]="prefijoOrden" />
+            </app-campo>
+            <app-campo
+              etiqueta="Tolerancia de las órdenes (%)"
+              ayuda="Cuánto pueden superar lo aprobado."
+              [error]="envio.errorDe('toleranciaOrdenes')"
+            >
+              <input
+                class="campo"
+                name="toleranciaOrdenes"
+                inputmode="decimal"
+                maxlength="6"
+                [(ngModel)]="toleranciaOrdenes"
+              />
+            </app-campo>
+          }
           <app-campo
             etiqueta="Aprobador de respaldo"
             ayuda="Decide cuando la jerarquía no encuentra a nadie."
@@ -118,6 +140,8 @@ export class ConfiguracionEmpresa {
   protected formatoFecha = 'DD/MM/YYYY';
   protected zonaHoraria = '';
   protected prefijoSolicitud = '';
+  protected prefijoOrden = '';
+  protected toleranciaOrdenes = '';
   protected aprobadorRespaldoId: string | null = null;
 
   constructor() {
@@ -135,6 +159,8 @@ export class ConfiguracionEmpresa {
     this.formatoFecha = empresa.formatoFecha;
     this.zonaHoraria = empresa.zonaHoraria;
     this.prefijoSolicitud = empresa.prefijoSolicitud;
+    this.prefijoOrden = empresa.prefijoOrden;
+    this.toleranciaOrdenes = empresa.toleranciaOrdenes;
     this.aprobadorRespaldoId = empresa.aprobadorRespaldoId;
     if (empresa.tieneLogo) {
       const { contenido } = await this.api.archivo('/empresa/logo');
@@ -156,6 +182,8 @@ export class ConfiguracionEmpresa {
         zonaHoraria: this.zonaHoraria,
         idioma: 'es-PE',
         prefijoSolicitud: this.prefijoSolicitud,
+        prefijoOrden: this.prefijoOrden,
+        toleranciaOrdenes: String(this.toleranciaOrdenes),
         aprobadorRespaldoId: this.aprobadorRespaldoId,
       });
       await this.cargar();

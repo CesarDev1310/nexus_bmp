@@ -8,26 +8,32 @@ import {
   ConflictoVersion,
   ErrorValidacion,
 } from '../../../shared/errores';
+import { esUuid } from '../../../shared/clave-tenant';
 import { idempotente } from '../../../shared/idempotencia';
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
-import { type Accion, AuditoriaService } from '../../auditoria';
+import { type Accion, AuditoriaService, type Cambio } from '../../auditoria';
 import { type Empresa, RepositorioEmpresas } from '../../empresas';
-import { DirectorioService } from '../../organizacion';
+import { CentrosService, DirectorioService } from '../../organizacion';
 import { resumenImportes, validarEnvio, type Valores, valoresDeBorrador } from '../domain/campos';
-import { anioEn, codigo } from '../domain/flujo';
+import { conTotal } from '../domain/compra';
+import { importeEnBase } from '../../../shared/dinero';
+import { anioEn, codigo, elegirRuta, etapasDeRuta } from '../domain/flujo';
 import {
   type Adjunto,
   cambiosDe,
+  cambiosDeContenido,
   type Contenido,
   editable,
   type EstadoSolicitud,
   type Evento,
   type Formulario,
   type Solicitud,
+  type TipoSolicitud,
 } from '../domain/solicitud';
 import { EtapasService } from './etapas.service';
+import { TiposDeSistema } from './tipos-de-sistema';
 import { type Permitido, PermisosSolicitudService } from './permisos.service';
 import { RepositorioAdjuntos, RepositorioSolicitudes, RepositorioTipos } from './repositorios';
 
@@ -35,6 +41,9 @@ export interface Borrador {
   asunto?: string;
   valores?: Valores;
 }
+
+export const noAplicaAUnGasto = () =>
+  new Conflicto('NO_APLICA_A_UN_GASTO', 'Esta acción no existe para un gasto.');
 
 export const estadoNoPermite = (estado: EstadoSolicitud) =>
   new Conflicto('ESTADO_CAMBIADO', `La solicitud está en estado ${estado}. Vuelva a cargarla.`);
@@ -51,7 +60,9 @@ export class SolicitudesService {
     private readonly etapas: EtapasService,
     private readonly empresas: RepositorioEmpresas,
     private readonly directorio: DirectorioService,
+    private readonly centros: CentrosService,
     private readonly auditoria: AuditoriaService,
+    private readonly sistemas: TiposDeSistema,
   ) {}
 
   crear(
@@ -81,6 +92,7 @@ export class SolicitudesService {
             'tipoId',
           );
         }
+        this.exigirSistema(acceso, tipo);
         const id = randomUUID();
         await this.repositorio.insertar(trx, empresaId, {
           id,
@@ -88,8 +100,10 @@ export class SolicitudesService {
           tipoId,
           tipoVersion: null,
           flujoVersion: null,
+          ruta: null,
           solicitanteId: usuarioId,
           areaId: null,
+          centroCostoId: null,
           estado: 'Borrador',
           asunto: borrador.asunto ?? '',
           valores: this.deBorrador(borrador.valores ?? {}),
@@ -158,9 +172,19 @@ export class SolicitudesService {
         if (!tipo || tipo.flujoActual === null) {
           throw new ErrorValidacion('El tipo no tiene un flujo de aprobación activo.', 'flujo');
         }
+        this.exigirSistema(acceso, tipo);
         const formulario = await this.tipos.formulario(trx, tipo.id, tipo.versionActual);
         const empresa = await this.empresa(trx, empresaId);
         const completo = await this.completo(trx, solicitud, formulario, empresa);
+        const centro =
+          tipo.sistema === 'compra' ? await this.centro(trx, completo.valores, null) : null;
+        if (tipo.sistema) {
+          await this.sistemas.enviada(trx, tipo.sistema, {
+            valores: completo.valores,
+            anteriores: null,
+            zonaHoraria: empresa.zonaHoraria,
+          });
+        }
 
         const ahora = this.reloj.ahora();
         const anio = anioEn(empresa.zonaHoraria, ahora);
@@ -172,6 +196,9 @@ export class SolicitudesService {
         );
         const asignado = codigo(empresa.prefijoSolicitud, anio, numero);
         const persona = (await this.directorio.integrantes(trx, [usuarioId])).get(usuarioId);
+        // Sin área propia, la compra se enruta por la del centro de costo.
+        const areaId = persona?.areaId ?? centro?.areaId ?? null;
+        const ruta = await this.ruta(trx, tipo.id, tipo.flujoActual, areaId, completo, empresa);
         const enviada = await this.repositorio.actualizar(
           trx,
           solicitud,
@@ -180,7 +207,9 @@ export class SolicitudesService {
             codigo: asignado,
             tipoVersion: tipo.versionActual,
             flujoVersion: tipo.flujoActual,
-            areaId: persona?.areaId ?? null,
+            ruta,
+            areaId,
+            centroCostoId: centro?.id ?? null,
             estado: 'En revisión',
             ronda: 1,
             etapaActual: 1,
@@ -219,6 +248,14 @@ export class SolicitudesService {
       );
       const empresa = await this.empresa(trx, empresaId);
       const completo = await this.completo(trx, solicitud, formulario, empresa);
+      const sistema = (await this.tipos.buscar(trx, solicitud.tipoId))?.sistema;
+      if (sistema) {
+        await this.sistemas.enviada(trx, sistema, {
+          valores: completo.valores,
+          anteriores: solicitud.enviado?.valores ?? null,
+          zonaHoraria: empresa.zonaHoraria,
+        });
+      }
       const cambios = cambiosDe(
         formulario.campos,
         solicitud.enviado as Contenido,
@@ -230,10 +267,25 @@ export class SolicitudesService {
       const ronda = cambios.length > 0 ? solicitud.ronda + 1 : solicitud.ronda;
       const numero = cambios.length > 0 ? 1 : (solicitud.etapaActual as number);
       const ahora = this.reloj.ahora();
+      // Si el contenido cambió, la ronda nueva puede seguir otra ruta (HU-060).
+      const ruta =
+        cambios.length > 0
+          ? await this.ruta(
+              trx,
+              solicitud.tipoId,
+              solicitud.flujoVersion as number,
+              solicitud.areaId,
+              completo,
+              empresa,
+            )
+          : solicitud.ruta;
+      const centroCostoId = solicitud.centroCostoId
+        ? (await this.centro(trx, completo.valores, solicitud.centroCostoId)).id
+        : null;
       const reenviada = await this.repositorio.actualizar(
         trx,
         solicitud,
-        { ...completo, estado: 'En revisión', ronda, etapaActual: numero },
+        { ...completo, centroCostoId, ruta, estado: 'En revisión', ronda, etapaActual: numero },
         ahora,
       );
       await this.adjuntos.marcarEnviados(trx, id);
@@ -244,7 +296,15 @@ export class SolicitudesService {
         detalle: { cambios },
       });
       await this.iniciarEtapa(trx, empresaId, reenviada, ronda, numero);
-      await this.auditar(trx, acceso, 'solicitud.reenvio', id, origen);
+      const anterior = solicitud.enviado as Contenido;
+      await this.auditar(
+        trx,
+        acceso,
+        'solicitud.reenvio',
+        id,
+        origen,
+        cambiosDeContenido(formulario.campos, anterior, completo.enviado),
+      );
     });
   }
 
@@ -292,7 +352,12 @@ export class SolicitudesService {
     empresa: Empresa,
   ) {
     if (!solicitud.asunto.trim()) throw new ErrorValidacion('Indique el asunto.', 'asunto');
-    const resultado = validarEnvio(formulario.campos, solicitud.valores, empresa.moneda);
+    const compra = formulario.campos.some((c) => c.tipo === 'lineas');
+    const resultado = validarEnvio(
+      formulario.campos,
+      compra ? conTotal(solicitud.valores) : solicitud.valores,
+      empresa.moneda,
+    );
     if ('campo' in resultado) throw new ErrorValidacion(resultado.mensaje, resultado.campo);
 
     const vigentes: Adjunto[] = (await this.adjuntos.deSolicitud(trx, solicitud.id)).filter(
@@ -333,6 +398,24 @@ export class SolicitudesService {
     };
   }
 
+  /** HU-061 CA2: un centro inactivo no admite operaciones nuevas. */
+  private async centro(trx: Transaccion, valores: Valores, anterior: string | null) {
+    const id = valores.centro_costo as string;
+    const centro = esUuid(id) ? await this.centros.buscar(trx, id) : null;
+    if (!centro || (!centro.activo && centro.id !== anterior)) {
+      throw new ErrorValidacion('Seleccione un centro de costo activo.', 'centro_costo');
+    }
+    return centro;
+  }
+
+  private exigirSistema(acceso: ContextoAcceso, tipo: TipoSolicitud): void {
+    if (!tipo.sistema) return;
+    const modulo = tipo.sistema === 'compra' ? 'compras' : 'gastos';
+    if (!acceso.modulos.includes(modulo) || !acceso.efectivos.permisos.has(`${modulo}.crear`)) {
+      throw new AccesoDenegado(modulo);
+    }
+  }
+
   private async iniciarEtapa(
     trx: Transaccion,
     empresaId: string,
@@ -341,7 +424,22 @@ export class SolicitudesService {
     numero: number,
   ): Promise<void> {
     const flujo = await this.tipos.flujo(trx, solicitud.tipoId, solicitud.flujoVersion as number);
-    await this.etapas.iniciar(trx, empresaId, solicitud, flujo[numero - 1], ronda, numero);
+    const definicion = etapasDeRuta(flujo, solicitud.ruta)[numero - 1];
+    await this.etapas.iniciar(trx, empresaId, solicitud, definicion, ronda, numero);
+  }
+
+  /** HU-060: se elige al enviar, con el importe principal en moneda base (CA4). */
+  private async ruta(
+    trx: Transaccion,
+    tipoId: string,
+    version: number,
+    areaId: string | null,
+    { importe, moneda, tipoCambio }: Pick<Solicitud, 'importe' | 'moneda' | 'tipoCambio'>,
+    empresa: Empresa,
+  ): Promise<number | null> {
+    const { rutas } = await this.tipos.flujo(trx, tipoId, version);
+    const enBase = importeEnBase(importe, moneda, tipoCambio, empresa.moneda);
+    return elegirRuta(rutas, { areaId, importe: enBase });
   }
 
   private deBorrador(valores: Valores): Valores {
@@ -378,6 +476,7 @@ export class SolicitudesService {
     accion: Accion,
     id: string,
     origen: OrigenPeticion,
+    cambios?: Cambio[],
   ): Promise<void> {
     return this.auditoria.registrar(
       trx,
@@ -388,6 +487,7 @@ export class SolicitudesService {
         entidad: 'solicitud',
         entidadId: id,
         resultado: 'exito',
+        cambios,
       },
       origen,
     );

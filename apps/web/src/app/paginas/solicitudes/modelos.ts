@@ -10,7 +10,18 @@ export const ESTADOS = [
 export type Estado = (typeof ESTADOS)[number];
 
 export type TipoCampo =
-  'texto' | 'texto_largo' | 'numero' | 'importe' | 'fecha' | 'lista' | 'casilla';
+  | 'texto'
+  | 'texto_largo'
+  | 'numero'
+  | 'importe'
+  | 'fecha'
+  | 'lista'
+  | 'casilla'
+  // Solo en los formularios de la plataforma (compra y gasto).
+  | 'lineas'
+  | 'centro_costo'
+  | 'categoria_gasto'
+  | 'area';
 
 export interface CampoFormulario {
   id: string;
@@ -36,10 +47,22 @@ export interface Etapa {
   rolId?: string | null;
   ambito?: 'area' | 'empresa' | null;
   plazoHoras?: number | null;
+  plazoDias?: number | null;
+}
+
+/** HU-060. */
+export interface Ruta {
+  nombre: string;
+  areaIds: string[];
+  importeDesde: string | null;
+  importeHasta: string | null;
+  etapas: Etapa[];
 }
 
 export interface TipoSolicitud {
   id: string;
+  /** Los que trae la plataforma tienen formulario fijo. */
+  sistema: 'compra' | 'gasto' | null;
   nombre: string;
   activo: boolean;
   version: number;
@@ -47,6 +70,7 @@ export interface TipoSolicitud {
   campos: CampoFormulario[];
   adjuntos: AdjuntoRequerido[];
   etapas: Etapa[] | null;
+  rutas: Ruta[] | null;
 }
 
 export interface Importe {
@@ -96,6 +120,7 @@ export interface Evento {
   ronda: number;
   etapa: number | null;
   comentario: string | null;
+  enNombreDe: Referencia | null;
   cambios: string[];
   de: Referencia[];
   a: Referencia[];
@@ -109,6 +134,8 @@ export interface Acciones {
   decidir: boolean;
   anular: boolean;
   reasignar: boolean;
+  cerrar: boolean;
+  modificarCerrada: boolean;
 }
 
 export interface Solicitud {
@@ -132,6 +159,7 @@ export interface Solicitud {
     numero: number;
     total: number;
     aprobadores: Referencia[];
+    delegaciones: { delegado: Referencia; titular: Referencia }[];
     venceEn: string | null;
     vencida: boolean;
     sinAprobador: boolean;

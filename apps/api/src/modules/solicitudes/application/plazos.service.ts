@@ -1,8 +1,8 @@
-/** HU-022: avisos de etapas vencidas. El vencimiento nunca decide (CA4). */
+/** HU-022 y HU-078: avisos de etapas vencidas y cálculo de plazos. El vencimiento nunca decide. */
 import { Injectable } from '@nestjs/common';
-import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
+import { empresaDe, TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import { Reloj } from '../../../shared/reloj';
-import { RepositorioEmpresas } from '../../empresas';
+import { type Calendario, RepositorioEmpresas, sumarHabil, tiempoHabil } from '../../empresas';
 import { DirectorioService } from '../../organizacion';
 import { AvisosService } from './avisos.service';
 import { EtapasService } from './etapas.service';
@@ -30,6 +30,34 @@ export class PlazosService {
         await this.avisarVencidas(trx, id);
         // Quien faltaba puede haber llegado: se reintenta lo que quedó sin aprobador.
         await this.etapas.reevaluar(trx, true);
+        // HU-059: las delegaciones que empiezan alcanzan lo que ya estaba abierto.
+        await this.etapas.repartirDelegadas(trx);
+      });
+    }
+  }
+
+  /** HU-004 CA3: los plazos continúan donde quedaron al pausar. */
+  async reanudar(trx: Transaccion, pausadaDesde: Date, ahora: Date): Promise<void> {
+    await this.repositorio.sumarPausa(trx, pausadaDesde, ahora);
+    const calendario = await this.empresas.calendario(trx, await empresaDe(trx));
+    for (const etapa of await this.repositorio.etapasConPlazoDesde(trx, pausadaDesde)) {
+      const desde = etapa.inicio > pausadaDesde ? etapa.inicio : pausadaDesde;
+      const limite = etapa.venceEn as Date;
+      const venceEn = etapa.definicion.plazoDias
+        ? sumarHabil(ahora, tiempoHabil(desde, limite, calendario), calendario)
+        : new Date(limite.getTime() + (ahora.getTime() - desde.getTime()));
+      await this.repositorio.actualizarEtapa(trx, etapa.id, { venceEn });
+    }
+  }
+
+  /** HU-078 CA3: lo ya vencido no cambia; lo que falta se cuenta con el calendario nuevo. */
+  async recalcular(trx: Transaccion, anterior: Calendario, nuevo: Calendario): Promise<void> {
+    const ahora = this.reloj.ahora();
+    for (const etapa of await this.repositorio.etapasConPlazoDesde(trx, ahora)) {
+      if (!etapa.definicion.plazoDias) continue;
+      const restante = tiempoHabil(ahora, etapa.venceEn as Date, anterior);
+      await this.repositorio.actualizarEtapa(trx, etapa.id, {
+        venceEn: sumarHabil(ahora, restante, nuevo),
       });
     }
   }
@@ -41,8 +69,11 @@ export class PlazosService {
       const etapa = await this.repositorio.etapaActiva(trx, vencida.solicitudId);
       if (!solicitud || etapa?.id !== vencida.id || etapa.vencidaNotificadaEn) continue;
 
-      const destinatarios = [...etapa.aprobadores];
-      for (const aprobador of etapa.aprobadores) {
+      const aprobadores = (await this.etapas.efectivos(trx, solicitud, etapa)).map(
+        (e) => e.usuarioId,
+      );
+      const destinatarios = [...aprobadores];
+      for (const aprobador of aprobadores) {
         const superior = await this.superiorDe(trx, aprobador);
         if (superior) destinatarios.push(superior);
       }

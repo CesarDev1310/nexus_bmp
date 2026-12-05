@@ -1,13 +1,18 @@
-import { Component, input, output } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Api } from '../../nucleo/api';
 import { Campo } from '../../ui/campo';
+import { LineasCompra } from '../compras/lineas';
+import type { CentroCosto, LineaEdicion } from '../compras/modelos';
+import type { OpcionesGasto } from '../gastos/modelos';
+import { totalDe } from '../compras/montos';
 import type { CampoFormulario, Importe } from './modelos';
-import type { Edicion } from './valores';
+import { type Edicion, esTotalDeLineas } from './valores';
 
 /** Controles de un formulario definido por el tipo de solicitud (HU-017). */
 @Component({
   selector: 'app-campos-solicitud',
-  imports: [FormsModule, Campo],
+  imports: [FormsModule, Campo, LineasCompra],
   host: {
     class: 'grid gap-4 sm:grid-cols-2',
     '(input)': 'cambio.emit()',
@@ -16,6 +21,15 @@ import type { Edicion } from './valores';
   template: `
     @for (campo of campos(); track campo.id) {
       @switch (campo.tipo) {
+        @case ('lineas') {
+          <div class="sm:col-span-2">
+            <p class="mb-2 font-medium">{{ campo.etiqueta }}</p>
+            <app-lineas-compra [lineas]="lineas(campo)" (cambio)="cambio.emit()" />
+            @if (error()?.campo === campo.id) {
+              <p class="mt-1 text-sm text-red-700">{{ error()?.mensaje }}</p>
+            }
+          </div>
+        }
         @case ('casilla') {
           <div>
             <label class="flex min-h-11 items-center gap-2">
@@ -40,20 +54,27 @@ import type { Edicion } from './valores';
         }
         @case ('importe') {
           <fieldset class="grid gap-3 sm:col-span-2 sm:grid-cols-3">
-            <app-campo
-              [etiqueta]="campo.etiqueta"
-              [obligatorio]="campo.obligatorio"
-              [ayuda]="campo.ayuda"
-              [error]="errorDe(campo)"
-            >
-              <input
-                class="campo"
-                inputmode="decimal"
-                maxlength="20"
-                [ngModel]="importe(campo).monto"
-                (ngModelChange)="importe(campo).monto = $event"
-              />
-            </app-campo>
+            @if (calculado(campo)) {
+              <p class="self-end py-2">
+                {{ campo.etiqueta }}:
+                <strong data-testid="total-compra">{{ total() }}</strong>
+              </p>
+            } @else {
+              <app-campo
+                [etiqueta]="campo.etiqueta"
+                [obligatorio]="campo.obligatorio"
+                [ayuda]="campo.ayuda"
+                [error]="errorDe(campo)"
+              >
+                <input
+                  class="campo"
+                  inputmode="decimal"
+                  maxlength="20"
+                  [ngModel]="importe(campo).monto"
+                  (ngModelChange)="importe(campo).monto = $event"
+                />
+              </app-campo>
+            }
             <app-campo [etiqueta]="'Moneda de ' + campo.etiqueta">
               <input
                 class="campo uppercase"
@@ -97,6 +118,50 @@ import type { Edicion } from './valores';
                   (ngModelChange)="valores()[campo.id] = $event"
                 ></textarea>
               }
+              @case ('centro_costo') {
+                <select
+                  class="campo"
+                  [ngModel]="valores()[campo.id]"
+                  (ngModelChange)="valores()[campo.id] = $event"
+                >
+                  <option value="">Seleccione</option>
+                  @for (centro of centrosElegibles(campo); track centro.id) {
+                    <option [value]="centro.id">{{ centro.codigo }} · {{ centro.nombre }}</option>
+                  }
+                </select>
+              }
+              @case ('categoria_gasto') {
+                <select
+                  class="campo"
+                  [ngModel]="valores()[campo.id]"
+                  (ngModelChange)="valores()[campo.id] = $event"
+                >
+                  <option value="">Seleccione</option>
+                  @for (categoria of gasto()?.categorias; track categoria.id) {
+                    <option [value]="categoria.id">
+                      {{ categoria.tipo }} · {{ categoria.nombre }}
+                    </option>
+                  }
+                  @if (yaNoVigente(campo, gasto()?.categorias)) {
+                    <option [value]="valores()[campo.id]">La que tenía (ya no vigente)</option>
+                  }
+                </select>
+              }
+              @case ('area') {
+                <select
+                  class="campo"
+                  [ngModel]="valores()[campo.id]"
+                  (ngModelChange)="valores()[campo.id] = $event"
+                >
+                  <option value="">Seleccione</option>
+                  @for (area of gasto()?.areas; track area.id) {
+                    <option [value]="area.id">{{ area.nombre }}</option>
+                  }
+                  @if (yaNoVigente(campo, gasto()?.areas)) {
+                    <option [value]="valores()[campo.id]">La que tenía (ya no vigente)</option>
+                  }
+                </select>
+              }
               @case ('lista') {
                 <select
                   class="campo"
@@ -133,6 +198,54 @@ export class CamposSolicitud {
   readonly monedaBase = input.required<string>();
   readonly error = input<{ campo: string | null; mensaje: string } | null>(null);
   readonly cambio = output<void>();
+
+  private readonly api = inject(Api);
+  private readonly centros = signal<CentroCosto[]>([]);
+  protected readonly gasto = signal<OpcionesGasto | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (!this.campos().some((c) => c.tipo === 'categoria_gasto')) return;
+      untracked(() => {
+        void this.api
+          .get<OpcionesGasto>('/gastos/opciones')
+          .then((opciones) => this.gasto.set(opciones))
+          .catch(() => undefined);
+      });
+    });
+    effect(() => {
+      if (!this.campos().some((c) => c.tipo === 'centro_costo')) return;
+      untracked(() => {
+        void this.api
+          .get<CentroCosto[]>('/centros-costo')
+          .then((lista) => this.centros.set(lista))
+          .catch(() => undefined);
+      });
+    });
+  }
+
+  /** Los activos, más el que la solicitud ya tenía aunque esté inactivo. */
+  protected centrosElegibles(campo: CampoFormulario): CentroCosto[] {
+    return this.centros().filter((c) => c.activo || c.id === this.valores()[campo.id]);
+  }
+
+  protected yaNoVigente(campo: CampoFormulario, vigentes?: { id: string }[]): boolean {
+    const valor = this.valores()[campo.id];
+    return !!valor && !!vigentes && !vigentes.some((v) => v.id === valor);
+  }
+
+  protected lineas(campo: CampoFormulario): LineaEdicion[] {
+    return this.valores()[campo.id] as LineaEdicion[];
+  }
+
+  protected calculado(campo: CampoFormulario): boolean {
+    return esTotalDeLineas(this.campos(), campo);
+  }
+
+  protected total(): string {
+    const campo = this.campos().find((c) => c.tipo === 'lineas');
+    return totalDe(campo ? this.lineas(campo) : []);
+  }
 
   protected importe(campo: CampoFormulario): Importe {
     return this.valores()[campo.id] as Importe;

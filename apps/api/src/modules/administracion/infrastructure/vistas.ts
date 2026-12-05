@@ -18,6 +18,8 @@ export function vistaEmpresa(e: Empresa): EmpresaDetalleDto {
     formatoFecha: e.formatoFecha,
     idioma: e.idioma,
     prefijoSolicitud: e.prefijoSolicitud,
+    prefijoOrden: e.prefijoOrden,
+    toleranciaOrdenes: e.toleranciaOrdenes,
     aprobadorRespaldoId: e.aprobadorRespaldoId,
     tieneLogo: e.logoClave !== null,
     version: e.version,

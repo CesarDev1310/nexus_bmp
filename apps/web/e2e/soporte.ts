@@ -31,6 +31,24 @@ export async function sinDesbordeHorizontal(page: Page): Promise<void> {
   expect(sobra).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Abre un tipo de solicitud desde su lista. Los que dejan otras ejecuciones lo pueden empujar a
+ * una página posterior.
+ */
+export async function abrirTipo(page: Page, nombre: string): Promise<void> {
+  await page.goto('/configuracion/tipos-solicitud');
+  const enlace = page.getByRole('link', { name: nombre, exact: true });
+  const siguiente = page.getByRole('button', { name: 'Siguiente' });
+  const lista = page.getByRole('main').getByRole('listitem');
+  await expect(lista.first()).toBeVisible();
+  while ((await enlace.count()) === 0 && (await siguiente.count()) > 0) {
+    const primero = await lista.first().innerText();
+    await siguiente.click();
+    await expect(lista.first()).not.toHaveText(primero, { useInnerText: true });
+  }
+  await enlace.click();
+}
+
 /** TC-174: sin desbordes a 360 px y sin incumplimientos WCAG detectables automáticamente. */
 export async function revisarPantalla(page: Page): Promise<void> {
   await sinDesbordeHorizontal(page);
@@ -80,5 +98,35 @@ export async function olvidarSegundoFactor(correo: string): Promise<void> {
         [correo],
       );
     }
+  });
+}
+
+/** Primer ingreso de una cuenta que debe configurar su segundo factor. */
+export async function activarSegundoFactor(page: Page, correo: string): Promise<string> {
+  await olvidarSegundoFactor(correo);
+  await ingresar(page, correo);
+  await page.getByRole('button', { name: 'Generar código QR' }).click();
+  const secreto = (await page.getByTestId('secreto').textContent())?.trim() ?? '';
+  await revisarPantalla(page);
+  await page.getByRole('textbox', { name: 'Código de 6 dígitos' }).fill(codigo(secreto));
+  await page.getByRole('button', { name: 'Activar' }).click();
+  await page.getByRole('button', { name: 'Ya los guardé' }).click();
+  return secreto;
+}
+
+/** Anula las delegaciones que una ejecución interrumpida pudo dejar en la cuenta semilla. */
+export async function anularDelegaciones(correo: string): Promise<void> {
+  await comoMigrador(async (db) => {
+    const { rows } = await db.query<{ usuario_id: string; empresa_id: string }>(
+      'SELECT usuario_id, empresa_id FROM identidad.cuenta WHERE correo = $1',
+      [correo],
+    );
+    await db.query('BEGIN');
+    await db.query(`SELECT set_config('app.empresa_id', $1, true)`, [rows[0].empresa_id]);
+    await db.query(
+      'UPDATE delegacion SET anulada_en = now() WHERE titular_id = $1 AND anulada_en IS NULL',
+      [rows[0].usuario_id],
+    );
+    await db.query('COMMIT');
   });
 }

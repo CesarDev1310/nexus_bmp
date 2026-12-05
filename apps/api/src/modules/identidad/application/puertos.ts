@@ -191,6 +191,7 @@ export abstract class RepositorioIdentidad {
     correo: string,
   ): Promise<boolean>;
   abstract cuentasEmpresa(trx: Transaccion): Promise<EstadoAcceso[]>;
+  abstract anonimizar(trx: Transaccion, usuarioId: string): Promise<void>;
   abstract cambiarEstado(
     trx: Transaccion,
     usuarioId: string,

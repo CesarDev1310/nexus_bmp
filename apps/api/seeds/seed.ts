@@ -107,6 +107,39 @@ async function sembrarTipos(db: Client, empresa: Empresa): Promise<void> {
   }
 }
 
+async function sembrarModulos(db: Client, empresa: Empresa): Promise<void> {
+  await db.query(
+    `UPDATE empresa
+     SET modulos = modulos || ARRAY(SELECT m FROM unnest($2::text[]) m WHERE m <> ALL(modulos))
+     WHERE id = $1`,
+    [empresa.id, empresa.modulos ?? []],
+  );
+  for (const centro of empresa.centros ?? []) {
+    await db.query(
+      `INSERT INTO centro_costo (empresa_id, codigo, nombre, area_id, fecha_creacion)
+       SELECT $1, $2, $3, a.id, now() FROM area a WHERE a.nombre = $4
+       ON CONFLICT DO NOTHING`,
+      [empresa.id, centro.codigo, centro.nombre, centro.area],
+    );
+  }
+  for (const { tipo, categorias } of empresa.gastos ?? []) {
+    await db.query(
+      `INSERT INTO catalogo_gasto (empresa_id, clase, nombre, fecha_creacion)
+       VALUES ($1, 'tipo', $2, now()) ON CONFLICT DO NOTHING`,
+      [empresa.id, tipo],
+    );
+    for (const categoria of categorias) {
+      await db.query(
+        `INSERT INTO catalogo_gasto (empresa_id, clase, nombre, tipo_id, fecha_creacion)
+         SELECT $1, 'categoria', $3, t.id, now() FROM catalogo_gasto t
+         WHERE t.clase = 'tipo' AND t.nombre = $2
+         ON CONFLICT DO NOTHING`,
+        [empresa.id, tipo, categoria],
+      );
+    }
+  }
+}
+
 async function sembrarEmpresa(db: Client, empresa: Empresa, hash: string): Promise<void> {
   await db.query('BEGIN');
   // RLS también rige para el dueño de las tablas.
@@ -131,6 +164,7 @@ async function sembrarEmpresa(db: Client, empresa: Empresa, hash: string): Promi
   await sembrarUsuarios(db, empresa, hash);
   await sembrarAreas(db, empresa);
   await sembrarTipos(db, empresa);
+  await sembrarModulos(db, empresa);
   await db.query('COMMIT');
 }
 

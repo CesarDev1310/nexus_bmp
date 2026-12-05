@@ -1,7 +1,10 @@
-import { Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsString, ValidateNested } from 'class-validator';
 import { ConsultaPaginada, type Pagina, RespuestaPaginada } from '../../../shared/paginacion';
 import { IdRuta } from '../../../shared/parametros';
+import { origenDe, type Peticion } from '../../../shared/peticion';
 import { Sesion, type SesionEmpresa, SinActividad } from '../../identidad';
 import { NotificacionesService } from '../application/notificaciones.service';
 
@@ -18,6 +21,28 @@ class NotificacionDto {
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) leidaEn!: Date | null;
 }
 
+class CanalesDto {
+  @ApiProperty() @IsString() evento!: string;
+  @ApiProperty() @IsBoolean() interna!: boolean;
+  @ApiProperty() @IsBoolean() correo!: boolean;
+}
+
+class PreferenciasDto {
+  @ApiProperty({ type: [CanalesDto] })
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => CanalesDto)
+  eventos!: CanalesDto[];
+}
+
+class EventoPreferenciaDto {
+  @ApiProperty() evento!: string;
+  @ApiProperty() interna!: boolean;
+  @ApiProperty() correo!: boolean;
+  @ApiProperty() obligatorio!: boolean;
+}
+
 /** HU-040. Abrir una notificación lleva a la solicitud, que revalida los permisos (CA3). */
 @ApiTags('notificaciones')
 @Controller('notificaciones')
@@ -30,6 +55,29 @@ export class NotificacionesController {
   @ApiOkResponse({ type: NoLeidasDto })
   async noLeidas(@Sesion() sesion: SesionEmpresa): Promise<NoLeidasDto> {
     return { total: await this.notificaciones.noLeidas(sesion.empresaId, sesion.usuarioId) };
+  }
+
+  /** HU-064: las propias. */
+  @Get('preferencias')
+  @ApiOkResponse({ type: [EventoPreferenciaDto] })
+  preferencias(@Sesion() sesion: SesionEmpresa): Promise<EventoPreferenciaDto[]> {
+    return this.notificaciones.preferencias(sesion.empresaId, sesion.usuarioId);
+  }
+
+  @Put('preferencias')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  guardarPreferencias(
+    @Sesion() sesion: SesionEmpresa,
+    @Body() { eventos }: PreferenciasDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.notificaciones.guardarPreferencias(
+      sesion.empresaId,
+      sesion.usuarioId,
+      eventos,
+      origenDe(peticion),
+    );
   }
 
   @Get()

@@ -24,8 +24,16 @@ export const ESTADOS_ABIERTOS: readonly EstadoSolicitud[] = [
 export const editable = (estado: EstadoSolicitud): boolean =>
   estado === 'Borrador' || estado === 'Observada';
 
+/** HU-057 CA1. */
+export const puedeCerrarse = (estado: EstadoSolicitud): boolean =>
+  estado === 'Aprobada' || estado === 'Rechazada';
+
+/** Tipos que trae la plataforma, con formulario fijo. */
+export type Sistema = 'compra' | 'gasto';
+
 export interface TipoSolicitud {
   id: string;
+  sistema: Sistema | null;
   nombre: string;
   activo: boolean;
   versionActual: number;
@@ -52,8 +60,12 @@ export interface Solicitud {
   tipoId: string;
   tipoVersion: number | null;
   flujoVersion: number | null;
+  /** Ruta condicional elegida al enviar; nulo es la ruta por defecto (HU-060). */
+  ruta: number | null;
   solicitanteId: string;
   areaId: string | null;
+  /** Imputación de una compra; se fija al enviar. */
+  centroCostoId: string | null;
   estado: EstadoSolicitud;
   asunto: string;
   valores: Valores;
@@ -103,7 +115,9 @@ export type TipoEvento =
   | 'anulacion'
   | 'reasignacion'
   | 'aprobadores'
-  | 'vencimiento';
+  | 'vencimiento'
+  | 'cierre'
+  | 'modificacion_cerrada';
 
 export interface Evento {
   tipo: TipoEvento;
@@ -121,6 +135,8 @@ export interface DetalleEvento {
   /** Aprobadores antes y después de una reasignación. */
   de?: string[];
   a?: string[];
+  /** El titular, cuando decidió su delegado (HU-059 CA3). */
+  enNombreDe?: string;
   /** Lo que vio quien decidió (D-24). */
   visto?: Contenido & { estado: EstadoSolicitud };
 }
@@ -153,6 +169,35 @@ export function estable(valor: unknown): string {
       ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y)))
       : v,
   );
+}
+
+/** HU-067: los valores anterior y nuevo de lo que cambió. */
+export function cambiosDeContenido(
+  campos: Campo[],
+  antes: Contenido,
+  despues: Contenido,
+): { campo: string; antes: string | null; despues: string | null }[] {
+  const ver = (valor: unknown): string | null => {
+    if (valor === null || valor === undefined || valor === '') return null;
+    if (typeof valor === 'string') return valor;
+    const { monto, moneda, tipoCambio } = valor as Partial<Record<string, string>>;
+    if (monto && moneda) {
+      return tipoCambio
+        ? `${moneda} ${monto} (tipo de cambio ${tipoCambio})`
+        : `${moneda} ${monto}`;
+    }
+    return estable(valor);
+  };
+  const pares = [
+    { campo: 'Asunto', antes: ver(antes.asunto), despues: ver(despues.asunto) },
+    ...campos.map((c) => ({
+      campo: c.etiqueta,
+      antes: ver(antes.valores[c.id]),
+      despues: ver(despues.valores[c.id]),
+    })),
+    { campo: 'Adjuntos', antes: ver(antes.adjuntos), despues: ver(despues.adjuntos) },
+  ];
+  return pares.filter((p) => p.antes !== p.despues);
 }
 
 /** HU-055 CA2 y CA3: qué cambió respecto de lo enviado; vacío si nada cambió. */

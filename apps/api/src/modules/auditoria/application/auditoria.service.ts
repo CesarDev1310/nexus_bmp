@@ -3,7 +3,12 @@ import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import type { EventoAuditoria } from '../domain/evento';
-import { type EventoFechado, RepositorioAuditoria } from './repositorio-auditoria';
+import {
+  type EventoFechado,
+  type FiltroBitacora,
+  type Registrado,
+  RepositorioAuditoria,
+} from './repositorio-auditoria';
 
 @Injectable()
 export class AuditoriaService {
@@ -38,6 +43,28 @@ export class AuditoriaService {
     origen: OrigenPeticion,
   ): Promise<void> {
     await this.db.enAmbito(empresaId, (trx) => this.registrar(trx, empresaId, evento, origen));
+  }
+
+  consultar(
+    trx: Transaccion,
+    filtro: FiltroBitacora,
+    limite: number,
+    desplazamiento: number,
+  ): Promise<Registrado[]> {
+    return this.repositorio.consultar(trx, filtro, limite, desplazamiento);
+  }
+
+  contar(trx: Transaccion, filtro: FiltroBitacora): Promise<number> {
+    return this.repositorio.contar(trx, filtro);
+  }
+
+  valoresRegistrados(trx: Transaccion): Promise<{ acciones: string[]; entidades: string[] }> {
+    return this.repositorio.valoresRegistrados(trx);
+  }
+
+  /** HU-073: quita lo que identifica a una persona sin tocar el registro. */
+  anonimizar(trx: Transaccion, usuarioId: string): Promise<void> {
+    return this.repositorio.anonimizar(trx, usuarioId);
   }
 
   private fechar(evento: EventoAuditoria, origen: OrigenPeticion): EventoFechado {

@@ -1,3 +1,5 @@
+import type { Cambio } from './cambios';
+
 /** Catálogo de acciones auditadas. Cada historia agrega las suyas (HU-046 CA1). */
 export type Accion =
   | 'sesion.inicio'
@@ -19,6 +21,10 @@ export type Accion =
   | 'empresa.estado'
   | 'empresa.modulos'
   | 'empresa.parametros'
+  | 'empresa.calendario'
+  | 'delegacion.creacion'
+  | 'delegacion.anulacion'
+  | 'preferencias.modificacion'
   | 'area.creacion'
   | 'area.modificacion'
   | 'cargo.creacion'
@@ -47,11 +53,49 @@ export type Accion =
   | 'solicitud.anulacion'
   | 'solicitud.reasignacion'
   | 'solicitud.exportacion'
+  | 'solicitud.cierre'
+  | 'solicitud.modificacion_cerrada'
+  | 'suscripcion.creacion'
+  | 'suscripcion.renovacion'
+  | 'suscripcion.estado'
+  | 'auditoria.consulta'
+  | 'auditoria.exportacion'
+  | 'datos_personales.exportacion'
+  | 'datos_personales.anonimizacion'
+  | 'paquete.solicitud'
+  | 'paquete.generacion'
+  | 'paquete.descarga'
+  | 'retencion.politica'
+  | 'retencion.depuracion'
+  | 'documento.carga'
+  | 'documento.version'
+  | 'documento.modificacion'
+  | 'documento.eliminacion'
+  | 'documento.descarga'
+  | 'documento.rechazado'
+  | 'centro_costo.creacion'
+  | 'centro_costo.modificacion'
+  | 'centro_costo.eliminacion'
+  | 'proveedor.creacion'
+  | 'proveedor.modificacion'
+  | 'orden.creacion'
+  | 'orden.modificacion'
+  | 'orden.emision'
+  | 'orden.anulacion'
+  | 'orden.cierre'
+  | 'orden.exportacion'
+  | 'gasto.anulacion'
+  | 'gasto.exportacion'
+  | 'catalogo_gasto.creacion'
+  | 'catalogo_gasto.modificacion'
+  | 'tarea.creacion'
+  | 'tarea.modificacion'
+  | 'tarea.exportacion'
   | 'acceso.denegado';
 
 export type Resultado = 'exito' | 'fallo' | 'denegado';
 
-export type Detalle = Record<string, string | number | boolean | null | string[]>;
+export type Detalle = Record<string, string | number | boolean | null | string[] | Cambio[]>;
 
 /**
  * La auditoría guarda identificadores (D-21). Los motivos y los valores anteriores y nuevos van
@@ -65,4 +109,6 @@ export interface EventoAuditoria {
   entidadId: string | null;
   resultado: Resultado;
   detalle?: Detalle;
+  /** HU-067. Viven en el almacén anonimizable, junto al detalle (D-21). */
+  cambios?: Cambio[];
 }

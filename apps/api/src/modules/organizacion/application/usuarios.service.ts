@@ -17,7 +17,13 @@ import {
 import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import { AccesosService, type ContextoAcceso, type RolBase } from '../../accesos';
-import { type Accion, AuditoriaService, type Detalle } from '../../auditoria';
+import {
+  type Accion,
+  AuditoriaService,
+  type Cambio,
+  type Detalle,
+  diferencias,
+} from '../../auditoria';
 import { RepositorioEmpresas } from '../../empresas';
 import { CuentasService, type EstadoAcceso } from '../../identidad';
 import { ProcesosDeOrganizacion } from './procesos';
@@ -41,6 +47,7 @@ export interface Usuario {
   cargoId: string | null;
   roles: { id: string; nombre: string; clave: string | null }[];
   mfaActivo: boolean;
+  anonimizado: boolean;
   version: number;
 }
 
@@ -57,6 +64,9 @@ export interface Inhabilitacion {
 
 const transicionInvalida = () =>
   new Conflicto('TRANSICION_INVALIDA', 'El estado actual del usuario no permite esta acción.');
+
+const anonimizado = () =>
+  new Conflicto('USUARIO_ANONIMIZADO', 'Los datos de este usuario ya se suprimieron.');
 
 const sobreSiMismo = (mensaje: string) => new Conflicto('ACCION_SOBRE_SI_MISMO', mensaje);
 
@@ -137,6 +147,7 @@ export class UsuariosService {
   ): Promise<void> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
       const { persona } = await this.objetivo(trx, id);
+      if (persona.anonimizadoEn) throw anonimizado();
       await this.exigirUbicacion(trx, datos, persona);
       const guardado = await this.repositorio.actualizarPersona(
         trx,
@@ -148,7 +159,12 @@ export class UsuariosService {
       );
       if (!guardado) throw new ConflictoVersion();
       if (datos.areaId !== persona.areaId) await this.procesos.usuarioCambiado(trx, id);
-      await this.auditar(trx, acceso, 'usuario.modificacion', id, origen);
+      const cambios = diferencias(
+        await this.legible(trx, persona),
+        await this.legible(trx, datos),
+        ['nombres', 'apellidos', 'area', 'cargo'],
+      );
+      await this.auditar(trx, acceso, 'usuario.modificacion', id, origen, undefined, cambios);
     });
   }
 
@@ -162,11 +178,19 @@ export class UsuariosService {
     if (id === acceso.usuarioId) throw new AccesoDenegado('usuario', id);
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
       await this.objetivo(trx, id);
+      const antes = (await this.accesos.rolesDe(trx, id)).map((r) => r.nombre).sort();
       const roles = await this.accesos.asignar(trx, acceso.empresaId, id, rolIds);
       await this.procesos.usuarioCambiado(trx, id);
-      await this.auditar(trx, acceso, 'usuario.modificacion', id, origen, {
-        roles: roles.map((r) => r.nombre),
-      });
+      const despues = roles.map((r) => r.nombre).sort();
+      await this.auditar(
+        trx,
+        acceso,
+        'usuario.modificacion',
+        id,
+        origen,
+        { roles: despues },
+        diferencias({ roles: antes }, { roles: despues }, ['roles']),
+      );
     });
   }
 
@@ -188,7 +212,7 @@ export class UsuariosService {
       const { cuenta } = await this.objetivo(trx, id);
       if (cuenta.estado !== 'Invitado') throw transicionInvalida();
       await this.cuentas.cambiarEstado(trx, id, 'Inactivo');
-      await this.auditar(trx, acceso, 'usuario.estado', id, origen, { estado: 'Inactivo' });
+      await this.auditarEstado(trx, acceso, id, cuenta.estado, 'Inactivo', origen);
     });
   }
 
@@ -227,14 +251,16 @@ export class UsuariosService {
         throw transicionInvalida();
       }
       await this.cuentas.cambiarEstado(trx, id, 'Activo');
-      await this.auditar(trx, acceso, 'usuario.estado', id, origen, { estado: 'Activo' });
+      const antes = cuenta.estado === 'Bloqueado' ? 'Bloqueado' : 'Bloqueado temporal';
+      await this.auditarEstado(trx, acceso, id, antes, 'Activo', origen);
     });
   }
 
   /** Sin contraseña vuelve a Invitado y recibe otra invitación (sección 4.2). */
   reactivar(acceso: ContextoAcceso, id: string, origen: OrigenPeticion): Promise<void> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
-      const { cuenta } = await this.objetivo(trx, id);
+      const { persona, cuenta } = await this.objetivo(trx, id);
+      if (persona.anonimizadoEn) throw anonimizado();
       if (cuenta.estado !== 'Inactivo') throw transicionInvalida();
       const estado = cuenta.tienePassword ? 'Activo' : 'Invitado';
       // Las sesiones anteriores ya se revocaron al desactivar; se repite por si acaso.
@@ -248,7 +274,7 @@ export class UsuariosService {
         });
       }
       await this.procesos.usuarioCambiado(trx, id);
-      await this.auditar(trx, acceso, 'usuario.estado', id, origen, { estado });
+      await this.auditarEstado(trx, acceso, id, 'Inactivo', estado, origen);
     });
   }
 
@@ -295,6 +321,21 @@ export class UsuariosService {
     });
   }
 
+  /**
+   * HU-073 CA2: suprime lo que identifica a la persona sin borrar su registro, así las
+   * referencias siguen en pie (D-19, D-21). Solo sobre un usuario ya desactivado.
+   */
+  async anonimizar(trx: Transaccion, id: string): Promise<{ correo: string }> {
+    const { persona, cuenta } = await this.objetivo(trx, id);
+    if (persona.anonimizadoEn) throw anonimizado();
+    if (cuenta.estado !== 'Inactivo') {
+      throw new Conflicto('USUARIO_ACTIVO', 'Desactive al usuario antes de suprimir sus datos.');
+    }
+    await this.repositorio.anonimizarPersona(trx, id, this.reloj.ahora());
+    await this.cuentas.anonimizar(trx, id);
+    return { correo: cuenta.correo };
+  }
+
   async vistas(trx: Transaccion, ids?: string[]): Promise<Usuario[]> {
     const personas = await this.repositorio.personas(trx, ids);
     const cuentas = await this.cuentas.estados(trx);
@@ -317,6 +358,7 @@ export class UsuariosService {
           clave: r.clave,
         })),
         mfaActivo: cuenta.mfaActivo,
+        anonimizado: p.anonimizadoEn !== null,
         version: p.version,
       };
     });
@@ -381,8 +423,7 @@ export class UsuariosService {
       }
       await this.cuentas.cambiarEstado(trx, id, estado);
       await this.procesos.usuarioCambiado(trx, id);
-      await this.auditar(trx, acceso, 'usuario.estado', id, origen, {
-        estado,
+      await this.auditarEstado(trx, acceso, id, cuenta.estado, estado, origen, {
         motivo: motivo ?? null,
         urgente: Boolean(urgente),
       });
@@ -408,6 +449,38 @@ export class UsuariosService {
     }
   }
 
+  /** La ficha con nombres de área y cargo en lugar de identificadores. */
+  private async legible(trx: Transaccion, datos: DatosPersona) {
+    const area = (await this.repositorio.areas(trx)).find((a) => a.id === datos.areaId);
+    const cargo = (await this.repositorio.cargos(trx)).find((c) => c.id === datos.cargoId);
+    return {
+      nombres: datos.nombres,
+      apellidos: datos.apellidos,
+      area: area?.nombre ?? null,
+      cargo: cargo?.nombre ?? null,
+    };
+  }
+
+  private auditarEstado(
+    trx: Transaccion,
+    actor: { empresaId: string; usuarioId: string },
+    id: string,
+    antes: string,
+    despues: string,
+    origen: OrigenPeticion,
+    detalle?: Detalle,
+  ): Promise<void> {
+    return this.auditar(
+      trx,
+      actor,
+      'usuario.estado',
+      id,
+      origen,
+      { estado: despues, ...detalle },
+      diferencias({ estado: antes }, { estado: despues }, ['estado']),
+    );
+  }
+
   private auditar(
     trx: Transaccion,
     actor: { empresaId: string; usuarioId: string },
@@ -415,6 +488,7 @@ export class UsuariosService {
     id: string,
     origen: OrigenPeticion,
     detalle?: Detalle,
+    cambios?: Cambio[],
   ): Promise<void> {
     return this.auditoria.registrar(
       trx,
@@ -426,6 +500,7 @@ export class UsuariosService {
         entidadId: id,
         resultado: 'exito',
         detalle,
+        cambios,
       },
       origen,
     );

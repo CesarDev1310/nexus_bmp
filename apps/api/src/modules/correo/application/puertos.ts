@@ -11,6 +11,15 @@ export abstract class ProveedorCorreo {
   abstract enviar(mensaje: Mensaje): Promise<void>;
 }
 
+/**
+ * Mensajes de texto. Todavía no hay proveedor: fuera de producción se simulan como correos al
+ * simulador, y en producción la operación que los necesita no se ofrece.
+ */
+export abstract class ProveedorSms {
+  abstract readonly disponible: boolean;
+  abstract enviar(telefono: string, texto: string): Promise<void>;
+}
+
 export interface CorreoNuevo extends Mensaje {
   /** La misma clave no genera dos correos (HU-079 CA3). */
   claveEvento: string;
@@ -50,5 +59,7 @@ export abstract class RepositorioCorreo {
     error: string,
   ): Promise<void>;
   abstract posponer(trx: Transaccion, id: string, proximo: Date): Promise<void>;
+  /** HU-073: borra la dirección y el contenido de lo dirigido a esa persona. */
+  abstract anonimizar(trx: Transaccion, destinatario: string): Promise<void>;
   abstract resumen(trx: Transaccion): Promise<ResumenCola>;
 }

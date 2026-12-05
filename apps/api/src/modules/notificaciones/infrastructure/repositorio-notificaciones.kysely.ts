@@ -3,6 +3,7 @@ import type { Generated } from 'kysely';
 import { tablas, type Transaccion } from '../../../shared/base-de-datos';
 import { type ConsultaPaginada, desplazamiento } from '../../../shared/paginacion';
 import {
+  type Canales,
   type Notificacion,
   type NotificacionNueva,
   RepositorioNotificaciones,
@@ -20,6 +21,13 @@ interface Tablas {
     clave_evento: string;
     creada: Date;
     leida_en: Date | null;
+  };
+  preferencia_aviso: {
+    empresa_id: string;
+    usuario_id: string;
+    evento: TipoAviso;
+    interna: boolean;
+    correo: boolean;
   };
 }
 
@@ -70,6 +78,29 @@ export class RepositorioNotificacionesKysely extends RepositorioNotificaciones {
         leidaEn: f.leida_en,
       })),
     };
+  }
+
+  async preferencias(trx: Transaccion, usuarioId: string): Promise<Map<string, Canales>> {
+    const filas = await tablas<Tablas>(trx)
+      .selectFrom('preferencia_aviso')
+      .select(['evento', 'interna', 'correo'])
+      .where('usuario_id', '=', usuarioId)
+      .execute();
+    return new Map(filas.map((f) => [f.evento, { interna: f.interna, correo: f.correo }]));
+  }
+
+  async guardarPreferencia(
+    trx: Transaccion,
+    empresaId: string,
+    usuarioId: string,
+    evento: TipoAviso,
+    canales: Canales,
+  ): Promise<void> {
+    await tablas<Tablas>(trx)
+      .insertInto('preferencia_aviso')
+      .values({ empresa_id: empresaId, usuario_id: usuarioId, evento, ...canales })
+      .onConflict((o) => o.columns(['usuario_id', 'evento']).doUpdateSet(canales))
+      .execute();
   }
 
   async noLeidas(trx: Transaccion, usuarioId: string): Promise<number> {

@@ -26,6 +26,12 @@ export class Configuracion {
     { ruta: 'roles', texto: 'Roles y permisos', detalle: 'Qué puede hacer cada rol.' },
     { ruta: 'areas', texto: 'Áreas', detalle: 'Organigrama y jefaturas.' },
     { ruta: 'cargos', texto: 'Cargos', detalle: 'Puestos y su dependencia.' },
+    { ruta: 'calendario', texto: 'Calendario laboral', detalle: 'Días hábiles y feriados.' },
+    {
+      ruta: '/centros-costo',
+      texto: 'Centros de costo',
+      detalle: 'Dónde se imputan compras y gastos.',
+    },
     ...(this.acceso.tiene('solicitudes')
       ? [
           {

@@ -1,5 +1,6 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
 import type { ConsultaPaginada } from '../../../shared/paginacion';
+import type { Calendario, Feriado } from '../domain/calendario';
 import type {
   DatosEmpresa,
   Empresa,
@@ -15,6 +16,16 @@ export interface CambiosEmpresa extends Partial<DatosEmpresa>, Partial<Parametro
   modulos?: Modulo[];
   logoClave?: string;
   logoTipo?: string;
+  contactoCambiadoEn?: Date;
+  desactivadaEn?: Date | null;
+  diasLaborables?: number[];
+}
+
+export interface EmpresaRegistrada {
+  id: string;
+  estado: EstadoEmpresa;
+  desactivadaEn: Date | null;
+  depuradaEn: Date | null;
 }
 
 export abstract class RepositorioEmpresas {
@@ -28,8 +39,16 @@ export abstract class RepositorioEmpresas {
     bloquear?: boolean,
   ): Promise<Empresa | null>;
 
+  /** HU-078: días laborables, feriados y zona horaria. */
+  abstract calendario(trx: Transaccion, empresaId: string): Promise<Calendario>;
+  abstract reemplazarFeriados(
+    trx: Transaccion,
+    empresaId: string,
+    feriados: Feriado[],
+  ): Promise<void>;
+
   /** Para los trabajos en segundo plano. Requiere una transacción de plataforma. */
-  abstract ids(trx: Transaccion): Promise<{ id: string; estado: EstadoEmpresa }[]>;
+  abstract ids(trx: Transaccion): Promise<EmpresaRegistrada[]>;
 
   /** Requiere una transacción de plataforma. */
   abstract listar(

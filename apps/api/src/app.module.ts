@@ -7,12 +7,17 @@ import { AccesosModule } from './modules/accesos';
 import { AdministracionModule } from './modules/administracion';
 import { AuditoriaModule } from './modules/auditoria';
 import { CorreoModule } from './modules/correo';
+import { ComprasModule } from './modules/compras';
+import { DocumentosModule } from './modules/documentos';
 import { EmpresasModule } from './modules/empresas';
+import { GastosModule } from './modules/gastos';
+import { ExportacionesModule } from './modules/exportaciones';
 import { IdentidadModule } from './modules/identidad';
 import { NotificacionesModule } from './modules/notificaciones';
 import { OperacionModule } from './modules/operacion';
 import { OrganizacionModule } from './modules/organizacion';
 import { SolicitudesModule } from './modules/solicitudes';
+import { TareasModule } from './modules/tareas';
 import { CompartidoModule } from './shared/compartido.module';
 import { ErrorValidacion } from './shared/errores';
 
@@ -37,7 +42,12 @@ function errorDeValidacion(errores: ValidationError[]): ErrorValidacion {
     OrganizacionModule,
     AdministracionModule,
     NotificacionesModule,
+    ExportacionesModule,
+    DocumentosModule,
     SolicitudesModule,
+    ComprasModule,
+    GastosModule,
+    TareasModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ProteccionGuard },

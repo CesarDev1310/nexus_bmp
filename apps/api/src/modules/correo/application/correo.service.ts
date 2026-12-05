@@ -45,6 +45,10 @@ export class CorreoService implements OnModuleInit {
     return this.db.sinEmpresa((trx) => this.encolar(trx, correo));
   }
 
+  anonimizar(trx: Transaccion, destinatario: string): Promise<void> {
+    return this.repositorio.anonimizar(trx, destinatario);
+  }
+
   resumen(): Promise<ResumenCola> {
     return this.db.sinEmpresa((trx) => this.repositorio.resumen(trx));
   }

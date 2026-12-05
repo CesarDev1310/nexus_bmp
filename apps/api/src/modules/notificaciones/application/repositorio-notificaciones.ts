@@ -1,15 +1,8 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
 import type { ConsultaPaginada } from '../../../shared/paginacion';
+import type { Canales, TipoAviso } from '../domain/preferencias';
 
-export type TipoAviso =
-  | 'por_aprobar'
-  | 'aprobada'
-  | 'rechazada'
-  | 'observada'
-  | 'vencida'
-  | 'sin_aprobador'
-  | 'reasignada'
-  | 'anulada';
+export type { Canales, TipoAviso };
 
 export interface Notificacion {
   id: string;
@@ -42,6 +35,16 @@ export abstract class RepositorioNotificaciones {
     usuarioId: string,
     consulta: ConsultaPaginada,
   ): Promise<{ elementos: Notificacion[]; total: number }>;
+
+  /** Solo los eventos que la persona cambió alguna vez. */
+  abstract preferencias(trx: Transaccion, usuarioId: string): Promise<Map<string, Canales>>;
+  abstract guardarPreferencia(
+    trx: Transaccion,
+    empresaId: string,
+    usuarioId: string,
+    evento: TipoAviso,
+    canales: Canales,
+  ): Promise<void>;
 
   abstract noLeidas(trx: Transaccion, usuarioId: string): Promise<number>;
 

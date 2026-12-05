@@ -11,6 +11,7 @@ import {
   RepositorioSolicitudes,
   type Resumen,
 } from '../application/repositorios';
+import { TiposDeSistema } from '../application/tipos-de-sistema';
 import {
   DECISIONES,
   ESTADOS_ABIERTOS,
@@ -19,6 +20,7 @@ import {
   type Resultado,
   type Solicitud,
 } from '../domain/solicitud';
+import type { EtapaMedida } from '../domain/indicadores';
 import type { Tablas } from './tablas';
 
 const aSolicitud = (f: Selectable<Tablas['solicitud']>): Solicitud => ({
@@ -27,8 +29,10 @@ const aSolicitud = (f: Selectable<Tablas['solicitud']>): Solicitud => ({
   tipoId: f.tipo_id,
   tipoVersion: f.tipo_version,
   flujoVersion: f.flujo_version,
+  ruta: f.ruta,
   solicitanteId: f.solicitante_id,
   areaId: f.area_id,
+  centroCostoId: f.centro_costo_id,
   estado: f.estado,
   asunto: f.asunto,
   valores: f.valores,
@@ -51,8 +55,10 @@ const columnas = (s: Solicitud) => ({
   tipo_id: s.tipoId,
   tipo_version: s.tipoVersion,
   flujo_version: s.flujoVersion,
+  ruta: s.ruta,
   solicitante_id: s.solicitanteId,
   area_id: s.areaId,
+  centro_costo_id: s.centroCostoId,
   estado: s.estado,
   asunto: s.asunto,
   valores: JSON.stringify(s.valores),
@@ -102,6 +108,22 @@ const ORDEN: Record<Orden, ReturnType<typeof sql>> = {
   codigo_desc: sql`s.codigo desc nulls last, s.id`,
 };
 
+/** `e` es la etapa anterior de la misma ronda: quien la decidió no decide esta. */
+const decidioAnterior = (usuarioId: string) => sql`exists (select 1 from etapa p
+  where p.solicitud_id = s.id and p.ronda = e.ronda and p.numero = e.numero - 1
+    and p.decidido_por = ${usuarioId})`;
+
+/** Lo asignado que no delegó, más lo que recibe de quienes delegaron en esa persona. */
+function pendiente({ titulares = [], delegadoEn }: Filtro, usuarioId: string) {
+  const asignada = sql`${usuarioId}::uuid = any(e.aprobadores)`;
+  const propias = delegadoEn
+    ? sql`${asignada} and (s.solicitante_id = ${delegadoEn} or ${decidioAnterior(delegadoEn)})`
+    : asignada;
+  const recibidas = sql`e.aprobadores && ${titulares}::uuid[]
+    and s.solicitante_id <> ${usuarioId} and not ${decidioAnterior(usuarioId)}`;
+  return sql`((${propias}) or (${recibidas}))`;
+}
+
 /**
  * Condiciones compartidas por el listado, el conteo, el resumen y la exportación: así las
  * cifras coinciden (HU-014 CA3). `e` es la etapa activa.
@@ -135,9 +157,7 @@ function desde(filtro: Filtro) {
     condiciones.push(sql`exists (select 1 from etapa x where x.solicitud_id = s.id
       and (x.decidido_por = ${id} or (x.estado = 'Activa' and ${id}::uuid = any(x.aprobadores))))`);
   }
-  if (filtro.pendienteDe) {
-    condiciones.push(sql`${filtro.pendienteDe}::uuid = any(e.aprobadores)`);
-  }
+  if (filtro.pendienteDe) condiciones.push(pendiente(filtro, filtro.pendienteDe));
   if (filtro.sinAprobador) condiciones.push(sql`cardinality(e.aprobadores) = 0`);
   if (filtro.vencida !== undefined) {
     const vencida = sql`coalesce(e.vence_en < ${filtro.ahora}, false)`;
@@ -157,6 +177,24 @@ type FilaSql = Selectable<Tablas['solicitud']> & {
 
 @Injectable()
 export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
+  constructor(private readonly sistemas: TiposDeSistema) {
+    super();
+  }
+
+  /** Todo cambio de una solicitud pasa por aquí: se avisa a quien proyecta su tipo. */
+  private async avisarCambio(trx: Transaccion, solicitud: Solicitud): Promise<void> {
+    const observados = this.sistemas.observados();
+    if (observados.length === 0) return;
+    const tipo = await tablas<Tablas>(trx)
+      .selectFrom('tipo_solicitud')
+      .select(['sistema', 'empresa_id'])
+      .where('id', '=', solicitud.tipoId)
+      .executeTakeFirst();
+    if (tipo?.sistema && observados.includes(tipo.sistema)) {
+      await this.sistemas.cambiada(trx, tipo.sistema, tipo.empresa_id, solicitud);
+    }
+  }
+
   async insertar(trx: Transaccion, empresaId: string, solicitud: Solicitud): Promise<void> {
     await tablas<Tablas>(trx)
       .insertInto('solicitud')
@@ -167,6 +205,7 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
         fecha_creacion: solicitud.fechaCreacion,
       })
       .execute();
+    await this.avisarCambio(trx, solicitud);
   }
 
   async buscar(trx: Transaccion, id: string, bloquear = false): Promise<Solicitud | null> {
@@ -192,6 +231,7 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
       .set(columnas(nueva))
       .where('id', '=', solicitud.id)
       .execute();
+    await this.avisarCambio(trx, nueva);
     return nueva;
   }
 
@@ -325,6 +365,7 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
         vencida_notificada_en: cambios.vencidaNotificadaEn,
         decidido_por: cambios.decididoPor,
         decidido_en: cambios.decididoEn,
+        vence_en: cambios.venceEn,
       })
       .where('id', '=', id)
       .execute();
@@ -342,13 +383,44 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
     return filas.map(aEtapa);
   }
 
-  /** Solo las que aún no habían vencido al pausar. */
-  async desplazarPlazos(trx: Transaccion, pausadaDesde: Date, ahora: Date): Promise<void> {
+  async etapasConPlazoDesde(trx: Transaccion, instante: Date): Promise<Etapa[]> {
+    const filas = await tablas<Tablas>(trx)
+      .selectFrom('etapa')
+      .selectAll()
+      .where('estado', '=', 'Activa')
+      .where('vence_en', '>=', instante)
+      .orderBy('solicitud_id')
+      .forNoKeyUpdate()
+      .execute();
+    return filas.map(aEtapa);
+  }
+
+  async sumarPausa(trx: Transaccion, pausadaDesde: Date, ahora: Date): Promise<void> {
     await sql`
       update etapa
-      set vence_en = vence_en +
-        (${ahora}::timestamptz - greatest(inicio, ${pausadaDesde}::timestamptz))
-      where estado = 'Activa' and vence_en >= ${pausadaDesde}`.execute(trx);
+      set pausado_ms = pausado_ms + floor(extract(epoch from
+        (${ahora}::timestamptz - greatest(inicio, ${pausadaDesde}::timestamptz))) * 1000)
+      where estado = 'Activa'`.execute(trx);
+  }
+
+  async etapasMedibles(
+    trx: Transaccion,
+    filtro: Parameters<RepositorioSolicitudes['etapasMedibles']>[1],
+  ): Promise<EtapaMedida[]> {
+    const condiciones = [sql`s.estado <> 'Cancelada'`, sql`e.estado <> 'Anulada'`];
+    const dia = sql`(e.inicio at time zone ${filtro.zonaHoraria})::date`;
+    if (filtro.desde) condiciones.push(sql`${dia} >= ${filtro.desde}::date`);
+    if (filtro.hasta) condiciones.push(sql`${dia} <= ${filtro.hasta}::date`);
+    if (filtro.areaId) condiciones.push(sql`s.area_id = ${filtro.areaId}`);
+    if (filtro.tipoId) condiciones.push(sql`s.tipo_id = ${filtro.tipoId}`);
+    if (filtro.areas) condiciones.push(sql`s.area_id = any(${filtro.areas}::uuid[])`);
+    const { rows } = await sql<Omit<EtapaMedida, 'pausadoMs'> & { pausadoMs: string }>`
+      select s.tipo_id as "tipoId", s.area_id as "areaId", e.estado, e.aprobadores,
+             e.decidido_por as "decididoPor", e.inicio, e.decidido_en as "decididoEn",
+             e.vence_en as "venceEn", e.pausado_ms as "pausadoMs"
+      from etapa e join solicitud s on s.id = e.solicitud_id
+      where ${sql.join(condiciones, sql` and `)}`.execute(trx);
+    return rows.map((f) => ({ ...f, pausadoMs: Number(f.pausadoMs) }));
   }
 
   async anotar(
@@ -424,6 +496,25 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
       .select((o) => o.fn.countAll<string>().as('total'))
       .executeTakeFirstOrThrow();
     return Number(total);
+  }
+
+  async escritoPor(trx: Transaccion, usuarioId: string) {
+    const { rows } = await sql<{
+      codigo: string | null;
+      asunto: string;
+      tipo: string;
+      texto: string;
+      fecha: Date;
+    }>`
+      select s.codigo, s.asunto, 'solicitud ' || s.estado as tipo, '' as texto,
+             s.fecha_creacion as fecha
+      from solicitud s where s.solicitante_id = ${usuarioId}
+      union all
+      select s.codigo, s.asunto, 'comentario' as tipo, e.comentario as texto, e.fecha
+      from solicitud_evento e join solicitud s on s.id = e.solicitud_id
+      where e.usuario_id = ${usuarioId} and e.comentario is not null
+      order by fecha`.execute(trx);
+    return rows;
   }
 
   async hayImportes(trx: Transaccion): Promise<boolean> {

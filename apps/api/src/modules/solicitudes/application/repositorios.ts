@@ -1,7 +1,10 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
-import type { DefinicionEtapa } from '../domain/flujo';
+import type { Delegacion } from '../domain/delegacion';
+import type { Flujo } from '../domain/flujo';
+import type { EtapaMedida } from '../domain/indicadores';
 import type {
   Adjunto,
+  Sistema,
   EstadoSolicitud,
   Etapa,
   Evento,
@@ -30,6 +33,15 @@ export abstract class RepositorioTipos {
     actorId: string,
     ahora: Date,
   ): Promise<boolean>;
+  /** El formulario fijo de la plataforma. Devuelve false si el nombre o el tipo ya existen. */
+  abstract insertarSistema(
+    trx: Transaccion,
+    empresaId: string,
+    id: string,
+    sistema: Sistema,
+    nombre: string,
+    ahora: Date,
+  ): Promise<boolean>;
   abstract actualizar(
     trx: Transaccion,
     id: string,
@@ -53,11 +65,11 @@ export abstract class RepositorioTipos {
     empresaId: string,
     tipoId: string,
     numero: number,
-    etapas: DefinicionEtapa[],
+    flujo: Flujo,
     actorId: string,
     ahora: Date,
   ): Promise<void>;
-  abstract flujo(trx: Transaccion, tipoId: string, numero: number): Promise<DefinicionEtapa[]>;
+  abstract flujo(trx: Transaccion, tipoId: string, numero: number): Promise<Flujo>;
 }
 
 /** Qué solicitudes alcanza una persona por su rol, además de las propias. */
@@ -82,8 +94,12 @@ export interface Filtro {
   solicitanteId?: string;
   /** Con una etapa activa asignada a esta persona, o decidida por ella. */
   aprobadorId?: string;
-  /** Solo con una etapa activa asignada a esta persona. */
+  /** Con una etapa activa que esta persona debe decidir hoy. */
   pendienteDe?: string;
+  /** Quienes delegaron en esa persona (HU-059). */
+  titulares?: string[];
+  /** En quién delegó esa persona: sus etapas pasan a quien la representa. */
+  delegadoEn?: string;
   vencida?: boolean;
   sinAprobador?: boolean;
   ahora: Date;
@@ -122,6 +138,7 @@ export type CambiosEtapa = Partial<
     | 'vencidaNotificadaEn'
     | 'decididoPor'
     | 'decididoEn'
+    | 'venceEn'
   >
 >;
 
@@ -159,8 +176,22 @@ export abstract class RepositorioSolicitudes {
   abstract actualizarEtapa(trx: Transaccion, id: string, cambios: CambiosEtapa): Promise<void>;
   /** Etapas activas fuera de plazo y aún sin avisar. */
   abstract etapasPorAvisar(trx: Transaccion, ahora: Date): Promise<Etapa[]>;
-  /** HU-004 CA3: los plazos se corren lo que duró la pausa. */
-  abstract desplazarPlazos(trx: Transaccion, pausadaDesde: Date, ahora: Date): Promise<void>;
+  /** Etapas activas cuyo plazo no había vencido en ese instante. */
+  abstract etapasConPlazoDesde(trx: Transaccion, instante: Date): Promise<Etapa[]>;
+  /** Suma a las etapas abiertas el tiempo que la empresa estuvo suspendida (HU-043 CA3). */
+  abstract sumarPausa(trx: Transaccion, pausadaDesde: Date, ahora: Date): Promise<void>;
+  /** Sin anuladas ni las de solicitudes canceladas. `areas` nulo es toda la empresa. */
+  abstract etapasMedibles(
+    trx: Transaccion,
+    filtro: {
+      desde?: string;
+      hasta?: string;
+      areaId?: string;
+      tipoId?: string;
+      zonaHoraria: string;
+      areas: string[] | null;
+    },
+  ): Promise<EtapaMedida[]>;
 
   abstract anotar(
     trx: Transaccion,
@@ -186,6 +217,11 @@ export abstract class RepositorioSolicitudes {
     area?: { id: string; integrantes: string[] },
   ): Promise<number>;
   abstract hayImportes(trx: Transaccion): Promise<boolean>;
+  /** HU-073 CA1: lo que la persona pidió y lo que escribió. */
+  abstract escritoPor(
+    trx: Transaccion,
+    usuarioId: string,
+  ): Promise<{ codigo: string | null; asunto: string; tipo: string; texto: string; fecha: Date }[]>;
 }
 
 export type CambiosAdjunto = Partial<
@@ -224,26 +260,13 @@ export abstract class RepositorioAdjuntos {
   abstract buscarEnlace(trx: Transaccion, hash: Buffer): Promise<Enlace | null>;
 }
 
-export interface Exportacion {
-  id: string;
-  usuarioId: string;
-  formato: 'csv' | 'xlsx';
-  filtro: Record<string, unknown>;
-  estado: 'Pendiente' | 'Lista' | 'Fallida';
-  filas: number | null;
-  clave: string | null;
-  intentos: number;
-  fechaCreacion: Date;
-}
-
-export abstract class RepositorioExportaciones {
-  abstract insertar(trx: Transaccion, empresaId: string, exportacion: Exportacion): Promise<void>;
-  abstract buscar(trx: Transaccion, id: string): Promise<Exportacion | null>;
-  abstract reclamar(trx: Transaccion, ahora: Date, reservaHasta: Date): Promise<Exportacion | null>;
-  abstract actualizar(
-    trx: Transaccion,
-    id: string,
-    cambios: Partial<Pick<Exportacion, 'estado' | 'filas' | 'clave' | 'intentos'>>,
-  ): Promise<void>;
-  abstract resumenCola(trx: Transaccion): Promise<{ pendientes: number; fallidos: number }>;
+export abstract class RepositorioDelegaciones {
+  abstract insertar(trx: Transaccion, empresaId: string, delegacion: Delegacion): Promise<void>;
+  abstract buscar(trx: Transaccion, id: string): Promise<Delegacion | null>;
+  /** Donde la persona es titular o delegado, de la más reciente a la más antigua. */
+  abstract de(trx: Transaccion, usuarioId: string): Promise<Delegacion[]>;
+  /** Sin anular y sin terminar. */
+  abstract abiertas(trx: Transaccion, hoy: string): Promise<Delegacion[]>;
+  abstract vigentes(trx: Transaccion, hoy: string): Promise<Delegacion[]>;
+  abstract anular(trx: Transaccion, id: string, ahora: Date): Promise<void>;
 }

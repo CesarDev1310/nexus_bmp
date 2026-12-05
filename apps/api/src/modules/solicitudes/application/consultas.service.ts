@@ -12,15 +12,22 @@ import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
 import { RepositorioEmpresas } from '../../empresas';
 import { DirectorioService } from '../../organizacion';
-import { estaVencida } from '../domain/flujo';
+import { estaVencida, etapasDeRuta } from '../domain/flujo';
 import {
   type Adjunto,
   editable,
+  puedeCerrarse,
   type EstadoSolicitud,
   type Formulario,
   type TipoEvento,
 } from '../domain/solicitud';
-import { esAdministrador, type Permitido, PermisosSolicitudService } from './permisos.service';
+import { EtapasService } from './etapas.service';
+import {
+  esAdministrador,
+  type Permitido,
+  PermisosSolicitudService,
+  puedeCerrar,
+} from './permisos.service';
 import {
   type Fila,
   type Filtro,
@@ -93,6 +100,8 @@ export interface EventoVista {
   ronda: number;
   etapa: number | null;
   comentario: string | null;
+  /** El titular, cuando actuó su delegado. */
+  enNombreDe: Referencia | null;
   cambios: string[];
   de: Referencia[];
   a: Referencia[];
@@ -118,6 +127,8 @@ export interface Acciones {
   decidir: boolean;
   anular: boolean;
   reasignar: boolean;
+  cerrar: boolean;
+  modificarCerrada: boolean;
 }
 
 export interface DetalleSolicitud {
@@ -140,7 +151,9 @@ export interface DetalleSolicitud {
   etapa: {
     numero: number;
     total: number;
+    /** Quienes deciden hoy. */
     aprobadores: Referencia[];
+    delegaciones: { delegado: Referencia; titular: Referencia }[];
     venceEn: Date | null;
     vencida: boolean;
     sinAprobador: boolean;
@@ -159,6 +172,8 @@ const NINGUNA: Acciones = {
   decidir: false,
   anular: false,
   reasignar: false,
+  cerrar: false,
+  modificarCerrada: false,
 };
 
 /** Nombres de personas y áreas para presentar identificadores. */
@@ -178,6 +193,7 @@ export class ConsultasService {
     private readonly permisos: PermisosSolicitudService,
     private readonly directorio: DirectorioService,
     private readonly empresas: RepositorioEmpresas,
+    private readonly etapas: EtapasService,
   ) {}
 
   listar(
@@ -200,15 +216,22 @@ export class ConsultasService {
     });
   }
 
-  /** HU-014: las cifras salen del mismo filtro que el listado (CA3). */
-  resumen(acceso: ContextoAcceso): Promise<Resumen & { porAprobar: number }> {
+  /** HU-014 y HU-016: las cifras salen del mismo filtro que el listado. */
+  resumen(
+    acceso: ContextoAcceso,
+    criterios: Pick<CriteriosSolicitud, 'desde' | 'hasta' | 'areaId' | 'estado'> = {},
+  ): Promise<Resumen & { porAprobar: number; actualizado: Date }> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
-      const cifras = await this.repositorio.resumen(trx, await this.filtro(trx, acceso, {}));
-      const porAprobar = await this.repositorio.contar(
-        trx,
-        await this.filtro(trx, acceso, { bandeja: 'por_aprobar' }),
-      );
-      return { ...cifras, porAprobar };
+      const cifras = await this.repositorio.resumen(trx, await this.filtro(trx, acceso, criterios));
+      // Lo por aprobar siempre está en revisión: con otro estado no aplica.
+      const aplica = !criterios.estado || criterios.estado === 'En revisión';
+      const porAprobar = aplica
+        ? await this.repositorio.contar(
+            trx,
+            await this.filtro(trx, acceso, { ...criterios, bandeja: 'por_aprobar' }),
+          )
+        : 0;
+      return { ...cifras, porAprobar, actualizado: this.reloj.ahora() };
     });
   }
 
@@ -252,14 +275,18 @@ export class ConsultasService {
       zonaHoraria: empresa?.zonaHoraria ?? 'UTC',
       ahora: this.reloj.ahora(),
     };
+    // HU-059: lo pendiente de una persona cuenta las delegaciones de hoy.
+    const pendienteDe = bandeja === 'por_aprobar' ? acceso.usuarioId : criterios.pendienteDe;
+    const delegacion = pendienteDe ? await this.etapas.delegacionesDe(trx, pendienteDe) : {};
     if (bandeja === 'por_aprobar') {
-      return { ...base, visibilidad: null, pendienteDe: acceso.usuarioId };
+      return { ...base, ...delegacion, visibilidad: null, pendienteDe: acceso.usuarioId };
     }
     if (bandeja === 'sin_aprobador') {
       if (!esAdministrador(acceso)) throw new AccesoDenegado('solicitudes');
       return { ...base, visibilidad: null, sinAprobador: true };
     }
-    return { ...base, visibilidad: await this.permisos.visibilidad(trx, acceso, operacion) };
+    const visibilidad = await this.permisos.visibilidad(trx, acceso, operacion);
+    return { ...base, ...delegacion, visibilidad };
   }
 
   async nombres(trx: Transaccion): Promise<Nombres> {
@@ -325,11 +352,12 @@ export class ConsultasService {
           ronda: e.ronda,
           etapa: e.etapa,
           comentario: e.comentario,
+          enNombreDe: e.detalle.enNombreDe ? nombres.persona(e.detalle.enNombreDe) : null,
           cambios: e.detalle.cambios ?? [],
           de: (e.detalle.de ?? []).map((p) => nombres.persona(p)),
           a: (e.detalle.a ?? []).map((p) => nombres.persona(p)),
         })),
-        acciones: this.acciones(acceso, permitido),
+        acciones: this.acciones(acceso, permitido, tipo?.sistema === 'gasto'),
         soloLectura: instantanea !== null,
       };
     });
@@ -365,10 +393,16 @@ export class ConsultasService {
   ): Promise<DetalleSolicitud['etapa']> {
     if (!etapa) return null;
     const flujo = await this.tipos.flujo(trx, solicitud.tipoId, solicitud.flujoVersion as number);
+    const deciden = await this.etapas.efectivos(trx, solicitud, etapa);
     return {
       numero: etapa.numero,
-      total: flujo.length,
-      aprobadores: etapa.aprobadores.map((a) => nombres.persona(a)),
+      total: etapasDeRuta(flujo, solicitud.ruta).length,
+      aprobadores: deciden.map((d) => nombres.persona(d.usuarioId)),
+      delegaciones: deciden.flatMap((d) =>
+        d.enNombreDe
+          ? [{ delegado: nombres.persona(d.usuarioId), titular: nombres.persona(d.enNombreDe) }]
+          : [],
+      ),
       venceEn: etapa.venceEn,
       vencida: estaVencida(etapa.venceEn, this.reloj.ahora()),
       sinAprobador: etapa.aprobadores.length === 0,
@@ -376,7 +410,7 @@ export class ConsultasService {
   }
 
   /** Orienta a la interfaz; cada operación vuelve a autorizarse. */
-  private acciones(acceso: ContextoAcceso, permitido: Permitido): Acciones {
+  private acciones(acceso: ContextoAcceso, permitido: Permitido, esGasto: boolean): Acciones {
     const { solicitud, etapa, esAutor, esAprobador, esAdministrador: admin } = permitido;
     if (permitido.instantanea) return NINGUNA;
     const autorActivo = esAutor && acceso.efectivos.permisos.has('solicitudes.editar');
@@ -387,8 +421,13 @@ export class ConsultasService {
       reenviar: autorActivo && solicitud.estado === 'Observada',
       cancelar: autorActivo && editable(solicitud.estado),
       decidir: enRevision && esAprobador && !esAutor && !acceso.efectivos.auditorPuro,
-      anular: enRevision && admin,
+      // Un gasto solo se anula una vez aprobado, desde su módulo, y no se cierra (HU-062).
+      anular: enRevision && admin && !esGasto,
       reasignar: enRevision && admin,
+      cerrar: !esGasto && puedeCerrarse(solicitud.estado) && puedeCerrar(acceso),
+      modificarCerrada:
+        solicitud.estado === 'Cerrada' &&
+        acceso.efectivos.especiales.has('solicitudes.modificar_cerradas'),
     };
   }
 }

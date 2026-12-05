@@ -197,14 +197,15 @@ describe('HU-017 Tipos de solicitud y formularios', () => {
 });
 
 describe('HU-019 Flujos de aprobación', () => {
-  it('TC-103 acepta 1 o 2 etapas en R1', async () => {
+  it('TC-103 acepta de 1 a 5 etapas (HU-060 amplía las 2 de R1)', async () => {
     const tipo = await crearTipo(admin);
     let version = 1;
     for (const [etapas, estado] of [
       [0, 422],
       [1, 204],
       [2, 204],
-      [3, 422],
+      [5, 204],
+      [6, 422],
     ]) {
       const respuesta = await admin.put(`/tipos-solicitud/${tipo}/flujo`, {
         version,

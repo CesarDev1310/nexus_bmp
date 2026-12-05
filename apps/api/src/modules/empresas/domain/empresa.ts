@@ -50,6 +50,10 @@ export interface Parametros {
   zonaHoraria: string;
   idioma: string;
   prefijoSolicitud: string;
+  /** HU-025: numeración de las órdenes de compra. */
+  prefijoOrden: string;
+  /** Cuánto pueden superar las órdenes a lo aprobado, en porcentaje. */
+  toleranciaOrdenes: string;
   aprobadorRespaldoId: string | null;
 }
 
@@ -61,11 +65,18 @@ export interface Empresa extends DatosEmpresa {
   formatoFecha: string;
   idioma: string;
   prefijoSolicitud: string;
+  prefijoOrden: string;
+  toleranciaOrdenes: string;
   aprobadorRespaldoId: string | null;
   logoClave: string | null;
   logoTipo: string | null;
   fechaCreacion: Date;
   version: number;
+  /** HU-080 CA4: bloquea las entregas de datos durante 72 h. */
+  contactoCambiadoEn: Date | null;
+  desactivadaEn: Date | null;
+  /** HU-080 CA3: sus datos operativos ya se borraron. */
+  depuradaEn: Date | null;
 }
 
 /** Sección 4.2. */

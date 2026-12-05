@@ -1,8 +1,9 @@
 # NEXUS Business Management Platform
 
 Plataforma SaaS multiempresa. Los requerimientos y las historias de usuario están en `proyecto/`.
-Estado: **fases R0 y R1** construidas. Lo que falta comprobar está en
-`docs/verificaciones-diferidas.md`; los resultados por caso, en `docs/resultados-r1.md`.
+Estado: **fases R0, R1 y R2** construidas. Lo que falta comprobar está en
+`docs/verificaciones-diferidas.md`; los resultados, en `docs/resultados-r1.md` y
+`docs/resultados-r2.md`.
 
 ## Qué incluye
 
@@ -10,7 +11,12 @@ Estado: **fases R0 y R1** construidas. Lo que falta comprobar está en
 - Acceso: sesión, segundo factor (TOTP), recuperación de contraseña y bloqueo por intentos.
 - Empresa: parámetros, áreas, cargos, usuarios, roles y permisos.
 - Solicitudes: tipos y formularios, flujos de aprobación, adjuntos con antimalware, plazos,
-  reasignación, historial, notificaciones, correo, panel y exportación.
+  reasignación, delegaciones, rutas condicionales, calendario hábil, historial, notificaciones,
+  correo, panel, indicadores y exportación.
+- Compras: centros de costo, proveedores, solicitud de compra y órdenes.
+- Gastos: categorías, registro y aprobación sobre el motor de solicitudes.
+- Documentos y tareas.
+- Reportes de compras, gastos y tareas.
 - Operación: salud, métricas, alertas y respaldos cifrados.
 
 ## Requisitos
@@ -74,7 +80,8 @@ Procedimientos completos, incluida la prueba de carga: `docs/procedimientos.md`.
 ```
 apps/api/src/shared/    configuración, base de datos, archivos, correo, tareas y errores
 apps/api/src/modules/   accesos, administracion, auditoria, correo, empresas, identidad,
-                        notificaciones, operacion, organizacion, solicitudes
+                        notificaciones, operacion, organizacion, solicitudes, compras,
+                        gastos, documentos, tareas, exportaciones
 apps/api/migrations/    SQL: roles, RLS y esquema
 apps/web/               Angular + Tailwind
 infra/                  roles de base de datos, imágenes y Caddy

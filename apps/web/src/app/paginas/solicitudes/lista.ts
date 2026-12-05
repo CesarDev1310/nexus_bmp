@@ -3,9 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, type Params, Router, RouterLink } from '@angular/router';
 import { AccesoService } from '../../nucleo/acceso.service';
-import { Api, type Consulta, guardarArchivo, type Pagina } from '../../nucleo/api';
+import { Api, type Consulta, type Pagina } from '../../nucleo/api';
 import { Envio } from '../../nucleo/envio';
 import { FechaPipe } from '../../nucleo/formato';
+import { descargarExportacion } from '../../nucleo/exportar';
 import { Campo } from '../../ui/campo';
 import { Mensajes } from '../../ui/mensajes';
 import { Paginador } from '../../ui/paginador';
@@ -33,8 +34,6 @@ const FILTROS = [
   'orden',
 ] as const;
 type Filtros = Partial<Record<(typeof FILTROS)[number], string>>;
-
-const ESPERA_EXPORTACION_MS = 3000;
 
 /**
  * Listado, bandejas, filtros y exportación (HU-021, HU-042 y HU-058). Los filtros viven en la
@@ -296,32 +295,14 @@ export class ListaSolicitudes {
         .filter(([clave]) => clave !== 'pagina')
         .map(([clave, valor]) => [clave, clave === 'vencida' ? valor === 'true' : valor]),
     );
-    const nombre = `solicitudes.${formato}`;
-    await this.exportacion.ejecutar(async () => {
-      const respuesta = await this.api.archivo('/solicitudes/exportar', { ...criterios, formato });
-      if (respuesta.estado !== 202) {
-        guardarArchivo(respuesta.contenido, nombre);
-        return;
-      }
-      const { exportacionId } = JSON.parse(await respuesta.contenido.text()) as {
-        exportacionId: string;
-      };
-      this.generando.set(true);
-      try {
-        const base = `/solicitudes/exportaciones/${exportacionId}`;
-        let estado = 'Pendiente';
-        while (estado === 'Pendiente' && !this.destruida) {
-          await new Promise((resolver) => setTimeout(resolver, ESPERA_EXPORTACION_MS));
-          ({ estado } = await this.api.get<{ estado: string }>(base));
-        }
-        if (estado === 'Lista') {
-          guardarArchivo((await this.api.archivo(`${base}/archivo`)).contenido, nombre);
-        } else if (!this.destruida) {
-          throw new Error('La exportación falló.');
-        }
-      } finally {
-        this.generando.set(false);
-      }
-    });
+    await this.exportacion.ejecutar(() =>
+      descargarExportacion(this.api, {
+        ruta: '/solicitudes/exportar',
+        cuerpo: { ...criterios, formato },
+        nombre: `solicitudes.${formato}`,
+        generando: (enCurso) => this.generando.set(enCurso),
+        cancelada: () => this.destruida,
+      }),
+    );
   }
 }

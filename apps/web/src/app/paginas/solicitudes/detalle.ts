@@ -7,6 +7,9 @@ import { Api, falloDe } from '../../nucleo/api';
 import { Envio } from '../../nucleo/envio';
 import { FechaPipe } from '../../nucleo/formato';
 import { Campo } from '../../ui/campo';
+import { type CentroCosto, CLASES } from '../compras/modelos';
+import type { DetalleGasto } from '../gastos/modelos';
+import { ResumenGasto } from '../gastos/resumen';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
 import { Adjuntos } from './adjuntos';
@@ -38,6 +41,7 @@ const ESPERA_ANALISIS_MS = 5000;
     Adjuntos,
     CamposSolicitud,
     Historial,
+    ResumenGasto,
   ],
   template: `
     <p><a routerLink="/solicitudes">Volver a solicitudes</a></p>
@@ -66,6 +70,9 @@ const ESPERA_ANALISIS_MS = 5000;
             <strong class="text-red-700">Sin aprobador</strong>
           } @else {
             Pendiente de: {{ nombres(etapa.aprobadores) }}
+            @for (d of etapa.delegaciones; track d.delegado.id) {
+              <span>({{ d.delegado.nombre }}, en nombre de {{ d.titular.nombre }})</span>
+            }
           }
           @if (etapa.venceEn) {
             · Vence: {{ etapa.venceEn | fecha }}
@@ -79,6 +86,10 @@ const ESPERA_ANALISIS_MS = 5000;
         <p class="mt-2 rounded-md border border-slate-300 bg-white p-3">
           Ve esta solicitud tal como estaba cuando la decidió.
         </p>
+      }
+
+      @if (gasto(); as datosGasto) {
+        <app-resumen-gasto [gasto]="datosGasto" (cambio)="recargar()" />
       }
 
       @if (actual.acciones.editar) {
@@ -117,12 +128,76 @@ const ESPERA_ANALISIS_MS = 5000;
               <dd>{{ actual.asunto }}</dd>
             </div>
             @for (campo of actual.formulario.campos; track campo.id) {
-              <div>
+              <div class="min-w-0" [class.sm:col-span-2]="campo.tipo === 'lineas'">
                 <dt class="text-sm text-slate-600">{{ campo.etiqueta }}</dt>
-                <dd class="whitespace-pre-wrap">{{ texto(campo, actual.valores[campo.id]) }}</dd>
+                @switch (campo.tipo) {
+                  @case ('lineas') {
+                    <dd class="overflow-x-auto" tabindex="0">
+                      <table class="tabla">
+                        <thead>
+                          <tr>
+                            <th>Descripción</th>
+                            <th>Clase</th>
+                            <th>Cantidad</th>
+                            <th>Precio</th>
+                            <th>Impuesto %</th>
+                            <th>Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (linea of lineasDe(actual.valores[campo.id]); track $index) {
+                            <tr>
+                              <td>{{ linea.descripcion }}</td>
+                              <td>{{ clases[linea.clase] }}</td>
+                              <td>{{ linea.cantidad }} {{ linea.unidad }}</td>
+                              <td>{{ linea.precio }}</td>
+                              <td>{{ linea.tasa }}</td>
+                              <td>{{ linea.total }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </dd>
+                  }
+                  @case ('centro_costo') {
+                    <dd>{{ nombreCentro(actual.valores[campo.id]) }}</dd>
+                  }
+                  @case ('categoria_gasto') {
+                    <dd>{{ gasto()?.categoria?.nombre ?? '—' }}</dd>
+                  }
+                  @case ('area') {
+                    <dd>{{ gasto()?.area?.nombre ?? '—' }}</dd>
+                  }
+                  @default {
+                    <dd class="whitespace-pre-wrap">
+                      {{ texto(campo, actual.valores[campo.id]) }}
+                    </dd>
+                  }
+                }
               </div>
             }
           </dl>
+          @if (actual.codigo && acceso.puede('tareas', 'crear')) {
+            <p class="mt-3">
+              <a
+                routerLink="/tareas"
+                [queryParams]="{ entidadTipo: 'solicitud', entidadId: actual.id }"
+              >
+                Crear una tarea sobre esta solicitud
+              </a>
+            </p>
+          }
+          @if (puedeOrdenar(actual)) {
+            <p class="mt-3">
+              <a
+                class="boton-primario"
+                routerLink="/ordenes-compra/nueva"
+                [queryParams]="{ solicitud: actual.id }"
+              >
+                Crear orden de compra
+              </a>
+            </p>
+          }
         </section>
       }
 
@@ -223,6 +298,65 @@ const ESPERA_ANALISIS_MS = 5000;
         </section>
       }
 
+      @if (actual.acciones.modificarCerrada) {
+        <section class="tarjeta mt-4" aria-labelledby="t-cerrada">
+          <h2 id="t-cerrada" class="text-lg font-semibold">Cambios posteriores al cierre</h2>
+          <app-mensajes [envio]="posterior" />
+          @if (!modificando()) {
+            <button type="button" class="boton-secundario mt-2" (click)="empezarCambio()">
+              Modificar solicitud cerrada
+            </button>
+          } @else {
+            <p class="mt-1 text-sm text-slate-600">
+              Quedan registrados el motivo y los valores anteriores y nuevos. Las decisiones no
+              cambian.
+            </p>
+            <form class="mt-3 space-y-4" (ngSubmit)="modificarCerrada()" novalidate>
+              <app-campo
+                etiqueta="Asunto"
+                [obligatorio]="true"
+                [error]="posterior.errorDe('asunto')"
+              >
+                <input class="campo" name="asuntoCerrada" maxlength="150" [(ngModel)]="asunto" />
+              </app-campo>
+              <app-campos-solicitud
+                [campos]="actual.formulario.campos"
+                [valores]="valores"
+                [monedaBase]="monedaBase()"
+                [error]="posterior.fallo()"
+              />
+              <app-campo
+                etiqueta="Motivo del cambio"
+                [obligatorio]="true"
+                [error]="posterior.errorDe('motivo')"
+              >
+                <textarea
+                  class="campo"
+                  rows="3"
+                  maxlength="2000"
+                  name="motivoCerrada"
+                  [(ngModel)]="motivoCambio"
+                ></textarea>
+              </app-campo>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="boton-primario" [disabled]="posterior.ocupado()">
+                  Guardar cambios
+                </button>
+                <button type="button" class="boton-secundario" (click)="descartarCambio()">
+                  Descartar
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+
+      @if (actual.acciones.cerrar) {
+        <section class="mt-4">
+          <button type="button" class="boton-primario" (click)="cerrar()">Cerrar solicitud</button>
+        </section>
+      }
+
       @if (actual.acciones.reasignar || actual.acciones.anular) {
         <section class="tarjeta mt-4" aria-labelledby="t-administrar">
           <h2 id="t-administrar" class="text-lg font-semibold">Administrar</h2>
@@ -271,17 +405,23 @@ const ESPERA_ANALISIS_MS = 5000;
 export class DetalleDeSolicitud {
   private readonly api = inject(Api);
   private readonly confirmacion = inject(ConfirmacionService);
-  private readonly acceso = inject(AccesoService);
+  protected readonly acceso = inject(AccesoService);
 
   protected readonly envio = new Envio();
   protected readonly edicionEnvio = new Envio();
   protected readonly decision = new Envio();
   protected readonly administracion = new Envio();
+  protected readonly posterior = new Envio();
+  protected readonly modificando = signal(false);
   protected readonly solicitud = signal<Solicitud | null>(null);
+  /** Solo en las solicitudes de gasto. */
+  protected readonly gasto = signal<DetalleGasto | null>(null);
   protected readonly inaccesible = signal(false);
   protected readonly estadoGuardado = signal('');
   protected readonly aprobadores = signal<Referencia[]>([]);
   protected readonly texto = mostrar;
+  protected readonly clases = CLASES;
+  private readonly centros = signal<CentroCosto[]>([]);
   protected readonly autoguardado = new Autoguardado(() => this.persistir());
 
   protected valores: Edicion = {};
@@ -290,6 +430,7 @@ export class DetalleDeSolicitud {
   protected comentario = '';
   protected aprobadorId = '';
   protected motivo = '';
+  protected motivoCambio = '';
   private id = '';
   private version = 0;
   private espera?: ReturnType<typeof setTimeout>;
@@ -315,6 +456,32 @@ export class DetalleDeSolicitud {
     return this.acceso.acceso()?.permisos['solicitudes.eliminar'] === 'empresa';
   }
 
+  protected lineasDe(valor: unknown) {
+    return (Array.isArray(valor) ? valor : []) as {
+      descripcion: string;
+      clase: keyof typeof CLASES;
+      cantidad: string;
+      unidad: string;
+      precio: string;
+      tasa: string;
+      total: string;
+    }[];
+  }
+
+  protected nombreCentro(id: unknown): string {
+    const centro = this.centros().find((c) => c.id === id);
+    return centro ? `${centro.codigo} · ${centro.nombre}` : '—';
+  }
+
+  /** HU-025 CA1: solo desde una solicitud de compra aprobada. */
+  protected puedeOrdenar(actual: Solicitud): boolean {
+    return (
+      actual.estado === 'Aprobada' &&
+      actual.formulario.campos.some((c) => c.tipo === 'lineas') &&
+      this.acceso.acceso()?.permisos['compras.crear'] === 'empresa'
+    );
+  }
+
   protected nombres(lista: Referencia[]): string {
     return lista.map((r) => r.nombre).join(', ');
   }
@@ -324,9 +491,17 @@ export class DetalleDeSolicitud {
     await this.autoguardado.ahora().catch(() => undefined);
     this.id = id;
     this.solicitud.set(null);
+    this.gasto.set(null);
     this.inaccesible.set(false);
-    this.respuesta = this.comentario = this.motivo = this.aprobadorId = '';
-    for (const envio of [this.envio, this.edicionEnvio, this.decision, this.administracion]) {
+    this.respuesta = this.comentario = this.motivo = this.aprobadorId = this.motivoCambio = '';
+    this.modificando.set(false);
+    for (const envio of [
+      this.envio,
+      this.edicionEnvio,
+      this.decision,
+      this.administracion,
+      this.posterior,
+    ]) {
       envio.limpiar();
     }
     await this.recargar();
@@ -355,6 +530,15 @@ export class DetalleDeSolicitud {
       this.estadoGuardado.set('');
     }
     this.solicitud.set(datos);
+    await this.cargarGasto(datos);
+    if (
+      this.centros().length === 0 &&
+      datos.formulario.campos.some((c) => c.id === 'centro_costo')
+    ) {
+      await this.envio.ejecutar(async () =>
+        this.centros.set(await this.api.get<CentroCosto[]>('/centros-costo')),
+      );
+    }
 
     if (datos.acciones.editar) {
       this.autoguardado.iniciar((error) => this.edicionEnvio.fallo.set(falloDe(error)));
@@ -370,6 +554,16 @@ export class DetalleDeSolicitud {
     if (datos.adjuntos.some((a) => a.analisis === 'Pendiente' && !a.retiradoEn)) {
       this.espera = setTimeout(() => void this.recargar(true), ESPERA_ANALISIS_MS);
     }
+  }
+
+  /** Nombres, posibles duplicados y anulación; quien ya solo ve lo que decidió no los recibe. */
+  private async cargarGasto(datos: Solicitud): Promise<void> {
+    if (datos.soloLectura || !datos.formulario.campos.some((c) => c.tipo === 'categoria_gasto')) {
+      return;
+    }
+    await this.envio.ejecutar(async () =>
+      this.gasto.set(await this.api.get<DetalleGasto>(`/gastos/${datos.id}`)),
+    );
   }
 
   private async persistir(): Promise<void> {
@@ -473,6 +667,45 @@ export class DetalleDeSolicitud {
       { aprobadorId: this.aprobadorId, motivo: this.motivo.trim() },
       'Solicitud reasignada.',
     );
+  }
+
+  protected async cerrar(): Promise<void> {
+    const confirmado = await this.confirmacion.pedir({
+      titulo: 'Cerrar la solicitud',
+      texto: 'Quedará como atendida. Después solo se modifica con un permiso especial.',
+      accion: 'Cerrar solicitud',
+    });
+    if (!confirmado) return;
+    await this.aplicar(this.administracion, 'cerrar', {}, 'Solicitud cerrada.');
+  }
+
+  protected empezarCambio(): void {
+    this.posterior.limpiar();
+    this.motivoCambio = '';
+    this.modificando.set(true);
+  }
+
+  protected async descartarCambio(): Promise<void> {
+    this.modificando.set(false);
+    this.posterior.limpiar();
+    await this.recargar();
+  }
+
+  protected async modificarCerrada(): Promise<void> {
+    const actual = this.solicitud();
+    if (!actual) return;
+    const hecho = await this.posterior.ejecutar(() =>
+      this.api.put(`/solicitudes/${actual.id}/cerrada`, {
+        version: actual.version,
+        asunto: this.asunto,
+        valores: aValores(actual.formulario.campos, this.valores),
+        motivo: this.motivoCambio,
+      }),
+    );
+    if (!hecho) return;
+    this.modificando.set(false);
+    this.envio.hecho.set('Cambios registrados.');
+    await this.recargar();
   }
 
   protected async anular(): Promise<void> {

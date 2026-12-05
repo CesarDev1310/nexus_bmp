@@ -267,8 +267,15 @@ describe('HU-041 Notificaciones por correo', () => {
 });
 
 describe('HU-014 Dashboard', () => {
-  const resumen = async (cliente: Cliente) =>
-    (await cliente.get('/solicitudes/resumen')).body as Record<string, number>;
+  /** Solo las cifras: la hora de actualización se prueba con los filtros (HU-016). */
+  const resumen = async (cliente: Cliente) => {
+    const { actualizado, ...cifras } = (await cliente.get('/solicitudes/resumen')).body as Record<
+      string,
+      number
+    >;
+    expect(actualizado).toBeDefined();
+    return cifras;
+  };
 
   it('TC-162 las cifras respetan el alcance y coinciden con el listado', async () => {
     await datos.asignarRol(e.luis, 'jefe_area');
@@ -437,7 +444,7 @@ describe('HU-042 Exportación', () => {
 
     const pedido = await exportar(admin, { formato: 'csv' });
     expect([pedido.status, pedido.body.filas]).toEqual([202, 50_000]);
-    const ruta = `/solicitudes/exportaciones/${pedido.body.exportacionId as string}`;
+    const ruta = `/exportaciones/${pedido.body.exportacionId as string}`;
     expect((await admin.get(`${ruta}/archivo`)).status).toBe(409);
     await trabajos(app);
     expect((await admin.get(ruta)).body.estado).toBe('Lista');

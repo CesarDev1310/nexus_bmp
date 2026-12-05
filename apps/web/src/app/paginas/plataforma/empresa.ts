@@ -9,6 +9,8 @@ import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
 import { CamposEmpresa, type DatosEmpresa, empresaVacia, soloDatos } from './datos-empresa';
+import { Paquetes } from './paquetes';
+import { Suscripciones } from './suscripcion';
 
 interface EstadoModulo {
   modulo: Modulo;
@@ -37,10 +39,10 @@ const ACCIONES: Record<Empresa['estado'], { estado: Empresa['estado']; texto: st
   Desactivada: [{ estado: 'Activa', texto: 'Reactivar' }],
 };
 
-/** Datos, estado, módulos y administradores de una empresa (HU-003, HU-004 y HU-007). */
+/** Datos, estado, módulos y administradores de una empresa (HU-003, HU-004 y HU-006). */
 @Component({
   selector: 'app-empresa-plataforma',
-  imports: [FormsModule, RouterLink, Campo, Mensajes, CamposEmpresa],
+  imports: [FormsModule, RouterLink, Campo, Mensajes, CamposEmpresa, Suscripciones, Paquetes],
   template: `
     <p><a routerLink="/plataforma/empresas">Volver a empresas</a></p>
     <app-mensajes [envio]="envio" />
@@ -57,6 +59,10 @@ const ACCIONES: Record<Empresa['estado'], { estado: Empresa['estado']; texto: st
           </button>
         }
       </div>
+
+      <section class="tarjeta mt-4" aria-labelledby="t-suscripcion">
+        <app-suscripcion [empresaId]="id" />
+      </section>
 
       <section class="tarjeta mt-4" aria-labelledby="t-datos">
         <h2 id="t-datos" class="text-lg font-semibold">Datos</h2>
@@ -156,13 +162,18 @@ const ACCIONES: Record<Empresa['estado'], { estado: Empresa['estado']; texto: st
           </form>
         }
       </section>
+
+      <section class="tarjeta mt-4" aria-labelledby="t-paquetes">
+        <app-paquetes [empresaId]="id" />
+      </section>
     }
   `,
 })
 export class EmpresaPlataforma {
   private readonly api = inject(Api);
   private readonly confirmacion = inject(ConfirmacionService);
-  private readonly ruta = `/plataforma/empresas/${inject(ActivatedRoute).snapshot.params['id']}`;
+  protected readonly id = String(inject(ActivatedRoute).snapshot.params['id']);
+  private readonly ruta = `/plataforma/empresas/${this.id}`;
 
   protected readonly nombre = NOMBRE_MODULO;
   protected readonly acciones = ACCIONES;

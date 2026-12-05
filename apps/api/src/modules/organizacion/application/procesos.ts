@@ -1,10 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import type { Transaccion } from '../../../shared/base-de-datos';
+import type { Celda } from '../../../shared/hojas';
 
 type AbiertosDeArea = (trx: Transaccion, areaId: string) => Promise<number>;
 type CambioDeJefe = (trx: Transaccion, areaId: string, jefeId: string | null) => Promise<void>;
 type PendientesDeUsuario = (trx: Transaccion, usuarioId: string) => Promise<string[]>;
 type CambioDeUsuario = (trx: Transaccion, usuarioId: string) => Promise<void>;
+
+/** Datos de una persona que guarda un módulo, con su fila de encabezados. */
+export interface SeccionDatos {
+  titulo: string;
+  filas: Celda[][];
+}
+type DatosDeUsuario = (trx: Transaccion, usuarioId: string) => Promise<SeccionDatos>;
 
 /**
  * Lo que el organigrama y las bajas necesitan de los módulos de negocio. Cada módulo se
@@ -16,6 +24,19 @@ export class ProcesosDeOrganizacion {
   private readonly cambiosJefe: CambioDeJefe[] = [];
   private readonly pendientes: PendientesDeUsuario[] = [];
   private readonly cambiosUsuario: CambioDeUsuario[] = [];
+
+  private readonly datosPersonales: DatosDeUsuario[] = [];
+
+  /** HU-073 CA1. */
+  alExportarDatos(seccion: DatosDeUsuario): void {
+    this.datosPersonales.push(seccion);
+  }
+
+  async seccionesDe(trx: Transaccion, usuarioId: string): Promise<SeccionDatos[]> {
+    const secciones: SeccionDatos[] = [];
+    for (const seccion of this.datosPersonales) secciones.push(await seccion(trx, usuarioId));
+    return secciones;
+  }
 
   /** HU-012 CA4. */
   alContarAbiertosDeArea(contar: AbiertosDeArea): void {

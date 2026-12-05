@@ -25,6 +25,8 @@ import { type Pagina, RespuestaPaginada } from '../../../shared/paginacion';
 import { IdRuta } from '../../../shared/parametros';
 import { origenDe, type Peticion } from '../../../shared/peticion';
 import { Acceso, type ContextoAcceso, Requiere, RequiereModulo } from '../../accesos';
+import { ExportacionesService, responderExportacion, TIPO_ARCHIVO } from '../../exportaciones';
+import { CierreService } from '../application/cierre.service';
 import {
   ConsultasService,
   type CriteriosSolicitud,
@@ -32,7 +34,7 @@ import {
   type ElementoLista,
 } from '../application/consultas.service';
 import { DecisionesService } from '../application/decisiones.service';
-import { ExportacionesService, TIPO_ARCHIVO } from '../application/exportaciones.service';
+import { IndicadoresService } from '../application/indicadores.service';
 import { SolicitudesService } from '../application/solicitudes.service';
 import type { Resultado } from '../domain/solicitud';
 import {
@@ -43,11 +45,14 @@ import {
   DecisionDto,
   DetalleSolicitudDto,
   ElementoSolicitudDto,
-  ExportacionDto,
   ExportacionNuevaDto,
+  IndicadoresCriteriosDto,
+  IndicadoresDto,
+  ModificacionCerradaDto,
   OpcionesDto,
   ReasignacionDto,
   ReenvioDto,
+  ResumenCriteriosDto,
   ResumenDto,
   SolicitudNuevaDto,
   VersionDto,
@@ -74,6 +79,8 @@ export class SolicitudesController {
     private readonly decisiones: DecisionesService,
     private readonly consultas: ConsultasService,
     private readonly exportaciones: ExportacionesService,
+    private readonly cierre: CierreService,
+    private readonly indicadores: IndicadoresService,
   ) {}
 
   @Get()
@@ -89,8 +96,27 @@ export class SolicitudesController {
   @Get('resumen')
   @RequiereModulo('solicitudes')
   @ApiOkResponse({ type: ResumenDto })
-  resumen(@Acceso() acceso: ContextoAcceso): Promise<ResumenDto> {
-    return this.consultas.resumen(acceso);
+  resumen(
+    @Acceso() acceso: ContextoAcceso,
+    @Query() { desde, hasta, areaId, estado }: ResumenCriteriosDto,
+  ): Promise<ResumenDto> {
+    return this.consultas.resumen(acceso, {
+      ...(desde ? { desde } : {}),
+      ...(hasta ? { hasta } : {}),
+      ...(areaId ? { areaId } : {}),
+      ...(estado ? { estado } : {}),
+    });
+  }
+
+  /** HU-043. */
+  @Get('indicadores')
+  @Requiere('reportes', 'consultar')
+  @ApiOkResponse({ type: IndicadoresDto })
+  consultarIndicadores(
+    @Acceso() acceso: ContextoAcceso,
+    @Query() criterios: IndicadoresCriteriosDto,
+  ): Promise<IndicadoresDto> {
+    return this.indicadores.consultar(acceso, criterios);
   }
 
   @Get('opciones')
@@ -115,44 +141,12 @@ export class SolicitudesController {
     const { formato, ...consulta } = datos;
     const pedido = await this.exportaciones.pedir(
       acceso,
+      'solicitudes',
       formato,
-      criteriosDe(consulta),
-      datos.orden,
+      { criterios: criteriosDe(consulta), orden: datos.orden },
       origenDe(peticion),
     );
-    if ('exportacionId' in pedido) {
-      respuesta.status(202);
-      return pedido;
-    }
-    return new StreamableFile(pedido.archivo, {
-      type: TIPO_ARCHIVO[formato],
-      disposition: `attachment; filename="solicitudes.${formato}"`,
-    });
-  }
-
-  @Get('exportaciones/:id')
-  @Requiere('solicitudes', 'exportar')
-  @ApiOkResponse({ type: ExportacionDto })
-  async exportacion(
-    @Acceso() acceso: ContextoAcceso,
-    @IdRuta('exportacion') id: string,
-  ): Promise<ExportacionDto> {
-    const { formato, estado, filas } = await this.exportaciones.estado(acceso, id);
-    return { id, formato, estado, filas };
-  }
-
-  @Get('exportaciones/:id/archivo')
-  @Requiere('solicitudes', 'exportar')
-  @ApiProduces(TIPO_ARCHIVO.csv, TIPO_ARCHIVO.xlsx)
-  async archivoExportado(
-    @Acceso() acceso: ContextoAcceso,
-    @IdRuta('exportacion') id: string,
-  ): Promise<StreamableFile> {
-    const { contenido, formato } = await this.exportaciones.archivo(acceso, id);
-    return new StreamableFile(contenido, {
-      type: TIPO_ARCHIVO[formato],
-      disposition: `attachment; filename="solicitudes.${formato}"`,
-    });
+    return responderExportacion(pedido, formato, 'solicitudes', respuesta);
   }
 
   @Get(':id')
@@ -272,6 +266,32 @@ export class SolicitudesController {
     @Req() peticion: Peticion,
   ): Promise<void> {
     return this.decidir(acceso, id, 'observacion', datos, peticion);
+  }
+
+  @Post(':id/cerrar')
+  @HttpCode(204)
+  @RequiereModulo('solicitudes')
+  @ApiNoContentResponse()
+  cerrar(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('solicitud') id: string,
+    @Body() { version }: VersionDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.cierre.cerrar(acceso, id, version, origenDe(peticion));
+  }
+
+  @Put(':id/cerrada')
+  @HttpCode(204)
+  @RequiereModulo('solicitudes')
+  @ApiNoContentResponse()
+  modificarCerrada(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('solicitud') id: string,
+    @Body() { version, ...datos }: ModificacionCerradaDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.cierre.modificar(acceso, id, version, datos, origenDe(peticion));
   }
 
   @Post(':id/anular')

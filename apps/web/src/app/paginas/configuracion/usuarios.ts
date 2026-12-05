@@ -20,6 +20,8 @@ export interface Usuario {
   cargoId: string | null;
   roles: { id: string; nombre: string; clave: string | null }[];
   mfaActivo: boolean;
+  /** Sus datos personales se suprimieron (HU-073). */
+  anonimizado: boolean;
   version: number;
 }
 

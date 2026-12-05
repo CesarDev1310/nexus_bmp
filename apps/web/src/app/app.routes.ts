@@ -38,6 +38,93 @@ const empresa: Routes = [
     title: titulo('Notificaciones'),
   },
   {
+    path: 'indicadores',
+    canActivate: [deEmpresa('reportes')],
+    loadComponent: () => import('./paginas/indicadores').then((m) => m.PaginaIndicadores),
+    title: titulo('Indicadores'),
+  },
+  {
+    path: 'ordenes-compra',
+    canActivate: [deEmpresa('compras')],
+    loadComponent: () => import('./paginas/compras/ordenes').then((m) => m.Ordenes),
+    title: titulo('Órdenes de compra'),
+  },
+  {
+    path: 'ordenes-compra/nueva',
+    canActivate: [deEmpresa('compras', 'crear')],
+    loadComponent: () => import('./paginas/compras/orden').then((m) => m.OrdenDeCompra),
+    title: titulo('Nueva orden de compra'),
+  },
+  {
+    path: 'ordenes-compra/:id',
+    canActivate: [deEmpresa('compras')],
+    loadComponent: () => import('./paginas/compras/orden').then((m) => m.OrdenDeCompra),
+    title: titulo('Orden de compra'),
+  },
+  {
+    path: 'proveedores',
+    canActivate: [deEmpresa('compras')],
+    loadComponent: () => import('./paginas/compras/proveedores').then((m) => m.Proveedores),
+    title: titulo('Proveedores'),
+  },
+  {
+    // La gestiona el Administrador o quien lleva los gastos: cada acción revisa el permiso.
+    path: 'centros-costo',
+    canActivate: [deEmpresa()],
+    loadComponent: () => import('./paginas/compras/centros').then((m) => m.CentrosDeCosto),
+    title: titulo('Centros de costo'),
+  },
+  {
+    path: 'gastos',
+    canActivate: [deEmpresa('gastos')],
+    loadComponent: () => import('./paginas/gastos/lista').then((m) => m.Gastos),
+    title: titulo('Gastos'),
+  },
+  {
+    // Como los centros de costo: la gestiona el Administrador o quien lleva los gastos.
+    path: 'categorias-gasto',
+    canActivate: [deEmpresa()],
+    loadComponent: () => import('./paginas/gastos/categorias').then((m) => m.CategoriasDeGasto),
+    title: titulo('Categorías de gasto'),
+  },
+  {
+    path: 'tareas',
+    canActivate: [deEmpresa('tareas')],
+    loadComponent: () => import('./paginas/tareas/lista').then((m) => m.Tareas),
+    title: titulo('Tareas'),
+  },
+  {
+    path: 'tareas/:id',
+    canActivate: [deEmpresa('tareas')],
+    loadComponent: () => import('./paginas/tareas/detalle').then((m) => m.DetalleDeTarea),
+    title: titulo('Tarea'),
+  },
+  {
+    path: 'reportes/compras',
+    canActivate: [deEmpresa('compras')],
+    loadComponent: () => import('./paginas/reportes/compras').then((m) => m.ReporteCompras),
+    title: titulo('Reporte de compras'),
+  },
+  {
+    path: 'reportes/gastos-y-compras',
+    canActivate: [deEmpresa('reportes')],
+    loadComponent: () =>
+      import('./paginas/reportes/gerenciales').then((m) => m.IndicadoresGerenciales),
+    title: titulo('Gastos y compras'),
+  },
+  {
+    path: 'documentos',
+    canActivate: [deEmpresa('documentos')],
+    loadComponent: () => import('./paginas/documentos/documentos').then((m) => m.Documentos),
+    title: titulo('Documentos'),
+  },
+  {
+    path: 'auditoria',
+    canActivate: [deEmpresa('auditoria')],
+    loadComponent: () => import('./paginas/auditoria').then((m) => m.Auditoria),
+    title: titulo('Auditoría'),
+  },
+  {
     path: 'configuracion',
     canActivate: [deEmpresa('configuracion')],
     children: [
@@ -51,6 +138,11 @@ const empresa: Routes = [
         loadComponent: () =>
           import('./paginas/configuracion/empresa').then((m) => m.ConfiguracionEmpresa),
         title: titulo('Empresa'),
+      },
+      {
+        path: 'calendario',
+        loadComponent: () => import('./paginas/configuracion/calendario').then((m) => m.Calendario),
+        title: titulo('Calendario laboral'),
       },
       {
         path: 'areas',
@@ -112,6 +204,16 @@ const plataforma: Routes = [
         loadComponent: () =>
           import('./paginas/plataforma/empresa').then((m) => m.EmpresaPlataforma),
         title: titulo('Empresa'),
+      },
+      {
+        path: 'avisos',
+        loadComponent: () => import('./paginas/plataforma/avisos').then((m) => m.AvisosPlataforma),
+        title: titulo('Avisos'),
+      },
+      {
+        path: 'retencion',
+        loadComponent: () => import('./paginas/plataforma/retencion').then((m) => m.Retencion),
+        title: titulo('Retención'),
       },
       {
         path: 'superadministradores',

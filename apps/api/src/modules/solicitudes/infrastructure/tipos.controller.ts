@@ -4,8 +4,15 @@ import { ConsultaPaginada, type Pagina, RespuestaPaginada } from '../../../share
 import { IdRuta } from '../../../shared/parametros';
 import { origenDe, type Peticion } from '../../../shared/peticion';
 import { Acceso, type ContextoAcceso, Requiere, RequiereModulo } from '../../accesos';
-import { TiposService, type VistaTipo } from '../application/tipos.service';
-import { FlujoDto, TipoDto, TipoEdicionDto, TipoVistaDto } from './dto';
+import { type Simulacion, TiposService, type VistaTipo } from '../application/tipos.service';
+import {
+  FlujoDto,
+  SimulacionDto,
+  SimulacionVistaDto,
+  TipoDto,
+  TipoEdicionDto,
+  TipoVistaDto,
+} from './dto';
 
 @ApiTags('tipos de solicitud')
 @Controller('tipos-solicitud')
@@ -66,6 +73,20 @@ export class TiposController {
     @Body() datos: FlujoDto,
     @Req() peticion: Peticion,
   ): Promise<void> {
-    return this.tipos.activarFlujo(acceso, id, datos.version, datos.etapas, origenDe(peticion));
+    const { version, etapas, rutas = [] } = datos;
+    return this.tipos.activarFlujo(acceso, id, version, { etapas, rutas }, origenDe(peticion));
+  }
+
+  /** HU-060 CA5: no cambia nada. */
+  @Post(':id/flujo/simular')
+  @HttpCode(200)
+  @Requiere('configuracion', 'editar')
+  @ApiOkResponse({ type: SimulacionVistaDto })
+  simular(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('tipo_solicitud') id: string,
+    @Body() { rutas = [], ...datos }: SimulacionDto,
+  ): Promise<Simulacion> {
+    return this.tipos.simular(acceso, id, { ...datos, rutas });
   }
 }

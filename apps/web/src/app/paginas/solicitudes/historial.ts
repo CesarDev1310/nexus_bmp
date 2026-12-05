@@ -14,6 +14,8 @@ const TITULO: Record<string, string> = {
   reasignacion: 'Reasignación',
   aprobadores: 'Cambio de aprobadores',
   vencimiento: 'Plazo vencido',
+  cierre: 'Cierre',
+  modificacion_cerrada: 'Modificación de solicitud cerrada',
 };
 
 /** Línea de tiempo (HU-021 CA1). */
@@ -33,6 +35,9 @@ const TITULO: Record<string, string> = {
           </p>
           <p class="text-sm text-slate-700">
             {{ evento.fecha | fecha }} · {{ evento.usuario?.nombre ?? 'Sistema' }}
+            @if (evento.enNombreDe) {
+              <span>en nombre de {{ evento.enNombreDe.nombre }}</span>
+            }
           </p>
           @if (evento.de.length > 0 || evento.a.length > 0) {
             <p class="text-sm">
