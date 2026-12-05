@@ -46,6 +46,8 @@ describe('Autenticación', () => {
       empresa: { id: empresa, nombreComercial: 'Empresa de prueba' },
       expiraEnSegundos: 1800,
       limitadaPorDuracionMaxima: false,
+      esPlataforma: false,
+      mfaPendiente: false,
     });
   });
 

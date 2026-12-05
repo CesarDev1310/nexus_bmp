@@ -48,7 +48,24 @@ export class ErrorValidacion extends ErrorApi {
   }
 }
 
+/** Estado incompatible con la acción o dato duplicado. */
+export class Conflicto extends ErrorApi {
+  constructor(codigo: string, mensaje: string, campo: string | null = null) {
+    super(409, codigo, mensaje, campo);
+  }
+}
+
+/** Control optimista por `version` (sección 2.2). */
+export class ConflictoVersion extends Conflicto {
+  constructor() {
+    super('CONFLICTO_VERSION', 'El registro cambió mientras lo editaba. Vuelva a cargarlo.');
+  }
+}
+
 export class DemasiadasPeticiones extends ErrorApi {
+  /** La ventana de todos los límites es de un minuto. */
+  static readonly REINTENTAR_EN_SEG = 60;
+
   constructor() {
     super(429, 'DEMASIADAS_PETICIONES', 'Demasiadas peticiones. Intente en un minuto.');
   }

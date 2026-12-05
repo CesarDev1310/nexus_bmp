@@ -5,10 +5,13 @@ import { AppModule } from './app.module';
 import { configurarApp } from './configurar-app';
 import { CONFIGURACION, type Configuracion } from './shared/configuracion';
 import { cargarArchivoEnv } from './shared/entorno';
+import { RegistroNest } from './shared/registro';
 
 async function arrancar(): Promise<void> {
   cargarArchivoEnv();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: new RegistroNest(),
+  });
   configurarApp(app);
   const { puerto, entorno } = app.get<Configuracion>(CONFIGURACION);
   // En desarrollo solo escucha en local; en contenedor, detrás del proxy TLS.

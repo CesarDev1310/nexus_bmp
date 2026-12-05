@@ -1,4 +1,15 @@
 export { IdentidadModule } from './identidad.module';
-export { Publico, Sesion, SinActividad } from './infrastructure/decoradores';
-export type { SesionValidada } from './application/puertos';
-export { POLITICA } from './domain/politica';
+export {
+  Comun,
+  PermiteSinMfa,
+  Publico,
+  Sesion,
+  SesionCuenta,
+  SinActividad,
+  SoloPlataforma,
+} from './infrastructure/decoradores';
+export { CuentasService } from './application/cuentas.service';
+export { Intentos } from './application/intentos.service';
+export { SuperadminService } from './application/superadmin.service';
+export type { EstadoAcceso, SesionEmpresa, SesionValidada } from './application/puertos';
+export { type EstadoCuenta, POLITICA } from './domain/politica';

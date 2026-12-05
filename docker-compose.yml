@@ -3,6 +3,18 @@ name: nexus
 services:
   db:
     image: postgres:16-alpine
+    # Archivado de WAL para recuperar a un punto en el tiempo (HU-074). Solo copia cuando
+    # existe la carpeta, que crea la primera ejecución de `npm run respaldo`.
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=900
+      - -c
+      - archive_command=D=/var/lib/postgresql/data/wal_archivo; if [ -d "$$D" ] && [ ! -f "$$D/%f" ]; then cp %p "$$D/%f.tmp" && mv "$$D/%f.tmp" "$$D/%f"; fi
     environment:
       POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?ejecute npm run setup:env}
       DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?}
@@ -18,6 +30,40 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Almacenamiento compatible con S3, privado y con versiones (HU-034, HU-074 CA1).
+  almacen:
+    image: versity/versitygw@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+    environment:
+      ROOT_ACCESS_KEY: ${S3_ACCESS_KEY:?ejecute npm run setup:env}
+      ROOT_SECRET_KEY: ${S3_SECRET_KEY:?}
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARGS: --versioning-dir /versiones /datos
+    ports:
+      - '127.0.0.1:${S3_PORT:-57070}:7070'
+    volumes:
+      - almacen-datos:/datos
+      - almacen-versiones:/versiones
+    healthcheck:
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '7070']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Simulador de correo: captura todo y no entrega nada al exterior (HU-079 CA4).
+  correo:
+    image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    ports:
+      - '127.0.0.1:${SMTP_PORT:-51025}:1025'
+      - '127.0.0.1:${CORREO_WEB_PORT:-58025}:8025'
+
+  # Antimalware (HU-034 CA4). La primera vez descarga las firmas y tarda varios minutos.
+  antivirus:
+    image: clamav/clamav@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
+    ports:
+      - '127.0.0.1:${CLAMAV_PORT:-53310}:3310'
+    volumes:
+      - antivirus-firmas:/var/lib/clamav
 
   # Perfil "app": la pila completa detrás de TLS.
   migrate:
@@ -49,10 +95,27 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
       API_PORT: 3000
       ALLOWED_ORIGINS: https://localhost:8443
+      APP_URL: https://localhost:8443
       TRUST_PROXY: 1
+      S3_ENDPOINT: http://almacen:7070
+      S3_BUCKET: nexus
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+      SMTP_HOST: correo
+      SMTP_PORT: 1025
+      CLAMAV_HOST: antivirus
+      CLAMAV_PORT: 3310
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      METRICS_TOKEN: ${METRICS_TOKEN:?}
+      # Pila local: usa los simuladores. Producción real define sus propios proveedores.
+      SERVICIOS_LOCALES: '1'
     depends_on:
       migrate:
         condition: service_completed_successfully
+      almacen:
+        condition: service_healthy
+      correo:
+        condition: service_started
 
   web:
     profiles: [app]
@@ -67,3 +130,6 @@ services:
 
 volumes:
   db-data:
+  almacen-datos:
+  almacen-versiones:
+  antivirus-firmas:

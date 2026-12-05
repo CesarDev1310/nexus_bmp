@@ -5,9 +5,13 @@ import { firstValueFrom } from 'rxjs';
 
 export interface Sesion {
   usuario: { id: string; nombres: string; apellidos: string; correo: string };
-  empresa: { id: string; nombreComercial: string };
+  /** Nula en la plataforma. */
+  empresa: { id: string; nombreComercial: string } | null;
   expiraEnSegundos: number;
   limitadaPorDuracionMaxima: boolean;
+  esPlataforma: boolean;
+  /** Debe configurar el segundo factor antes de continuar. */
+  mfaPendiente: boolean;
 }
 
 export const API = '/api/v1';
@@ -23,13 +27,31 @@ export class SesionService {
   readonly aviso = signal<string | null>(null);
 
   private renovacion: Promise<void> | null = null;
+  /** Adónde volver tras ingresar, por ejemplo desde el enlace de un correo. */
+  destino: string | null = null;
 
-  async iniciar(correo: string, password: string): Promise<void> {
-    this.estado.set(
-      await firstValueFrom(this.http.post<Sesion>(`${API}/auth/login`, { correo, password })),
+  /** Devuelve el desafío si falta el segundo factor; en otro caso deja la sesión abierta. */
+  async iniciar(correo: string, password: string): Promise<string | null> {
+    const respuesta = await firstValueFrom(
+      this.http.post<Sesion | { desafio: string }>(`${API}/auth/login`, { correo, password }),
     );
+    if ('desafio' in respuesta) return respuesta.desafio;
+    await this.entrar(respuesta);
+    return null;
+  }
+
+  async verificar(desafio: string, codigo: string): Promise<void> {
+    await this.entrar(
+      await firstValueFrom(this.http.post<Sesion>(`${API}/auth/mfa`, { desafio, codigo })),
+    );
+  }
+
+  private async entrar(sesion: Sesion): Promise<void> {
+    this.estado.set(sesion);
     this.aviso.set(null);
-    await this.router.navigateByUrl('/');
+    const destino = this.destino ?? '/';
+    this.destino = null;
+    await this.router.navigateByUrl(destino);
   }
 
   /** Estado según el servidor, sin contar como actividad. `null` si no hay sesión. */
@@ -68,6 +90,8 @@ export class SesionService {
   }
 
   expirar(): Promise<void> {
+    // Al volver a ingresar se recupera la pantalla en la que estaba (HU-018 CA8).
+    this.destino = this.router.url;
     return this.salir('Su sesión expiró. Ingrese nuevamente.');
   }
 }

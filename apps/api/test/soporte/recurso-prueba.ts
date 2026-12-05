@@ -2,7 +2,7 @@ import { Body, Controller, Get, Module, Param, Post, Req } from '@nestjs/common'
 import { IsString } from 'class-validator';
 import { sql } from 'kysely';
 import { type Accion, AuditoriaService } from '../../src/modules/auditoria';
-import { Sesion, type SesionValidada } from '../../src/modules/identidad';
+import { Sesion, type SesionEmpresa } from '../../src/modules/identidad';
 import { TenantDb } from '../../src/shared/base-de-datos';
 import { esUuid } from '../../src/shared/clave-tenant';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../src/shared/errores';
@@ -26,7 +26,7 @@ class RecursoPruebaController {
   }
 
   @Get()
-  listar(@Sesion() sesion: SesionValidada) {
+  listar(@Sesion() sesion: SesionEmpresa) {
     return this.db.enEmpresa(sesion.empresaId, async (trx) => {
       const { rows } = await sql`select id, nombre from recurso_prueba`.execute(trx);
       return rows;
@@ -34,7 +34,7 @@ class RecursoPruebaController {
   }
 
   @Get(':id')
-  async ver(@Sesion() sesion: SesionValidada, @Param('id') id: string) {
+  async ver(@Sesion() sesion: SesionEmpresa, @Param('id') id: string) {
     const fila = esUuid(id)
       ? await this.db.enEmpresa(sesion.empresaId, async (trx) => {
           const { rows } = await sql`
@@ -47,7 +47,7 @@ class RecursoPruebaController {
   }
 
   @Post()
-  crear(@Sesion() sesion: SesionValidada, @Body() datos: RecursoDto) {
+  crear(@Sesion() sesion: SesionEmpresa, @Body() datos: RecursoDto) {
     return this.db.enEmpresa(sesion.empresaId, async (trx) => {
       const { rows } = await sql`
         insert into recurso_prueba (empresa_id, nombre)
@@ -57,7 +57,7 @@ class RecursoPruebaController {
   }
 
   @Post(':id/aprobar')
-  aprobar(@Sesion() sesion: SesionValidada, @Param('id') id: string, @Req() peticion: Peticion) {
+  aprobar(@Sesion() sesion: SesionEmpresa, @Param('id') id: string, @Req() peticion: Peticion) {
     return this.db.enEmpresa(sesion.empresaId, async (trx) => {
       await sql`update recurso_prueba set estado = 'Aprobado' where id = ${id}`.execute(trx);
       await this.auditoria.registrar(

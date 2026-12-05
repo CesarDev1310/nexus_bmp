@@ -1,0 +1,39 @@
+{
+  "/api/v1/publico/solicitudes": ["get"],
+  "/api/v1/publico/tareas": ["get", "post"],
+  "/api/v1/publico/inventario/existencias": ["get"],
+  "ReferenciaPublicaDto": ["id", "nombre"],
+  "SolicitudPublicaDto": [
+    "area",
+    "asunto",
+    "codigo",
+    "estado",
+    "fechaCreacion",
+    "fechaEnvio",
+    "id",
+    "importe",
+    "moneda",
+    "solicitante",
+    "tipo"
+  ],
+  "TareaPublicaDto": [
+    "area",
+    "descripcion",
+    "estado",
+    "fechaCreacion",
+    "fechaLimite",
+    "id",
+    "prioridad",
+    "responsable",
+    "titulo"
+  ],
+  "TareaPublicaNuevaDto": [
+    "areaId",
+    "descripcion",
+    "fechaLimite",
+    "prioridad",
+    "responsableId",
+    "titulo"
+  ],
+  "ExistenciaPublicaDto": ["almacen", "cantidad", "maximo", "minimo", "producto", "sku", "unidad"]
+}

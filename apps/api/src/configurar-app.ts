@@ -16,6 +16,7 @@ export function documentoOpenApi(app: NestExpressApplication): OpenAPIObject {
     .setTitle('NEXUS Business Management Platform')
     .setVersion('1')
     .addCookieAuth('nx_acceso')
+    .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'credencial')
     .addGlobalParameters({
       name: CABECERA_CSRF,
       in: 'header',
