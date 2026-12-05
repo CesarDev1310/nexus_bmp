@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type Selectable, sql } from 'kysely';
 import { tablas, type Transaccion } from '../../../shared/base-de-datos';
+import { EventosDeNegocio, type TipoDeHecho } from '../../../shared/eventos-negocio';
 import { patronBusqueda } from '../../../shared/paginacion';
 import {
   type CambiosEtapa,
@@ -15,6 +16,7 @@ import { TiposDeSistema } from '../application/tipos-de-sistema';
 import {
   DECISIONES,
   ESTADOS_ABIERTOS,
+  type EstadoSolicitud,
   type Etapa,
   type Evento,
   type Resultado,
@@ -48,6 +50,13 @@ const aSolicitud = (f: Selectable<Tablas['solicitud']>): Solicitud => ({
   fechaActualizacion: f.fecha_actualizacion,
   version: f.version,
 });
+
+/** Los estados en los que el autor todavía escribe. */
+const EN_PREPARACION: readonly EstadoSolicitud[] = ['Borrador', 'Observada'];
+
+const cambioDeDatos = (antes: Solicitud, despues: Solicitud): boolean =>
+  antes.asunto !== despues.asunto ||
+  JSON.stringify(antes.valores) !== JSON.stringify(despues.valores);
 
 /** Todo menos el identificador y la fecha de creación. */
 const columnas = (s: Solicitud) => ({
@@ -177,7 +186,10 @@ type FilaSql = Selectable<Tablas['solicitud']> & {
 
 @Injectable()
 export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
-  constructor(private readonly sistemas: TiposDeSistema) {
+  constructor(
+    private readonly sistemas: TiposDeSistema,
+    private readonly hechos: EventosDeNegocio,
+  ) {
     super();
   }
 
@@ -206,6 +218,7 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
       })
       .execute();
     await this.avisarCambio(trx, solicitud);
+    await this.emitir(trx, solicitud, 'creacion');
   }
 
   async buscar(trx: Transaccion, id: string, bloquear = false): Promise<Solicitud | null> {
@@ -232,7 +245,31 @@ export class RepositorioSolicitudesKysely extends RepositorioSolicitudes {
       .where('id', '=', solicitud.id)
       .execute();
     await this.avisarCambio(trx, nueva);
+    if (nueva.estado !== solicitud.estado) {
+      await this.emitir(trx, nueva, 'cambio_estado');
+    } else if (!EN_PREPARACION.includes(nueva.estado) && cambioDeDatos(solicitud, nueva)) {
+      // El autoguardado de borradores y correcciones no es una actualización (HU-038 CA1).
+      await this.emitir(trx, nueva, 'actualizacion');
+    }
     return nueva;
+  }
+
+  private emitir(trx: Transaccion, s: Solicitud, evento: TipoDeHecho): Promise<void> {
+    const importe = s.importe === null ? null : Number(s.importe) * Number(s.tipoCambio ?? 1);
+    return this.hechos.emitir(trx, {
+      entidad: 'solicitud',
+      entidadId: s.id,
+      evento,
+      version: s.version,
+      datos: {
+        tipoId: s.tipoId,
+        estado: s.estado,
+        areaId: s.areaId,
+        importe: importe === null ? null : importe.toFixed(2),
+        codigo: s.codigo,
+        solicitanteId: s.solicitanteId,
+      },
+    });
   }
 
   /** La fila queda bloqueada hasta confirmar: dos envíos no repiten número. */

@@ -18,6 +18,7 @@ interface Tablas {
     tipo: TipoAviso;
     titulo: string;
     solicitud_id: string | null;
+    enlace: string | null;
     clave_evento: string;
     creada: Date;
     leida_en: Date | null;
@@ -42,6 +43,7 @@ export class RepositorioNotificacionesKysely extends RepositorioNotificaciones {
         tipo: nueva.tipo,
         titulo: nueva.titulo,
         solicitud_id: nueva.solicitudId,
+        enlace: nueva.enlace,
         clave_evento: nueva.claveEvento,
         creada: nueva.creada,
         leida_en: null,
@@ -74,6 +76,7 @@ export class RepositorioNotificacionesKysely extends RepositorioNotificaciones {
         tipo: f.tipo,
         titulo: f.titulo,
         solicitudId: f.solicitud_id,
+        enlace: f.enlace ?? (f.solicitud_id ? `/solicitudes/${f.solicitud_id}` : null),
         creada: f.creada,
         leidaEn: f.leida_en,
       })),

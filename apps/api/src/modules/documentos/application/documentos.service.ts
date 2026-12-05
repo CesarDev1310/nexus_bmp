@@ -28,18 +28,21 @@ import { Reloj } from '../../../shared/reloj';
 import { Planificador } from '../../../shared/tareas';
 import type { ContextoAcceso, Operacion } from '../../accesos';
 import { type Accion, AuditoriaService, type Cambio, diferencias } from '../../auditoria';
+import { ConsumoDeEmpresa } from '../../empresas';
 import { DirectorioService } from '../../organizacion';
 import {
+  ANTICIPACION_POR_DEFECTO,
   type Documento,
   type EntidadTipo,
   etiquetasLimpias,
+  type Vencimiento,
   type VersionDocumento,
 } from '../domain/documento';
 import { type Criterios, RepositorioDocumentos, type Visibilidad } from './repositorio';
 
 const ENLACE_SEG = 5 * 60;
 /** Además del permiso documental, exigen poder ver el registro. */
-const CON_VISIBILIDAD_PROPIA: readonly EntidadTipo[] = ['solicitud', 'orden'];
+const CON_VISIBILIDAD_PROPIA: readonly EntidadTipo[] = ['solicitud', 'orden', 'cotizacion'];
 const LOTE = 10;
 const RESERVA_SEG = 120;
 const ESPERA_MAXIMA_SEG = 3600;
@@ -82,7 +85,7 @@ export interface VistaVersion {
   fecha: Date;
 }
 
-export interface VistaDocumento extends DatosDocumento {
+export interface VistaDocumento extends DatosDocumento, Vencimiento {
   id: string;
   entidadTipo: EntidadTipo;
   entidadId: string;
@@ -107,9 +110,11 @@ export class DocumentosService implements OnModuleInit {
     private readonly directorio: DirectorioService,
     private readonly auditoria: AuditoriaService,
     private readonly planificador: Planificador,
+    private readonly consumo: ConsumoDeEmpresa,
   ) {}
 
   onModuleInit(): void {
+    this.consumo.alMedirAlmacenamiento((trx) => this.repositorio.bytes(trx));
     this.registrarEntidad('empresa', (_trx, acceso, id) =>
       Promise.resolve(id === acceso.empresaId ? { areaId: null, editable: true } : null),
     );
@@ -125,6 +130,11 @@ export class DocumentosService implements OnModuleInit {
   /** Cada módulo aporta a qué registros suyos se pueden asociar documentos. */
   registrarEntidad(tipo: EntidadTipo, resolver: ResolverEntidad): void {
     this.entidades.set(tipo, resolver);
+  }
+
+  /** Cuántos documentos activos tiene un registro. */
+  contarDeEntidad(trx: Transaccion, tipo: EntidadTipo, id: string): Promise<number> {
+    return this.repositorio.contarDeEntidad(trx, tipo, id);
   }
 
   listar(
@@ -179,6 +189,11 @@ export class DocumentosService implements OnModuleInit {
         creadoPor: acceso.usuarioId,
         fechaCreacion: version.fechaCreacion,
         version: 1,
+        venceEl: null,
+        anticipacionDias: ANTICIPACION_POR_DEFECTO,
+        responsables: [],
+        avisadoAnticipacion: false,
+        avisadoVencido: false,
       });
       await this.repositorio.insertarVersion(trx, acceso.empresaId, { ...version, numero: 1 });
       await this.auditar(trx, acceso, 'documento.carga', id, origen);
@@ -235,6 +250,52 @@ export class DocumentosService implements OnModuleInit {
         ]),
       );
     });
+  }
+
+  /** HU-035 CA1: quien puede editar el documento fija cuándo vence y a quién avisar. */
+  fijarVencimiento(
+    acceso: ContextoAcceso,
+    id: string,
+    version: number,
+    datos: Vencimiento,
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    return this.db.enEmpresa(acceso.empresaId, async (trx) => {
+      const documento = await this.modificable(trx, acceso, id, 'editar');
+      if (documento.version !== version) throw new ConflictoVersion();
+      const responsables = datos.venceEl ? [...new Set(datos.responsables)] : [];
+      if (datos.venceEl && responsables.length === 0) {
+        throw new ErrorValidacion('Seleccione al menos un responsable.', 'responsables');
+      }
+      if ((await this.directorio.integrantes(trx, responsables)).size !== responsables.length) {
+        throw new ErrorValidacion('Seleccione personas de la empresa.', 'responsables');
+      }
+      const nuevo = { ...datos, responsables };
+      await this.repositorio.guardarVencimiento(
+        trx,
+        documento,
+        nuevo,
+        acceso.usuarioId,
+        this.reloj.ahora(),
+      );
+      await this.auditar(
+        trx,
+        acceso,
+        'documento.vencimiento',
+        id,
+        origen,
+        diferencias<Vencimiento>(documento, nuevo, ['venceEl', 'anticipacionDias', 'responsables']),
+      );
+    });
+  }
+
+  /** A quién se puede nombrar responsable. */
+  responsables(acceso: ContextoAcceso): Promise<{ id: string; nombre: string }[]> {
+    return this.db.enEmpresa(acceso.empresaId, async (trx) =>
+      [...(await this.directorio.integrantes(trx))]
+        .map(([id, { nombre }]) => ({ id, nombre }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    );
   }
 
   /** CA4: la eliminación es lógica; archivos y versiones se conservan. */
@@ -398,8 +459,9 @@ export class DocumentosService implements OnModuleInit {
     const clave = claveTenant(acceso.empresaId, 'documentos', id);
     await this.almacen.guardar(clave, archivo.buffer, revision.tipo);
     try {
-      await this.db.enEmpresa(acceso.empresaId, (trx) =>
-        registrar(trx, {
+      await this.db.enEmpresa(acceso.empresaId, async (trx) => {
+        await this.consumo.exigirEspacio(trx, archivo.buffer.length);
+        await registrar(trx, {
           id,
           documentoId,
           nombreArchivo: nombre,
@@ -411,8 +473,8 @@ export class DocumentosService implements OnModuleInit {
           intentos: 0,
           autorId: acceso.usuarioId,
           fechaCreacion: this.reloj.ahora(),
-        }),
-      );
+        });
+      });
     } catch (error) {
       await this.almacen.eliminar(clave);
       throw error;
@@ -576,6 +638,9 @@ export class DocumentosService implements OnModuleInit {
       entidadId: d.entidadId,
       sensible: d.sensible,
       version: d.version,
+      venceEl: d.venceEl,
+      anticipacionDias: d.anticipacionDias,
+      responsables: d.responsables,
       creadoPor: persona(d.creadoPor),
       fechaCreacion: d.fechaCreacion,
       versiones: versiones

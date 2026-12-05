@@ -34,6 +34,8 @@ import {
   DocumentoEdicionDto,
   DocumentoNuevoDto,
   DocumentoVistaDto,
+  ResponsableDto,
+  VencimientoDto,
 } from './dto';
 
 // El límite de multer es holgado para que el exceso de 10 MB responda 422 con su motivo.
@@ -54,6 +56,13 @@ export class DocumentosController {
     @Query() { pagina, tamano, ...criterios }: CriteriosDocumentoDto,
   ): Promise<Pagina<VistaDocumento>> {
     return this.documentos.listar(acceso, criterios, { pagina, tamano });
+  }
+
+  @Get('responsables')
+  @Requiere('documentos', 'editar')
+  @ApiOkResponse({ type: [ResponsableDto] })
+  responsables(@Acceso() acceso: ContextoAcceso): Promise<ResponsableDto[]> {
+    return this.documentos.responsables(acceso);
   }
 
   @Get('descargas/:token')
@@ -130,6 +139,25 @@ export class DocumentosController {
     @Req() peticion: Peticion,
   ): Promise<void> {
     return this.documentos.modificar(acceso, id, version, datos, origenDe(peticion));
+  }
+
+  @Put(':id/vencimiento')
+  @HttpCode(204)
+  @Requiere('documentos', 'editar')
+  @ApiNoContentResponse()
+  vencimiento(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('documento') id: string,
+    @Body() { version, venceEl, anticipacionDias, responsables }: VencimientoDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.documentos.fijarVencimiento(
+      acceso,
+      id,
+      version,
+      { venceEl: venceEl ?? null, anticipacionDias, responsables },
+      origenDe(peticion),
+    );
   }
 
   @Delete(':id')

@@ -2,7 +2,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { Almacen } from '../../../shared/almacen';
 import { Antivirus, type Veredicto } from '../../../shared/antivirus';
 import type { ArchivoSubido } from '../../../shared/archivos';
@@ -20,7 +20,7 @@ import { Registro } from '../../../shared/registro';
 import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
 import { type Accion, AuditoriaService, type Detalle, type Resultado } from '../../auditoria';
-import { RepositorioEmpresas } from '../../empresas';
+import { ConsumoDeEmpresa, RepositorioEmpresas } from '../../empresas';
 import { type Adjunto, editable, type Solicitud } from '../domain/solicitud';
 import { type Permitido, PermisosSolicitudService } from './permisos.service';
 import { RepositorioAdjuntos, RepositorioTipos } from './repositorios';
@@ -39,7 +39,7 @@ export interface Carga {
 }
 
 @Injectable()
-export class AdjuntosService {
+export class AdjuntosService implements OnModuleInit {
   constructor(
     private readonly db: TenantDb,
     private readonly reloj: Reloj,
@@ -51,7 +51,12 @@ export class AdjuntosService {
     private readonly permisos: PermisosSolicitudService,
     private readonly empresas: RepositorioEmpresas,
     private readonly auditoria: AuditoriaService,
+    private readonly consumo: ConsumoDeEmpresa,
   ) {}
+
+  onModuleInit(): void {
+    this.consumo.alMedirAlmacenamiento((trx) => this.repositorio.bytes(trx));
+  }
 
   async subir(
     acceso: ContextoAcceso,
@@ -83,6 +88,8 @@ export class AdjuntosService {
     try {
       await this.db.enEmpresa(empresaId, async (trx) => {
         await this.exigirCupo(trx, acceso, solicitudId, carga);
+        // HU-050 CA3.
+        await this.consumo.exigirEspacio(trx, archivo.buffer.length);
         const ahora = this.reloj.ahora();
         await this.repositorio.insertar(trx, empresaId, {
           id,

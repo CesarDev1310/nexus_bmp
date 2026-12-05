@@ -31,6 +31,18 @@ export interface Configuracion {
   claveCifrado: Buffer;
   tokenMetricas: string;
   tareas: { activas: boolean; intervaloSeg: number };
+  /** HU-049: aplicaciones OAuth registradas; nulo mientras no existan. */
+  oficina: {
+    /** Dirección de un simulador local. No se admite en producción. */
+    simulador: string | null;
+    microsoft: ClienteOauth | null;
+    google: ClienteOauth | null;
+  };
+}
+
+export interface ClienteOauth {
+  clientId: string;
+  clientSecret: string;
 }
 
 export const CONFIGURACION = Symbol('CONFIGURACION');
@@ -79,6 +91,18 @@ export function cargarConfiguracion(
     throw new Error('El envío simulado de mensajes de texto no se admite en producción.');
   }
 
+  const simulador = env.OFICINA_SIMULADOR_URL?.replace(/\/+$/, '') || null;
+  if (simulador && produccionReal) {
+    throw new Error('El simulador de oficina no se admite en producción.');
+  }
+  const clienteOauth = (nombre: string): ClienteOauth | null => {
+    if (simulador) return { clientId: 'simulador', clientSecret: 'simulador' };
+    const clientId = env[`OFICINA_${nombre}_CLIENT_ID`];
+    // Fuera de producción no se envía correo ni se escribe en calendarios reales (HU-079 CA4).
+    if (!clientId || !produccionReal) return null;
+    return { clientId, clientSecret: secretos.obtener(`OFICINA_${nombre}_CLIENT_SECRET`) };
+  };
+
   return {
     entorno,
     puerto: entero(env.API_PORT, 3000),
@@ -121,6 +145,11 @@ export function cargarConfiguracion(
     tareas: {
       activas: env.TAREAS_ACTIVAS !== '0' && entorno !== 'test',
       intervaloSeg: entero(env.TAREAS_INTERVALO_SEG, 15),
+    },
+    oficina: {
+      simulador,
+      microsoft: clienteOauth('MICROSOFT'),
+      google: clienteOauth('GOOGLE'),
     },
   };
 }

@@ -24,6 +24,7 @@ import { Acceso, type ContextoAcceso, Requiere } from '../../accesos';
 import { ExportacionesService, responderExportacion, TIPO_ARCHIVO } from '../../exportaciones';
 import {
   type DetalleGasto,
+  type DetalleRendicion,
   GastosService,
   type IndicadoresGasto,
   type Opciones,
@@ -38,6 +39,8 @@ import {
   IndicadoresGastoDto,
   OpcionesGastoDto,
   PeriodoDto,
+  RendiblesDto,
+  RendicionDetalleDto,
 } from './dto';
 
 @ApiTags('gastos')
@@ -73,6 +76,27 @@ export class GastosController {
     @Query() periodo: PeriodoDto,
   ): Promise<IndicadoresGasto> {
     return this.gastos.indicadores(acceso, periodo);
+  }
+
+  @Get('rendibles')
+  @Requiere('gastos', 'crear')
+  @ApiOkResponse({ type: [GastoVistaDto] })
+  rendibles(
+    @Acceso() acceso: ContextoAcceso,
+    @Query() { rendicionId }: RendiblesDto,
+  ): Promise<VistaGasto[]> {
+    return this.gastos.rendibles(acceso, rendicionId);
+  }
+
+  /** Como el gasto: la ve quien ve su solicitud. */
+  @Get('rendiciones/:id')
+  @Requiere('solicitudes', 'consultar')
+  @ApiOkResponse({ type: RendicionDetalleDto })
+  rendicion(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('rendicion') id: string,
+  ): Promise<DetalleRendicion> {
+    return this.gastos.rendicion(acceso, id);
   }
 
   /** Quien tiene que decidirlo lo lee aunque no gestione gastos: manda la solicitud. */

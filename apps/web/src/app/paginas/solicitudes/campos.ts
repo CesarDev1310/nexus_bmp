@@ -5,14 +5,15 @@ import { Campo } from '../../ui/campo';
 import { LineasCompra } from '../compras/lineas';
 import type { CentroCosto, LineaEdicion } from '../compras/modelos';
 import type { OpcionesGasto } from '../gastos/modelos';
+import { SeleccionGastos } from '../gastos/rendicion';
 import { totalDe } from '../compras/montos';
 import type { CampoFormulario, Importe } from './modelos';
-import { type Edicion, esTotalDeLineas } from './valores';
+import { type Edicion, esTotalDeGastos, esTotalDeLineas } from './valores';
 
 /** Controles de un formulario definido por el tipo de solicitud (HU-017). */
 @Component({
   selector: 'app-campos-solicitud',
-  imports: [FormsModule, Campo, LineasCompra],
+  imports: [FormsModule, Campo, LineasCompra, SeleccionGastos],
   host: {
     class: 'grid gap-4 sm:grid-cols-2',
     '(input)': 'cambio.emit()',
@@ -29,6 +30,19 @@ import { type Edicion, esTotalDeLineas } from './valores';
               <p class="mt-1 text-sm text-red-700">{{ error()?.mensaje }}</p>
             }
           </div>
+        }
+        @case ('gastos') {
+          <fieldset class="sm:col-span-2">
+            <legend class="mb-2 font-medium">{{ campo.etiqueta }}</legend>
+            <app-seleccion-gastos
+              [rendicionId]="solicitudId()"
+              [seleccion]="gastosElegidos(campo)"
+              (cambio)="elegirGastos(campo, $event)"
+            />
+            @if (error()?.campo === campo.id) {
+              <p class="mt-1 text-sm text-red-700">{{ error()?.mensaje }}</p>
+            }
+          </fieldset>
         }
         @case ('casilla') {
           <div>
@@ -53,52 +67,54 @@ import { type Edicion, esTotalDeLineas } from './valores';
           </div>
         }
         @case ('importe') {
-          <fieldset class="grid gap-3 sm:col-span-2 sm:grid-cols-3">
-            @if (calculado(campo)) {
-              <p class="self-end py-2">
-                {{ campo.etiqueta }}:
-                <strong data-testid="total-compra">{{ total() }}</strong>
-              </p>
-            } @else {
-              <app-campo
-                [etiqueta]="campo.etiqueta"
-                [obligatorio]="campo.obligatorio"
-                [ayuda]="campo.ayuda"
-                [error]="errorDe(campo)"
-              >
+          @if (!sumaGastos(campo)) {
+            <fieldset class="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+              @if (calculado(campo)) {
+                <p class="self-end py-2">
+                  {{ campo.etiqueta }}:
+                  <strong data-testid="total-compra">{{ total() }}</strong>
+                </p>
+              } @else {
+                <app-campo
+                  [etiqueta]="campo.etiqueta"
+                  [obligatorio]="campo.obligatorio"
+                  [ayuda]="campo.ayuda"
+                  [error]="errorDe(campo)"
+                >
+                  <input
+                    class="campo"
+                    inputmode="decimal"
+                    maxlength="20"
+                    [ngModel]="importe(campo).monto"
+                    (ngModelChange)="importe(campo).monto = $event"
+                  />
+                </app-campo>
+              }
+              <app-campo [etiqueta]="'Moneda de ' + campo.etiqueta">
                 <input
-                  class="campo"
-                  inputmode="decimal"
-                  maxlength="20"
-                  [ngModel]="importe(campo).monto"
-                  (ngModelChange)="importe(campo).monto = $event"
+                  class="campo uppercase"
+                  maxlength="3"
+                  [ngModel]="importe(campo).moneda"
+                  (ngModelChange)="importe(campo).moneda = $event"
                 />
               </app-campo>
-            }
-            <app-campo [etiqueta]="'Moneda de ' + campo.etiqueta">
-              <input
-                class="campo uppercase"
-                maxlength="3"
-                [ngModel]="importe(campo).moneda"
-                (ngModelChange)="importe(campo).moneda = $event"
-              />
-            </app-campo>
-            @if (importe(campo).moneda.toUpperCase() !== monedaBase()) {
-              <app-campo
-                [etiqueta]="'Tipo de cambio de ' + campo.etiqueta"
-                [obligatorio]="true"
-                [ayuda]="monedaBase() + ' por unidad.'"
-              >
-                <input
-                  class="campo"
-                  inputmode="decimal"
-                  maxlength="20"
-                  [ngModel]="importe(campo).tipoCambio"
-                  (ngModelChange)="importe(campo).tipoCambio = $event"
-                />
-              </app-campo>
-            }
-          </fieldset>
+              @if (importe(campo).moneda.toUpperCase() !== monedaBase()) {
+                <app-campo
+                  [etiqueta]="'Tipo de cambio de ' + campo.etiqueta"
+                  [obligatorio]="true"
+                  [ayuda]="monedaBase() + ' por unidad.'"
+                >
+                  <input
+                    class="campo"
+                    inputmode="decimal"
+                    maxlength="20"
+                    [ngModel]="importe(campo).tipoCambio"
+                    (ngModelChange)="importe(campo).tipoCambio = $event"
+                  />
+                </app-campo>
+              }
+            </fieldset>
+          }
         }
         @default {
           <app-campo
@@ -197,6 +213,7 @@ export class CamposSolicitud {
   readonly valores = input.required<Edicion>();
   readonly monedaBase = input.required<string>();
   readonly error = input<{ campo: string | null; mensaje: string } | null>(null);
+  readonly solicitudId = input<string>();
   readonly cambio = output<void>();
 
   private readonly api = inject(Api);
@@ -236,6 +253,20 @@ export class CamposSolicitud {
 
   protected lineas(campo: CampoFormulario): LineaEdicion[] {
     return this.valores()[campo.id] as LineaEdicion[];
+  }
+
+  protected gastosElegidos(campo: CampoFormulario): string[] {
+    return this.valores()[campo.id] as string[];
+  }
+
+  protected elegirGastos(campo: CampoFormulario, elegidos: string[]): void {
+    this.valores()[campo.id] = elegidos;
+    this.cambio.emit();
+  }
+
+  /** En una rendición el total lo muestra la selección de gastos. */
+  protected sumaGastos(campo: CampoFormulario): boolean {
+    return esTotalDeGastos(this.campos(), campo);
   }
 
   protected calculado(campo: CampoFormulario): boolean {

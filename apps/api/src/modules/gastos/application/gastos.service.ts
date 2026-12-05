@@ -3,6 +3,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import { esUuid } from '../../../shared/clave-tenant';
 import { AccesoDenegado, ErrorValidacion, RecursoNoEncontrado } from '../../../shared/errores';
+import { sumar } from '../../../shared/dinero';
 import { diaEn } from '../../../shared/fechas';
 import {
   type ConsultaPaginada,
@@ -24,12 +25,15 @@ import {
 } from '../../solicitudes';
 import { estadoDeGasto, GASTOS_ABIERTOS, leerGasto } from '../domain/gasto';
 import { CatalogoGastoService } from './catalogo.service';
+import { PresupuestosService } from './presupuestos.service';
+import { gastosNombrados, RendicionesService } from './rendiciones.service';
 import {
   type Duplicado,
   type FiltroGastos,
   type Gasto,
   RepositorioCatalogoGasto,
   RepositorioGastos,
+  RepositorioRendiciones,
   type VisibilidadGastos,
 } from './repositorios';
 
@@ -57,6 +61,19 @@ export interface VistaGasto {
   responsable: Referencia;
   fechaCreacion: Date;
   version: number;
+  /** La rendición vigente que lo tramita (HU-032). */
+  rendicion: { id: string; codigo: string | null; asunto: string } | null;
+}
+
+export interface DetalleRendicion {
+  id: string;
+  codigo: string | null;
+  asunto: string;
+  estado: string;
+  moneda: string;
+  /** Sin los gastos anulados después (HU-032 CA5). */
+  total: string;
+  gastos: VistaGasto[];
 }
 
 export interface DetalleGasto extends VistaGasto {
@@ -99,16 +116,60 @@ export class GastosService implements OnModuleInit {
     private readonly empresas: RepositorioEmpresas,
     private readonly procesos: ProcesosDeEmpresa,
     private readonly auditoria: AuditoriaService,
+    private readonly rendiciones: RendicionesService,
+    private readonly vinculos: RepositorioRendiciones,
+    private readonly presupuestos: PresupuestosService,
   ) {}
 
   onModuleInit(): void {
     this.sistemas.registrar('gasto', {
       alEnviar: (trx, envio) => this.revisar(trx, envio),
       alCambiar: (trx, empresaId, solicitud) => this.reflejar(trx, empresaId, solicitud),
+      retenida: (trx, id) => this.rendiciones.retenido(trx, id),
     });
-    this.procesos.alContarAbiertos('gastos', (trx) =>
-      this.repositorio.contarEnEstados(trx, GASTOS_ABIERTOS),
+    // HU-006 CA3: las rendiciones abiertas también impiden deshabilitar el módulo.
+    this.procesos.alContarAbiertos(
+      'gastos',
+      async (trx) =>
+        (await this.repositorio.contarEnEstados(trx, GASTOS_ABIERTOS)) +
+        (await this.vinculos.contarAbiertas(trx)),
     );
+  }
+
+  /** Lo que una persona puede poner en una rendición suya. */
+  rendibles(acceso: ContextoAcceso, rendicionId: string | undefined): Promise<VistaGasto[]> {
+    return this.db.enEmpresa(acceso.empresaId, async (trx) =>
+      this.vistas(trx, await this.vinculos.rendibles(trx, acceso.usuarioId, rendicionId ?? null)),
+    );
+  }
+
+  rendicion(acceso: ContextoAcceso, id: string): Promise<DetalleRendicion> {
+    return this.db.enEmpresa(acceso.empresaId, async (trx) => {
+      const rendicion = await this.solicitudes.buscarRendicion(trx, id);
+      if (!rendicion || !(await this.solicitudes.ve(trx, acceso, id))) {
+        throw new RecursoNoEncontrado('rendicion', id);
+      }
+      // Rechazada o anulada ya no los retiene: se muestran los que tuvo.
+      const ids = new Set([
+        ...(await this.vinculos.gastosDe(trx, id)),
+        ...gastosNombrados(rendicion.valores),
+      ]);
+      const gastos: Gasto[] = [];
+      for (const gastoId of ids) {
+        const gasto = await this.repositorio.buscar(trx, gastoId);
+        if (gasto) gastos.push(gasto);
+      }
+      const { codigo, asunto, estado } = rendicion;
+      return {
+        id,
+        codigo,
+        asunto,
+        estado,
+        moneda: (await this.empresa(trx, acceso.empresaId)).moneda,
+        total: sumar(gastos.filter((g) => g.estado !== 'Anulado').map((g) => g.importeBase ?? '0')),
+        gastos: await this.vistas(trx, gastos),
+      };
+    });
   }
 
   listar(
@@ -159,6 +220,7 @@ export class GastosService implements OnModuleInit {
         throw new AccesoDenegado('gasto', id);
       }
       await this.solicitudes.anularAprobada(trx, acceso, id, version, motivo);
+      await this.rendiciones.descontar(trx, acceso.empresaId, id, acceso.usuarioId, motivo);
       await this.auditoria.registrar(
         trx,
         acceso.empresaId,
@@ -229,6 +291,17 @@ export class GastosService implements OnModuleInit {
     });
   }
 
+  /** HU-066: gasto aprobado por mes (`AAAA-MM`), con el alcance de los indicadores. */
+  async aprobadoPorMes(
+    trx: Transaccion,
+    acceso: ContextoAcceso,
+    filtro: Pick<FiltroGastos, 'desde' | 'hasta' | 'areaId'>,
+  ): Promise<Map<string, string>> {
+    const visibilidad = await this.visibilidad(trx, acceso, 'consultar', 'reportes.consultar');
+    const { porMes } = await this.repositorio.sumar(trx, visibilidad, filtro);
+    return new Map(porMes.map((m) => [m.clave, m.total]));
+  }
+
   /** Con `otro`, rige el menor de los dos alcances. */
   async visibilidad(
     trx: Transaccion,
@@ -253,6 +326,10 @@ export class GastosService implements OnModuleInit {
     const areas = await this.directorio.nombresDeAreas(trx);
     const centros = new Map((await this.centros.todos(trx)).map((c) => [c.id, c]));
     const personas = await this.directorio.integrantes(trx);
+    const rendiciones = await this.vinculos.vigentes(
+      trx,
+      gastos.map((g) => g.id),
+    );
     return gastos.map((g) => {
       const categoria = g.categoriaId ? catalogo.get(g.categoriaId) : undefined;
       const centro = g.centroCostoId ? centros.get(g.centroCostoId) : undefined;
@@ -280,6 +357,7 @@ export class GastosService implements OnModuleInit {
         },
         fechaCreacion: g.fechaCreacion,
         version: g.version,
+        rendicion: rendiciones.get(g.id) ?? null,
       };
     });
   }
@@ -328,18 +406,24 @@ export class GastosService implements OnModuleInit {
     solicitud: SolicitudCambiada,
   ): Promise<void> {
     const { moneda } = await this.empresa(trx, empresaId);
+    const datos = leerGasto(solicitud.valores, moneda);
+    const estado = estadoDeGasto(solicitud.estado);
     await this.repositorio.guardar(trx, {
-      ...leerGasto(solicitud.valores, moneda),
+      ...datos,
       id: solicitud.id,
       codigo: solicitud.codigo,
       asunto: solicitud.asunto,
       solicitanteId: solicitud.solicitanteId,
       areaSolicitanteId: solicitud.areaId,
-      estado: estadoDeGasto(solicitud.estado),
+      estado,
       fechaCreacion: solicitud.fechaCreacion,
       fechaModificacion: solicitud.fechaActualizacion,
       version: solicitud.version,
     });
+    // HU-033 CA3: lo ejecutado solo cambia al aprobar o anular.
+    if (estado === 'Aprobado' || estado === 'Anulado') {
+      await this.presupuestos.alCambiarGasto(trx, empresaId, datos);
+    }
   }
 
   private async visible(trx: Transaccion, acceso: ContextoAcceso, id: string): Promise<Gasto> {

@@ -4,6 +4,8 @@ import type { Transaccion } from '../../../shared/base-de-datos';
 import {
   type CorreoNuevo,
   type CorreoPendiente,
+  type Envio,
+  type EstadoEnvio,
   RepositorioCorreo,
   type ResumenCola,
 } from '../application/puertos';
@@ -90,6 +92,26 @@ export class RepositorioCorreoKysely extends RepositorioCorreo {
       set destinatario = 'anonimizado', cuerpo = null,
           estado = case when estado = 'Pendiente' then 'Omitido' else estado end
       where lower(destinatario) = lower(${destinatario})`.execute(trx);
+  }
+
+  async envios(
+    trx: Transaccion,
+    empresaId: string,
+    estado: EstadoEnvio | undefined,
+    limite: number,
+    desde: number,
+  ): Promise<{ elementos: Envio[]; total: number }> {
+    const donde = sql`from cola.correo where empresa_id = ${empresaId}
+      ${estado ? sql`and estado = ${estado}` : sql``}`;
+    const cuenta = await sql<{ total: number }>`select count(*)::int as total ${donde}`.execute(
+      trx,
+    );
+    const { rows } = await sql<Envio>`
+      select id, destinatario, asunto, estado, intentos, ultimo_error as causa,
+        creado_en as creado, enviado_en as enviado
+      ${donde}
+      order by creado_en desc, id limit ${limite} offset ${desde}`.execute(trx);
+    return { elementos: rows, total: cuenta.rows[0].total };
   }
 
   async resumen(trx: Transaccion): Promise<ResumenCola> {

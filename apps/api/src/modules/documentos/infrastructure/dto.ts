@@ -9,17 +9,21 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { Recortar, Texto } from '../../../shared/dto';
+import { Fecha, Recortar, Texto } from '../../../shared/dto';
 import { ConsultaPaginada } from '../../../shared/paginacion';
 import {
+  ANTICIPACION_POR_DEFECTO,
   ENTIDADES_DOCUMENTO,
   type EntidadTipo,
+  MAXIMO_ANTICIPACION,
   MAXIMO_CATEGORIA,
   MAXIMO_ETIQUETA,
   MAXIMO_ETIQUETAS,
+  MAXIMO_RESPONSABLES,
 } from '../domain/documento';
 
 /** En un formulario con archivo todo llega como texto: las etiquetas, separadas por comas. */
@@ -104,6 +108,37 @@ export class CriteriosDocumentoDto extends ConsultaPaginada {
   entidadId?: string;
 }
 
+export class VencimientoDto {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  version!: number;
+
+  @Fecha({ opcional: true })
+  venceEl?: string | null;
+
+  @ApiPropertyOptional({ default: ANTICIPACION_POR_DEFECTO })
+  @IsOptional()
+  @IsInt({ message: 'Ingrese un número de días.' })
+  @Min(0)
+  @Max(MAXIMO_ANTICIPACION, { message: `Use como máximo ${MAXIMO_ANTICIPACION} días.` })
+  anticipacionDias: number = ANTICIPACION_POR_DEFECTO;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_RESPONSABLES, {
+    message: `Use como máximo ${MAXIMO_RESPONSABLES} responsables.`,
+  })
+  @IsUUID(undefined, { each: true, message: 'Seleccione personas de la empresa.' })
+  responsables: string[] = [];
+}
+
+export class ResponsableDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() nombre!: string;
+}
+
 class PersonaDto {
   @ApiProperty() id!: string;
   @ApiProperty() nombre!: string;
@@ -133,6 +168,9 @@ export class DocumentoVistaDto {
   @ApiProperty() entidadId!: string;
   @ApiProperty() sensible!: boolean;
   @ApiProperty() version!: number;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) venceEl!: string | null;
+  @ApiProperty() anticipacionDias!: number;
+  @ApiProperty({ type: [String] }) responsables!: string[];
   @ApiProperty({ type: PersonaDto }) creadoPor!: PersonaDto;
   @ApiProperty() fechaCreacion!: Date;
   @ApiProperty({ type: [VersionDocumentoDto] }) versiones!: VersionDocumentoDto[];

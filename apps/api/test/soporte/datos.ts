@@ -23,7 +23,25 @@ export class Datos {
   ) {}
 
   static async abrir(): Promise<Datos> {
-    return new Datos(await clientePg('nexus_migrator'), await argon2.hash(CLAVE));
+    const datos = new Datos(await clientePg('nexus_migrator'), await argon2.hash(CLAVE));
+    await datos.retirarAnteriores();
+    return datos;
+  }
+
+  /**
+   * Suspende las empresas que dejaron archivos de prueba anteriores. Los trabajos en segundo
+   * plano recorren todas las activas: sin esto, cada archivo tardaría más que el anterior.
+   */
+  private async retirarAnteriores(): Promise<void> {
+    await this.db.query('BEGIN');
+    await this.db.query(`SELECT set_config('app.plataforma', 'on', true)`);
+    const { rows } = await this.db.query<{ id: string }>(
+      `SELECT id FROM empresa WHERE estado = 'Activa'`,
+    );
+    await this.db.query('COMMIT');
+    for (const { id } of rows) {
+      await this.enEmpresa(id, `UPDATE empresa SET estado = 'Suspendida' WHERE id = $1`, [id]);
+    }
   }
 
   cerrar(): Promise<void> {

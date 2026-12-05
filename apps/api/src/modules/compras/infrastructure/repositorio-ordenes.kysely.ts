@@ -6,6 +6,8 @@ import {
   type CambiosOrden,
   type FiltroOrdenes,
   type OrdenVisible,
+  type RecepcionGuardada,
+  type RecepcionNueva,
   RepositorioOrdenes,
   type VisibilidadOrdenes,
 } from '../application/repositorios';
@@ -127,6 +129,54 @@ export class RepositorioOrdenesKysely extends RepositorioOrdenes {
       select count(*)::int as total from orden_compra
       where estado = any(${[...estados]}::text[])`.execute(trx);
     return rows[0].total;
+  }
+
+  async insertarRecepcion(trx: Transaccion, empresaId: string, r: RecepcionNueva): Promise<void> {
+    await sql`
+      insert into recepcion (id, empresa_id, orden_id, fecha, observaciones, registrado_por,
+        fecha_registro)
+      values (${r.id}, ${empresaId}, ${r.ordenId}, ${r.fecha}, ${r.observaciones},
+        ${r.registradoPor}, ${r.fechaRegistro})`.execute(trx);
+    for (const l of r.lineas) {
+      await sql`
+        insert into recepcion_linea (empresa_id, recepcion_id, numero, cantidad, producto_id,
+          almacen_id)
+        values (${empresaId}, ${r.id}, ${l.numero}, ${l.cantidad}, ${l.productoId},
+          ${l.almacenId})`.execute(trx);
+    }
+    for (const [numero, recibida] of r.acumulado) {
+      await sql`
+        update linea_orden set recibida = ${recibida}
+        where orden_id = ${r.ordenId} and numero = ${numero}`.execute(trx);
+    }
+  }
+
+  async recepciones(trx: Transaccion, ordenId: string): Promise<RecepcionGuardada[]> {
+    const { rows } = await sql<Omit<RecepcionGuardada, 'lineas'>>`
+      select id, to_char(fecha, 'YYYY-MM-DD') as fecha, observaciones,
+        registrado_por as "registradoPor", fecha_registro as "fechaRegistro"
+      from recepcion where orden_id = ${ordenId}
+      order by fecha_registro, id`.execute(trx);
+    if (rows.length === 0) return [];
+    const lineas = await sql<RecepcionGuardada['lineas'][number] & { recepcionId: string }>`
+      select l.recepcion_id as "recepcionId", l.numero, l.cantidad, p.sku as producto,
+        a.nombre as almacen
+      from recepcion_linea l
+      left join producto p on p.id = l.producto_id
+      left join almacen a on a.id = l.almacen_id
+      where l.recepcion_id = any(${rows.map((r) => r.id)}::uuid[])
+      order by l.numero`.execute(trx);
+    return rows.map((recepcion) => ({
+      ...recepcion,
+      lineas: lineas.rows
+        .filter((l) => l.recepcionId === recepcion.id)
+        .map(({ numero, cantidad, producto, almacen }) => ({
+          numero,
+          cantidad,
+          producto,
+          almacen,
+        })),
+    }));
   }
 
   async hayAlguna(trx: Transaccion): Promise<boolean> {

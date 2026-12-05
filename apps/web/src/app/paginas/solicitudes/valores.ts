@@ -3,7 +3,7 @@ import { totalDe } from '../compras/montos';
 import type { CampoFormulario, Importe } from './modelos';
 
 /** Valores tal como los edita la pantalla: cada control tiene siempre algo que enlazar. */
-export type Edicion = Record<string, string | boolean | Importe | LineaEdicion[]>;
+export type Edicion = Record<string, string | boolean | Importe | LineaEdicion[] | string[]>;
 
 export function aEdicion(
   campos: CampoFormulario[],
@@ -14,6 +14,10 @@ export function aEdicion(
     campos.map((campo) => {
       const valor = valores[campo.id];
       if (campo.tipo === 'casilla') return [campo.id, valor === true];
+      if (campo.tipo === 'gastos') {
+        const items = (Array.isArray(valor) ? valor : []) as { gasto: string }[];
+        return [campo.id, items.map((i) => i.gasto)];
+      }
       if (campo.tipo === 'lineas') {
         const guardadas = (Array.isArray(valor) ? valor : []) as Partial<LineaEdicion>[];
         const lineas = guardadas.map((l) => ({
@@ -52,6 +56,11 @@ export function aValores(campos: CampoFormulario[], edicion: Edicion): Record<st
     const valor = edicion[campo.id];
     if (campo.tipo === 'casilla') {
       valores[campo.id] = valor === true;
+    } else if (campo.tipo === 'gastos') {
+      const elegidos = valor as string[];
+      if (elegidos.length > 0) valores[campo.id] = elegidos.map((gasto) => ({ gasto }));
+    } else if (campo.tipo === 'importe' && esTotalDeGastos(campos, campo)) {
+      // El total de una rendición lo calcula el servidor.
     } else if (campo.tipo === 'lineas') {
       if (lineas.length > 0) valores[campo.id] = lineas;
     } else if (campo.tipo === 'importe' && esTotalDeLineas(campos, campo)) {
@@ -80,6 +89,9 @@ export function aValores(campos: CampoFormulario[], edicion: Edicion): Record<st
 /** En una compra el importe principal lo calculan las líneas: no se escribe. */
 export const esTotalDeLineas = (campos: CampoFormulario[], campo: CampoFormulario): boolean =>
   campo.tipo === 'importe' && !!campo.principal && campos.some((c) => c.tipo === 'lineas');
+
+export const esTotalDeGastos = (campos: CampoFormulario[], campo: CampoFormulario): boolean =>
+  campo.tipo === 'importe' && !!campo.principal && campos.some((c) => c.tipo === 'gastos');
 
 /** Las líneas con algo escrito; las que siguen en blanco no viajan. */
 function escritas(campos: CampoFormulario[], edicion: Edicion): LineaEdicion[] {

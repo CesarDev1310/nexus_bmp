@@ -491,7 +491,8 @@ export class ReferenciaDto {
 export class TipoVistaDto {
   @ApiProperty() id!: string;
   /** Distinto de null en los tipos que trae la plataforma. */
-  @ApiProperty({ nullable: true, type: String, enum: ['compra', 'gasto'] }) sistema!: string | null;
+  @ApiProperty({ nullable: true, type: String, enum: ['compra', 'gasto', 'rendicion'] })
+  sistema!: string | null;
   @ApiProperty() nombre!: string;
   @ApiProperty() activo!: boolean;
   @ApiProperty() version!: number;

@@ -34,6 +34,14 @@ const sinFiltro = () => ({
         <button type="button" class="boton-primario" [disabled]="alta.ocupado()" (click)="nuevo()">
           Nuevo gasto
         </button>
+        <button
+          type="button"
+          class="boton-secundario"
+          [disabled]="alta.ocupado()"
+          (click)="nuevo('rendicion')"
+        >
+          Nueva rendición
+        </button>
       }
       @if (administraCatalogo()) {
         <a class="boton-secundario" routerLink="/categorias-gasto">Categorías de gasto</a>
@@ -139,7 +147,10 @@ export class Gastos {
   protected filtro = sinFiltro();
   protected aplicado: Consulta = {};
   /** La misma clave para que un reintento no cree dos borradores. */
-  private clave = crypto.randomUUID();
+  private readonly claves = {
+    gasto: crypto.randomUUID(),
+    rendicion: crypto.randomUUID(),
+  };
 
   constructor() {
     void this.cargar(1);
@@ -175,17 +186,17 @@ export class Gastos {
     });
   }
 
-  protected async nuevo(): Promise<void> {
+  protected async nuevo(sistema: 'gasto' | 'rendicion' = 'gasto'): Promise<void> {
     await this.alta.ejecutar(async () => {
       const tipos = await this.api.todos<TipoSolicitud>('/tipos-solicitud');
-      const tipo = tipos.find((t) => t.sistema === 'gasto' && t.activo);
+      const tipo = tipos.find((t) => t.sistema === sistema && t.activo);
       if (!tipo) throw new Error('sin tipo');
       const { id } = await this.api.post<{ id: string }>(
         '/solicitudes',
         { tipoId: tipo.id },
-        this.clave,
+        this.claves[sistema],
       );
-      this.clave = crypto.randomUUID();
+      this.claves[sistema] = crypto.randomUUID();
       await this.router.navigate(['/solicitudes', id]);
     });
   }

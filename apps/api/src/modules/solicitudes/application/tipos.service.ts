@@ -36,6 +36,7 @@ import {
   type Ruta,
   rutasInvalidas,
 } from '../domain/flujo';
+import { FORMULARIO_RENDICION, NOMBRE_RENDICION } from '../domain/formulario-rendicion';
 import { estable, type Formulario, type Sistema, type TipoSolicitud } from '../domain/solicitud';
 import { EtapasService } from './etapas.service';
 import { type CambiosTipo, RepositorioTipos } from './repositorios';
@@ -94,6 +95,7 @@ const configura = (acceso: ContextoAcceso): boolean =>
 const DE_SISTEMA = {
   compra: { modulo: 'compras', nombre: NOMBRE_COMPRA, formulario: FORMULARIO_COMPRA },
   gasto: { modulo: 'gastos', nombre: NOMBRE_GASTO, formulario: FORMULARIO_GASTO },
+  rendicion: { modulo: 'gastos', nombre: NOMBRE_RENDICION, formulario: FORMULARIO_RENDICION },
 } as const;
 
 /** Un tipo del sistema pide su módulo y, para quien no configura, permiso para registrar en él. */
@@ -421,7 +423,7 @@ export class TiposService {
 
   /** Con su módulo habilitado, la empresa tiene el tipo de la plataforma (HU-024 y HU-031). */
   private async asegurarSistemas(trx: Transaccion, acceso: ContextoAcceso): Promise<void> {
-    const habilitados = (['compra', 'gasto'] as const).filter((s) =>
+    const habilitados = (['compra', 'gasto', 'rendicion'] as const).filter((s) =>
       acceso.modulos.includes(DE_SISTEMA[s].modulo),
     );
     if (habilitados.length === 0) return;

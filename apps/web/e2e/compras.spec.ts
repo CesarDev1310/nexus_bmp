@@ -1,5 +1,5 @@
-// R2, bloque 4: solicitud de compra (HU-024), proveedor (HU-023), orden (HU-025),
-// comprobantes y repositorio (HU-063) y centros de costo (HU-061).
+// R2 y R3: solicitud de compra (HU-024), proveedor (HU-023), cotización (HU-026), orden (HU-025),
+// recepción (HU-027), comprobantes y repositorio (HU-063) y centros de costo (HU-061).
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import {
   abrirTipo,
@@ -102,6 +102,22 @@ test('una compra va de la solicitud aprobada a la orden emitida con su comproban
   );
   await revisarPantalla(carla);
 
+  await carla.goto('/ordenes-compra/cotizaciones');
+  const compra = carla.getByLabel('Solicitud de compra aprobada');
+  const aprobada = compra.locator('option', { hasText: asunto });
+  await compra.selectOption((await aprobada.getAttribute('value')) ?? '');
+  await carla.getByLabel('Pedir cotización a').selectOption({ label: razonSocial });
+  await carla.getByRole('button', { name: 'Registrar pedido' }).click();
+  await carla.getByRole('button', { name: 'Registrar respuesta' }).click();
+  await campo(carla, 'Precio total').fill('118.00');
+  await carla.getByRole('spinbutton', { name: 'Plazo en días' }).fill('5');
+  await carla.getByLabel('Vigente hasta').fill('2030-12-31');
+  await campo(carla, 'Condiciones').fill('Entrega en oficina');
+  await revisarPantalla(carla);
+  await carla.getByRole('button', { name: 'Guardar respuesta' }).click();
+  await expect(carla.getByTestId('estado')).toHaveText('Recibida');
+  await revisarPantalla(carla);
+
   await carla.goto('/ordenes-compra/nueva');
   const solicitud = carla.getByLabel('Solicitud de compra aprobada');
   const opcion = solicitud.locator('option', { hasText: asunto });
@@ -113,6 +129,7 @@ test('una compra va de la solicitud aprobada a la orden emitida con su comproban
   await expect(carla.getByTestId('estado')).toHaveText('Borrador');
   await expect(carla.getByRole('heading', { name: /OC-\d{4}-\d{6}/ })).toBeVisible();
   const codigo = await carla.getByRole('heading', { level: 1 }).innerText();
+  const orden = carla.url();
   await carla.getByRole('button', { name: 'Emitir orden' }).click();
   await confirmar(carla, 'Emitir');
   await expect(carla.getByTestId('estado')).toHaveText('Emitida');
@@ -146,7 +163,14 @@ test('una compra va de la solicitud aprobada a la orden emitida con su comproban
   await expect(carla.getByRole('listitem').filter({ hasText: comprobante }).first()).toBeVisible();
   await revisarPantalla(carla);
 
-  await carla.goto('/ordenes-compra?estado=Emitida');
+  await carla.goto(orden);
+  await carla.getByRole('button', { name: 'Registrar recepción' }).click();
+  await campo(carla, 'Cantidad recibida, línea 1').fill('10');
+  await revisarPantalla(carla);
+  await carla.getByRole('button', { name: 'Guardar recepción' }).click();
+  await expect(carla.getByTestId('estado')).toHaveText('Recibida completa');
+
+  await carla.goto('/ordenes-compra?estado=Recibida completa');
   await expect(carla.getByRole('link', { name: codigo.trim() })).toBeVisible();
   await revisarPantalla(carla);
 });

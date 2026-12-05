@@ -9,6 +9,7 @@ import { FechaPipe } from '../../nucleo/formato';
 import { Campo } from '../../ui/campo';
 import { type CentroCosto, CLASES } from '../compras/modelos';
 import type { DetalleGasto } from '../gastos/modelos';
+import { GastosDeRendicion } from '../gastos/rendicion';
 import { ResumenGasto } from '../gastos/resumen';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
@@ -42,6 +43,7 @@ const ESPERA_ANALISIS_MS = 5000;
     CamposSolicitud,
     Historial,
     ResumenGasto,
+    GastosDeRendicion,
   ],
   template: `
     <p><a routerLink="/solicitudes">Volver a solicitudes</a></p>
@@ -114,6 +116,7 @@ const ESPERA_ANALISIS_MS = 5000;
               [valores]="valores"
               [monedaBase]="monedaBase()"
               [error]="edicionEnvio.fallo()"
+              [solicitudId]="actual.id"
               (cambio)="autoguardado.marcar()"
             />
           </form>
@@ -128,7 +131,10 @@ const ESPERA_ANALISIS_MS = 5000;
               <dd>{{ actual.asunto }}</dd>
             </div>
             @for (campo of actual.formulario.campos; track campo.id) {
-              <div class="min-w-0" [class.sm:col-span-2]="campo.tipo === 'lineas'">
+              <div
+                class="min-w-0"
+                [class.sm:col-span-2]="campo.tipo === 'lineas' || campo.tipo === 'gastos'"
+              >
                 <dt class="text-sm text-slate-600">{{ campo.etiqueta }}</dt>
                 @switch (campo.tipo) {
                   @case ('lineas') {
@@ -157,6 +163,14 @@ const ESPERA_ANALISIS_MS = 5000;
                           }
                         </tbody>
                       </table>
+                    </dd>
+                  }
+                  @case ('gastos') {
+                    <dd>
+                      <app-gastos-de-rendicion
+                        [rendicionId]="actual.id"
+                        [version]="actual.version"
+                      />
                     </dd>
                   }
                   @case ('centro_costo') {

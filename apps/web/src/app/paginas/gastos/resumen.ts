@@ -15,6 +15,13 @@ import { type DetalleGasto, dia } from './modelos';
     <p class="mt-4">
       Estado del gasto: <strong data-testid="estado-gasto">{{ gasto().estado }}</strong>
     </p>
+    @if (gasto().rendicion; as rendicion) {
+      <p class="mt-1 break-words">
+        Se tramita con la rendición
+        <a [routerLink]="['/solicitudes', rendicion.id]">
+          {{ rendicion.codigo ?? rendicion.asunto }}</a>: se envía y se aprueba junto con ella.
+      </p>
+    }
     @if (gasto().duplicados.length > 0) {
       <div class="mt-4 rounded-md border border-amber-700 bg-amber-50 p-3" role="alert">
         <p class="font-semibold">Posible duplicado</p>

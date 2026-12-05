@@ -113,6 +113,8 @@ export class Marco {
     const lista: (Enlace | false)[] = actual?.esPlataforma
       ? [
           { ruta: '/plataforma/empresas', texto: 'Empresas' },
+          { ruta: '/plataforma/planes', texto: 'Planes' },
+          { ruta: '/plataforma/consumo', texto: 'Consumo' },
           { ruta: '/plataforma/avisos', texto: 'Avisos' },
           { ruta: '/plataforma/retencion', texto: 'Retención' },
           { ruta: '/plataforma/superadministradores', texto: 'Superadministradores' },
@@ -125,12 +127,23 @@ export class Marco {
             texto: 'Nueva solicitud',
           },
           this.acceso.puede('compras') && { ruta: '/ordenes-compra', texto: 'Órdenes de compra' },
+          this.acceso.puede('compras') && {
+            ruta: '/ordenes-compra/cotizaciones',
+            texto: 'Cotizaciones',
+          },
           this.acceso.puede('compras') && { ruta: '/proveedores', texto: 'Proveedores' },
           this.acceso.puede('compras') && {
             ruta: '/reportes/compras',
             texto: 'Reporte de compras',
           },
+          this.acceso.puede('inventario') && { ruta: '/inventario', texto: 'Inventario' },
+          this.acceso.puede('inventario') && { ruta: '/activos', texto: 'Activos' },
+          this.acceso.puede('inventario') && {
+            ruta: '/reportes/inventario',
+            texto: 'Reporte de inventario',
+          },
           this.acceso.puede('gastos') && { ruta: '/gastos', texto: 'Gastos' },
+          this.acceso.vePresupuestos() && { ruta: '/presupuestos', texto: 'Presupuestos' },
           this.acceso.puede('tareas') && { ruta: '/tareas', texto: 'Tareas' },
           this.acceso.puede('documentos') && { ruta: '/documentos', texto: 'Documentos' },
           this.acceso.tiene('solicitudes') &&
@@ -140,6 +153,7 @@ export class Marco {
               ruta: '/reportes/gastos-y-compras',
               texto: 'Gastos y compras',
             },
+          this.acceso.puede('reportes') && { ruta: '/reportes/tendencias', texto: 'Tendencias' },
           this.acceso.puede('auditoria') && { ruta: '/auditoria', texto: 'Auditoría' },
           this.acceso.puede('configuracion') && { ruta: '/configuracion', texto: 'Configuración' },
         ];

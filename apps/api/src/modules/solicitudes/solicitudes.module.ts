@@ -51,7 +51,15 @@ import { TiposController } from './infrastructure/tipos.controller';
     DocumentosModule,
   ],
   controllers: [TiposController, SolicitudesController, AdjuntosController, DelegacionesController],
-  exports: [SolicitudesDeCompraService, SolicitudesDeGastoService, TiposDeSistema],
+  exports: [
+    SolicitudesService,
+    SolicitudesDeCompraService,
+    SolicitudesDeGastoService,
+    TiposDeSistema,
+    ConsultasService,
+    PlazosService,
+    IndicadoresService,
+  ],
   providers: [
     TiposService,
     SolicitudesService,

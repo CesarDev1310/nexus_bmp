@@ -24,6 +24,7 @@ import type { ContextoAcceso, Operacion } from '../../accesos';
 import { type Accion, AuditoriaService, type Detalle } from '../../auditoria';
 import { DocumentosService } from '../../documentos';
 import { type Empresa, ProcesosDeEmpresa, RepositorioEmpresas } from '../../empresas';
+import { MovimientosService } from '../../inventario';
 import { DirectorioService } from '../../organizacion';
 import { type SolicitudDeCompra, SolicitudesDeCompraService } from '../../solicitudes';
 import {
@@ -37,12 +38,14 @@ import {
   superaLoAprobado,
   totalDeOrden,
 } from '../domain/orden';
+import { ORDENES_POR_RECIBIR, porRecibir, type Recibido, recibir } from '../domain/recepcion';
 import { GeneradorPdf } from './impresion';
 import { gestionaCompras } from './proveedores.service';
 import {
   type CambiosOrden,
   type FiltroOrdenes,
   type OrdenVisible,
+  type RecepcionGuardada,
   RepositorioOrdenes,
   RepositorioProveedores,
   type VisibilidadOrdenes,
@@ -73,8 +76,28 @@ export interface VistaOrden {
   fechaCreacion: Date;
   creadoPor: { id: string; nombre: string };
   version: number;
-  lineas: (OrdenConLineas['lineas'][number] & { total: string })[];
-  acciones: { editar: boolean; emitir: boolean; anular: boolean; cerrar: boolean };
+  lineas: (OrdenConLineas['lineas'][number] & { total: string; porRecibir: string })[];
+  acciones: {
+    editar: boolean;
+    emitir: boolean;
+    anular: boolean;
+    cerrar: boolean;
+    recibir: boolean;
+  };
+}
+
+export type DetalleOrden = VistaOrden & {
+  recepciones: (Omit<RecepcionGuardada, 'registradoPor'> & {
+    registradoPor: { id: string; nombre: string };
+  })[];
+};
+
+export interface DatosRecepcion {
+  version: number;
+  /** `AAAA-MM-DD`: el día en que llegó. */
+  fecha: string;
+  observaciones?: string;
+  lineas: Recibido[];
 }
 
 export interface CompraDisponible {
@@ -102,6 +125,7 @@ export class OrdenesService implements OnModuleInit {
     private readonly procesos: ProcesosDeEmpresa,
     private readonly directorio: DirectorioService,
     private readonly documentos: DocumentosService,
+    private readonly movimientos: MovimientosService,
     private readonly pdf: GeneradorPdf,
     private readonly auditoria: AuditoriaService,
   ) {}
@@ -136,11 +160,102 @@ export class OrdenesService implements OnModuleInit {
     });
   }
 
-  detalle(acceso: ContextoAcceso, id: string): Promise<VistaOrden> {
+  detalle(acceso: ContextoAcceso, id: string): Promise<DetalleOrden> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
       const orden = await this.visible(trx, acceso, id);
-      return (await this.vistas(trx, acceso, [orden]))[0];
+      const [vista] = await this.vistas(trx, acceso, [orden]);
+      const recepciones = await this.repositorio.recepciones(trx, id);
+      const personas = await this.directorio.integrantes(trx);
+      return {
+        ...vista,
+        recepciones: recepciones.map((r) => ({
+          ...r,
+          registradoPor: {
+            id: r.registradoPor,
+            nombre: personas.get(r.registradoPor)?.nombre ?? '',
+          },
+        })),
+      };
     });
+  }
+
+  /**
+   * HU-027: registra lo que llegó, cambia el estado de la orden y, en los bienes inventariables,
+   * genera la entrada al almacén en la misma transacción.
+   */
+  registrarRecepcion(
+    acceso: ContextoAcceso,
+    id: string,
+    datos: DatosRecepcion,
+    clave: string | undefined,
+    origen: OrigenPeticion,
+  ): Promise<string> {
+    if (!this.recibe(acceso)) throw new AccesoDenegado('orden_compra', id);
+    const { empresaId, usuarioId } = acceso;
+    const ahora = this.reloj.ahora();
+    const reintento = { empresaId, usuarioId, clave, contenido: ['recepcion', id, datos], ahora };
+    return this.db.enEmpresa(empresaId, (trx) =>
+      idempotente(trx, reintento, async () => {
+        const orden = await this.visible(trx, acceso, id, true);
+        this.exigirEstado(orden, ORDENES_POR_RECIBIR.includes(orden.estado), datos.version);
+        const empresa = await this.empresa(trx, empresaId);
+        const dia = (fecha: Date) => diaEn(empresa.zonaHoraria, fecha);
+        if (datos.fecha > dia(ahora)) {
+          throw new ErrorValidacion('La fecha no puede ser futura.', 'fecha');
+        }
+        if (datos.fecha < dia(orden.emitidaEn as Date)) {
+          throw new ErrorValidacion('La fecha no puede ser anterior a la emisión.', 'fecha');
+        }
+        const resultado = recibir(orden.lineas, datos.lineas);
+        if (typeof resultado === 'string') throw new ErrorValidacion(resultado, 'lineas');
+        const alAlmacen = resultado.lineas
+          .filter((l) => l.productoId)
+          // Siempre en el mismo orden, para que dos recepciones no se bloqueen entre sí.
+          .sort((a, b) =>
+            `${a.productoId}${a.almacenId}`.localeCompare(`${b.productoId}${b.almacenId}`),
+          );
+        if (alAlmacen.length > 0 && !acceso.modulos.includes('inventario')) {
+          throw new ErrorValidacion('El inventario no está habilitado.', 'lineas');
+        }
+        const recepcionId = randomUUID();
+        // CA2: la entrada nace con la recepción, así que ocurre una sola vez.
+        for (const linea of alAlmacen) {
+          await this.movimientos.ingresar(trx, {
+            empresaId,
+            usuarioId,
+            productoId: linea.productoId as string,
+            almacenId: linea.almacenId as string,
+            cantidad: linea.cantidad,
+            motivo: `Recepción de la orden ${orden.codigo}`,
+          });
+        }
+        await this.repositorio.insertarRecepcion(trx, empresaId, {
+          id: recepcionId,
+          ordenId: id,
+          fecha: datos.fecha,
+          observaciones: datos.observaciones?.trim() ?? '',
+          registradoPor: usuarioId,
+          fechaRegistro: ahora,
+          lineas: resultado.lineas,
+          acumulado: resultado.acumulado,
+        });
+        await this.cambiar(trx, acceso, id, { estado: resultado.estado });
+        await this.auditar(trx, acceso, 'orden.recepcion', id, origen, {
+          estado: resultado.estado,
+          alAlmacen: alAlmacen.length,
+        });
+        return recepcionId;
+      }),
+    );
+  }
+
+  /** Compras o almacén: quien edita órdenes o registra inventario de toda la empresa. */
+  private recibe(acceso: ContextoAcceso): boolean {
+    return (
+      gestionaCompras(acceso, 'editar') ||
+      (acceso.modulos.includes('inventario') &&
+        acceso.efectivos.permisos.get('inventario.crear') === 'empresa')
+    );
   }
 
   /** Las solicitudes aprobadas a las que todavía les queda algo por ordenar. */
@@ -509,6 +624,7 @@ export class OrdenesService implements OnModuleInit {
     const personas = await this.directorio.integrantes(trx);
     const editar = gestionaCompras(acceso, 'editar');
     const eliminar = gestionaCompras(acceso, 'eliminar');
+    const recibe = this.recibe(acceso);
     return ordenes.map((o) => ({
       id: o.id,
       codigo: o.codigo,
@@ -529,12 +645,17 @@ export class OrdenesService implements OnModuleInit {
       fechaCreacion: o.fechaCreacion,
       creadoPor: { id: o.creadoPor, nombre: personas.get(o.creadoPor)?.nombre ?? '' },
       version: o.version,
-      lineas: o.lineas.map((l) => ({ ...l, total: totalDeLinea(l.cantidad, l.precio, l.tasa) })),
+      lineas: o.lineas.map((l) => ({
+        ...l,
+        total: totalDeLinea(l.cantidad, l.precio, l.tasa),
+        porRecibir: porRecibir(l),
+      })),
       acciones: {
         editar: editar && o.estado === 'Borrador',
         emitir: editar && o.estado === 'Borrador',
         anular: eliminar && sePuedeAnular(o),
         cerrar: eliminar && o.estado === 'Recibida parcial',
+        recibir: recibe && ORDENES_POR_RECIBIR.includes(o.estado),
       },
     }));
   }

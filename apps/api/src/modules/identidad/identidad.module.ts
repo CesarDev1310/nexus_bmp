@@ -31,6 +31,6 @@ import { SuperadminController } from './infrastructure/superadmin.controller';
     { provide: Contrasenas, useClass: ContrasenasArgon2 },
     { provide: APP_GUARD, useClass: SesionGuard },
   ],
-  exports: [CuentasService, SuperadminService],
+  exports: [CuentasService, SuperadminService, Intentos],
 })
 export class IdentidadModule {}

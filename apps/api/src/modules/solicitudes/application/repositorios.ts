@@ -242,6 +242,8 @@ export abstract class RepositorioAdjuntos {
   abstract actualizar(trx: Transaccion, id: string, cambios: CambiosAdjunto): Promise<void>;
   abstract eliminar(trx: Transaccion, id: string): Promise<void>;
   abstract marcarEnviados(trx: Transaccion, solicitudId: string): Promise<void>;
+  /** Lo que ocupan los adjuntos de la empresa (HU-070). */
+  abstract bytes(trx: Transaccion): Promise<number>;
   /** Reserva los pendientes de análisis hasta `reservaHasta` frente a otras instancias. */
   abstract reclamarPendientes(
     trx: Transaccion,

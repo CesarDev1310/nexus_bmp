@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -17,6 +18,8 @@ import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
 import { Paginador } from '../../ui/paginador';
+import { dia } from '../gastos/modelos';
+import { VencimientoDocumento } from './vencimiento';
 import {
   type Documento,
   ENTIDADES_DOCUMENTO,
@@ -48,7 +51,7 @@ const fichaVacia = (): Ficha => ({ nombre: '', categoria: '', etiquetas: '', sen
  */
 @Component({
   selector: 'app-repositorio-documentos',
-  imports: [FormsModule, FechaPipe, Campo, Mensajes, Paginador],
+  imports: [FormsModule, FechaPipe, Campo, Mensajes, Paginador, VencimientoDocumento],
   host: { class: 'block' },
   template: `
     <app-mensajes [envio]="envio" />
@@ -89,6 +92,9 @@ const fichaVacia = (): Ficha => ({ nombre: '', categoria: '', etiquetas: '', sen
             </p>
             @if (documento.etiquetas.length > 0) {
               <p class="text-sm text-slate-600">Etiquetas: {{ documento.etiquetas.join(', ') }}</p>
+            }
+            @if (documento.venceEl) {
+              <p class="text-sm">Vence el {{ fecha(documento.venceEl) }}</p>
             }
             <ul class="mt-1 text-sm">
               @for (version of documento.versiones; track version.id) {
@@ -133,6 +139,15 @@ const fichaVacia = (): Ficha => ({ nombre: '', categoria: '', etiquetas: '', sen
                 >
                   Editar
                 </button>
+                <button
+                  type="button"
+                  class="boton-secundario"
+                  [attr.aria-label]="'Vencimiento de ' + documento.nombre"
+                  [attr.aria-expanded]="venciendo() === documento.id"
+                  (click)="alternarVencimiento(documento.id)"
+                >
+                  Vencimiento
+                </button>
               }
               @if (documento.acciones.eliminar) {
                 <button
@@ -145,6 +160,12 @@ const fichaVacia = (): Ficha => ({ nombre: '', categoria: '', etiquetas: '', sen
                 </button>
               }
             </div>
+            @if (venciendo() === documento.id) {
+              <app-vencimiento-documento
+                [documento]="documento"
+                (guardado)="vencimientoGuardado()"
+              />
+            }
           </li>
         } @empty {
           <li class="py-2">No hay documentos.</li>
@@ -227,12 +248,16 @@ export class RepositorioDocumentos {
 
   readonly entidadTipo = input<EntidadTipo | null>(null);
   readonly entidadId = input<string | null>(null);
+  /** Se agregó o se quitó un documento. */
+  readonly cambio = output<void>();
 
   protected readonly envio = new Envio();
   protected readonly guardado = new Envio();
   protected readonly lista = signal<Pagina<Documento> | null>(null);
   protected readonly areas = signal<{ id: string; nombre: string }[]>([]);
   protected readonly editando = signal<Documento | null>(null);
+  protected readonly venciendo = signal<string | null>(null);
+  protected readonly fecha = dia;
   protected readonly puedeCargar = computed(() => this.acceso.puede('documentos', 'crear'));
   protected readonly analisis = ESTADO_ANALISIS;
   protected readonly nombreEntidad = ENTIDADES_DOCUMENTO;
@@ -288,6 +313,16 @@ export class RepositorioDocumentos {
         this.espera = setTimeout(() => void this.cargar(pagina), ESPERA_ANALISIS_MS);
       }
     });
+  }
+
+  protected alternarVencimiento(id: string): void {
+    this.venciendo.set(this.venciendo() === id ? null : id);
+  }
+
+  protected async vencimientoGuardado(): Promise<void> {
+    this.venciendo.set(null);
+    await this.recargar();
+    this.envio.hecho.set('Vencimiento guardado.');
   }
 
   private recargar(): Promise<void> {
@@ -347,6 +382,7 @@ export class RepositorioDocumentos {
     this.archivo = null;
     if (this.selector) this.selector.value = '';
     await this.recargar();
+    this.cambio.emit();
   }
 
   protected async nuevaVersion(documento: Documento, evento: Event): Promise<void> {
@@ -384,6 +420,8 @@ export class RepositorioDocumentos {
       () => this.api.delete(`/documentos/${documento.id}`),
       'Documento eliminado.',
     );
-    if (hecho) await this.recargar();
+    if (!hecho) return;
+    await this.recargar();
+    this.cambio.emit();
   }
 }

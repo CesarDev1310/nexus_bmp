@@ -1,11 +1,17 @@
 /** HU-043: indicadores de aprobación según el alcance de reportes de cada persona. */
 import { Injectable } from '@nestjs/common';
-import { TenantDb } from '../../../shared/base-de-datos';
+import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
 import { RepositorioEmpresas } from '../../empresas';
 import { DirectorioService } from '../../organizacion';
-import { agrupar, aprobadoresDe, indicador, type Indicador } from '../domain/indicadores';
+import {
+  agrupar,
+  aprobadoresDe,
+  type EtapaMedida,
+  indicador,
+  type Indicador,
+} from '../domain/indicadores';
 import { RepositorioSolicitudes, RepositorioTipos } from './repositorios';
 
 export interface CriteriosIndicador {
@@ -40,15 +46,24 @@ export class IndicadoresService {
     private readonly directorio: DirectorioService,
   ) {}
 
+  /** Las etapas que entran en los indicadores de esta persona. */
+  async etapas(
+    trx: Transaccion,
+    acceso: ContextoAcceso,
+    criterios: CriteriosIndicador,
+  ): Promise<EtapaMedida[]> {
+    const empresa = await this.empresas.detalle(trx, acceso.empresaId);
+    const toda = acceso.efectivos.permisos.get('reportes.consultar') === 'empresa';
+    return this.repositorio.etapasMedibles(trx, {
+      ...criterios,
+      zonaHoraria: empresa?.zonaHoraria ?? 'UTC',
+      areas: toda ? null : await this.directorio.areasVisibles(trx, acceso.usuarioId),
+    });
+  }
+
   consultar(acceso: ContextoAcceso, criterios: CriteriosIndicador): Promise<Indicadores> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
-      const empresa = await this.empresas.detalle(trx, acceso.empresaId);
-      const toda = acceso.efectivos.permisos.get('reportes.consultar') === 'empresa';
-      const etapas = await this.repositorio.etapasMedibles(trx, {
-        ...criterios,
-        zonaHoraria: empresa?.zonaHoraria ?? 'UTC',
-        areas: toda ? null : await this.directorio.areasVisibles(trx, acceso.usuarioId),
-      });
+      const etapas = await this.etapas(trx, acceso, criterios);
       const ahora = this.reloj.ahora();
       const personas = await this.directorio.integrantes(trx);
       const areas = await this.directorio.nombresDeAreas(trx);

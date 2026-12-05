@@ -30,6 +30,7 @@ import {
   type Evento,
   type Formulario,
   type Solicitud,
+  type Sistema,
   type TipoSolicitud,
 } from '../domain/solicitud';
 import { EtapasService } from './etapas.service';
@@ -165,6 +166,7 @@ export class SolicitudesService {
     return this.db.enEmpresa(empresaId, (trx) =>
       idempotente(trx, reintento, async () => {
         const { solicitud } = await this.propia(trx, acceso, id);
+        await this.exigirLibre(trx, solicitud);
         if (solicitud.estado !== 'Borrador') throw estadoNoPermite(solicitud.estado);
         if (solicitud.version !== version) throw new ConflictoVersion();
 
@@ -175,7 +177,7 @@ export class SolicitudesService {
         this.exigirSistema(acceso, tipo);
         const formulario = await this.tipos.formulario(trx, tipo.id, tipo.versionActual);
         const empresa = await this.empresa(trx, empresaId);
-        const completo = await this.completo(trx, solicitud, formulario, empresa);
+        const completo = await this.completo(trx, solicitud, formulario, empresa, tipo.sistema);
         const centro =
           tipo.sistema === 'compra' ? await this.centro(trx, completo.valores, null) : null;
         if (tipo.sistema) {
@@ -187,14 +189,8 @@ export class SolicitudesService {
         }
 
         const ahora = this.reloj.ahora();
-        const anio = anioEn(empresa.zonaHoraria, ahora);
-        const numero = await this.repositorio.siguienteCorrelativo(
-          trx,
-          empresaId,
-          'solicitud',
-          anio,
-        );
-        const asignado = codigo(empresa.prefijoSolicitud, anio, numero);
+        // Un gasto que ya viajó en una rendición conserva su código.
+        const asignado = solicitud.codigo ?? (await this.numero(trx, empresa, empresaId));
         const persona = (await this.directorio.integrantes(trx, [usuarioId])).get(usuarioId);
         // Sin área propia, la compra se enruta por la del centro de costo.
         const areaId = persona?.areaId ?? centro?.areaId ?? null;
@@ -237,6 +233,7 @@ export class SolicitudesService {
     const { empresaId } = acceso;
     return this.db.enEmpresa(empresaId, async (trx) => {
       const { solicitud } = await this.propia(trx, acceso, id);
+      await this.exigirLibre(trx, solicitud);
       if (solicitud.estado !== 'Observada') throw estadoNoPermite(solicitud.estado);
       if (solicitud.version !== version) throw new ConflictoVersion();
 
@@ -247,8 +244,8 @@ export class SolicitudesService {
         solicitud.tipoVersion as number,
       );
       const empresa = await this.empresa(trx, empresaId);
-      const completo = await this.completo(trx, solicitud, formulario, empresa);
-      const sistema = (await this.tipos.buscar(trx, solicitud.tipoId))?.sistema;
+      const sistema = (await this.tipos.buscar(trx, solicitud.tipoId))?.sistema ?? null;
+      const completo = await this.completo(trx, solicitud, formulario, empresa, sistema);
       if (sistema) {
         await this.sistemas.enviada(trx, sistema, {
           valores: completo.valores,
@@ -317,6 +314,7 @@ export class SolicitudesService {
   ): Promise<void> {
     return this.db.enEmpresa(acceso.empresaId, async (trx) => {
       const { solicitud } = await this.propia(trx, acceso, id);
+      await this.exigirLibre(trx, solicitud);
       if (!editable(solicitud.estado)) throw estadoNoPermite(solicitud.estado);
       if (solicitud.version !== version) throw new ConflictoVersion();
       if (solicitud.codigo && !motivo) {
@@ -337,6 +335,88 @@ export class SolicitudesService {
     });
   }
 
+  /**
+   * HU-032 CA1: lo que se exigiría para enviar este gasto, sin enviarlo. Lo pide la rendición
+   * que lo incluye.
+   */
+  /** Para quien configura algo que luego creará solicitudes de ese tipo. */
+  async tipoVigente(trx: Transaccion, tipoId: string): Promise<boolean> {
+    return (await this.tipos.buscar(trx, tipoId))?.activo === true;
+  }
+
+  async revisarGasto(trx: Transaccion, empresaId: string, solicitud: Solicitud) {
+    const tipo = await this.tipos.buscar(trx, solicitud.tipoId);
+    if (tipo?.sistema !== 'gasto') throw new ErrorValidacion('No es un gasto.', 'gastos');
+    const version = solicitud.tipoVersion ?? tipo.versionActual;
+    const formulario = await this.tipos.formulario(trx, tipo.id, version);
+    const empresa = await this.empresa(trx, empresaId);
+    const completo = await this.completo(trx, solicitud, formulario, empresa, 'gasto');
+    await this.sistemas.enviada(trx, 'gasto', {
+      valores: completo.valores,
+      anteriores: solicitud.enviado?.valores ?? null,
+      zonaHoraria: empresa.zonaHoraria,
+    });
+    return { completo, version };
+  }
+
+  /**
+   * HU-032 CA4 y CA6: el gasto de una rendición toma el estado de ella. No tiene etapas propias:
+   * nadie lo decide por separado.
+   */
+  async acompanar(
+    trx: Transaccion,
+    empresaId: string,
+    id: string,
+    estado: 'Borrador' | 'En revisión' | 'Observada' | 'Aprobada',
+  ): Promise<void> {
+    const solicitud = await this.repositorio.buscar(trx, id, true);
+    // Lo anulado dentro de una rendición aprobada ya no la sigue.
+    if (!solicitud || solicitud.estado === estado || solicitud.estado === 'Cancelada') return;
+    const ahora = this.reloj.ahora();
+    let cambios: Partial<Solicitud> = { estado };
+    if (estado === 'En revisión') {
+      const { completo, version } = await this.revisarGasto(trx, empresaId, solicitud);
+      const persona = (await this.directorio.integrantes(trx, [solicitud.solicitanteId])).get(
+        solicitud.solicitanteId,
+      );
+      const empresa = await this.empresa(trx, empresaId);
+      cambios = {
+        ...completo,
+        estado,
+        codigo: solicitud.codigo ?? (await this.numero(trx, empresa, empresaId)),
+        tipoVersion: version,
+        areaId: persona?.areaId ?? null,
+        ronda: solicitud.ronda + 1,
+        fechaEnvio: ahora,
+      };
+    } else if (estado === 'Borrador') {
+      cambios = { estado, enviado: null, fechaEnvio: null };
+    }
+    const nueva = await this.repositorio.actualizar(trx, solicitud, cambios, ahora);
+    if (estado === 'En revisión') await this.adjuntos.marcarEnviados(trx, id);
+    await this.repositorio.anotar(trx, empresaId, id, {
+      tipo: 'rendicion',
+      usuarioId: null,
+      fecha: ahora,
+      ronda: nueva.ronda,
+      etapa: null,
+      comentario: `${estado} con su rendición.`,
+      detalle: {},
+    });
+  }
+
+  private async numero(trx: Transaccion, empresa: Empresa, empresaId: string): Promise<string> {
+    const anio = anioEn(empresa.zonaHoraria, this.reloj.ahora());
+    const numero = await this.repositorio.siguienteCorrelativo(trx, empresaId, 'solicitud', anio);
+    return codigo(empresa.prefijoSolicitud, anio, numero);
+  }
+
+  private async exigirLibre(trx: Transaccion, solicitud: Solicitud): Promise<void> {
+    const sistema = (await this.tipos.buscar(trx, solicitud.tipoId))?.sistema ?? null;
+    const motivo = await this.sistemas.retenida(trx, sistema, solicitud.id);
+    if (motivo) throw new Conflicto('EN_RENDICION', motivo);
+  }
+
   /** Bloquea la solicitud y exige ser su autor: 404 si no se ve y 403 si se ve. */
   private async propia(trx: Transaccion, acceso: ContextoAcceso, id: string): Promise<Permitido> {
     const permitido = await this.permisos.cargar(trx, acceso, id, true);
@@ -350,12 +430,14 @@ export class SolicitudesService {
     solicitud: Solicitud,
     formulario: Formulario,
     empresa: Empresa,
+    sistema: Sistema | null,
   ) {
     if (!solicitud.asunto.trim()) throw new ErrorValidacion('Indique el asunto.', 'asunto');
     const compra = formulario.campos.some((c) => c.tipo === 'lineas');
+    const valores = await this.sistemas.completar(trx, sistema, empresa.id, solicitud);
     const resultado = validarEnvio(
       formulario.campos,
-      compra ? conTotal(solicitud.valores) : solicitud.valores,
+      compra ? conTotal(valores) : valores,
       empresa.moneda,
     );
     if ('campo' in resultado) throw new ErrorValidacion(resultado.mensaje, resultado.campo);
@@ -411,6 +493,7 @@ export class SolicitudesService {
   private exigirSistema(acceso: ContextoAcceso, tipo: TipoSolicitud): void {
     if (!tipo.sistema) return;
     const modulo = tipo.sistema === 'compra' ? 'compras' : 'gastos';
+    // Una rendición es registrar gastos.
     if (!acceso.modulos.includes(modulo) || !acceso.efectivos.permisos.has(`${modulo}.crear`)) {
       throw new AccesoDenegado(modulo);
     }

@@ -12,7 +12,7 @@ import {
 } from '../application/repositorios';
 import type { EstadoGasto } from '../domain/gasto';
 
-const COLUMNAS = sql`id, codigo, asunto, solicitante_id as "solicitanteId",
+export const COLUMNAS = sql`id, codigo, asunto, solicitante_id as "solicitanteId",
   area_solicitante_id as "areaSolicitanteId", estado, to_char(fecha, 'YYYY-MM-DD') as fecha,
   categoria_id as "categoriaId", area_id as "areaId", centro_costo_id as "centroCostoId",
   proveedor, numero_comprobante as "numeroComprobante", importe, trim(moneda) as moneda,
@@ -105,7 +105,7 @@ export class RepositorioGastosKysely extends RepositorioGastos {
   async sumar(
     trx: Transaccion,
     visibilidad: VisibilidadGastos,
-    filtro: Pick<FiltroGastos, 'desde' | 'hasta'>,
+    filtro: Pick<FiltroGastos, 'desde' | 'hasta' | 'areaId'>,
   ): Promise<Sumas> {
     const donde = condiciones(visibilidad, { ...filtro, estado: 'Aprobado' });
     const agrupar = async (clave: RawBuilder<unknown>) =>

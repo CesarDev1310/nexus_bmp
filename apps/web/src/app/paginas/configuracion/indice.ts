@@ -27,11 +27,31 @@ export class Configuracion {
     { ruta: 'areas', texto: 'Áreas', detalle: 'Organigrama y jefaturas.' },
     { ruta: 'cargos', texto: 'Cargos', detalle: 'Puestos y su dependencia.' },
     { ruta: 'calendario', texto: 'Calendario laboral', detalle: 'Días hábiles y feriados.' },
+    { ruta: '/mi-plan', texto: 'Mi plan', detalle: 'Límites contratados y consumo.' },
     {
       ruta: '/centros-costo',
       texto: 'Centros de costo',
       detalle: 'Dónde se imputan compras y gastos.',
     },
+    ...(this.acceso.puede('configuracion', 'editar')
+      ? [
+          {
+            ruta: 'automatizaciones',
+            texto: 'Automatizaciones',
+            detalle: 'Reglas que actúan solas y sus ejecuciones.',
+          },
+          {
+            ruta: 'recordatorios',
+            texto: 'Recordatorios y envíos',
+            detalle: 'Frecuencia de recordatorios y registro de correos.',
+          },
+          {
+            ruta: 'integraciones',
+            texto: 'Integraciones',
+            detalle: 'Calendario y correo, API, webhooks y su registro.',
+          },
+        ]
+      : []),
     ...(this.acceso.tiene('solicitudes')
       ? [
           {

@@ -4,10 +4,22 @@ import type { Transaccion } from '../../../shared/base-de-datos';
 import { ConflictoVersion, RecursoNoEncontrado } from '../../../shared/errores';
 import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
+import type { Valores } from '../domain/campos';
+import type { EstadoSolicitud, Solicitud } from '../domain/solicitud';
 import { AvisosService } from './avisos.service';
 import { PermisosSolicitudService } from './permisos.service';
-import { RepositorioSolicitudes } from './repositorios';
-import { estadoNoPermite } from './solicitudes.service';
+import { RepositorioSolicitudes, RepositorioTipos } from './repositorios';
+import { estadoNoPermite, SolicitudesService } from './solicitudes.service';
+
+/** Un gasto o una rendición, como lo necesita el módulo de gastos. */
+export interface SolicitudDeGasto {
+  id: string;
+  codigo: string | null;
+  asunto: string;
+  estado: EstadoSolicitud;
+  solicitanteId: string;
+  valores: Valores;
+}
 
 @Injectable()
 export class SolicitudesDeGastoService {
@@ -16,7 +28,72 @@ export class SolicitudesDeGastoService {
     private readonly repositorio: RepositorioSolicitudes,
     private readonly permisos: PermisosSolicitudService,
     private readonly avisos: AvisosService,
+    private readonly tipos: RepositorioTipos,
+    private readonly solicitudes: SolicitudesService,
   ) {}
+
+  /** Null si no existe o no es de ese sistema. `bloquear` serializa los cambios. */
+  async buscar(
+    trx: Transaccion,
+    sistema: 'gasto' | 'rendicion',
+    id: string,
+    bloquear = false,
+  ): Promise<SolicitudDeGasto | null> {
+    const solicitud = await this.repositorio.buscar(trx, id, bloquear);
+    if (!solicitud) return null;
+    const tipo = await this.tipos.buscar(trx, solicitud.tipoId);
+    return tipo?.sistema === sistema ? this.vista(solicitud) : null;
+  }
+
+  buscarRendicion(trx: Transaccion, id: string): Promise<SolicitudDeGasto | null> {
+    return this.buscar(trx, 'rendicion', id);
+  }
+
+  /** HU-032 CA1: comprueba que un gasto está completo y con su comprobante. */
+  async revisar(trx: Transaccion, empresaId: string, id: string) {
+    const solicitud = await this.repositorio.buscar(trx, id, true);
+    if (!solicitud) throw new RecursoNoEncontrado('gasto', id);
+    return (await this.solicitudes.revisarGasto(trx, empresaId, solicitud)).completo;
+  }
+
+  /** HU-032 CA4 y CA6. */
+  acompanar(
+    trx: Transaccion,
+    empresaId: string,
+    id: string,
+    estado: 'Borrador' | 'En revisión' | 'Observada' | 'Aprobada',
+  ): Promise<void> {
+    return this.solicitudes.acompanar(trx, empresaId, id, estado);
+  }
+
+  /** HU-032 CA5: la rendición aprobada vale menos cuando se anula uno de sus gastos. */
+  async ajustarImporte(
+    trx: Transaccion,
+    empresaId: string,
+    rendicionId: string,
+    importe: string,
+    actorId: string,
+    comentario: string,
+  ): Promise<void> {
+    const rendicion = await this.repositorio.buscar(trx, rendicionId, true);
+    if (!rendicion) throw new Error('rendición inexistente');
+    const ahora = this.reloj.ahora();
+    await this.repositorio.actualizar(trx, rendicion, { importe }, ahora);
+    await this.repositorio.anotar(trx, empresaId, rendicionId, {
+      tipo: 'anulacion',
+      usuarioId: actorId,
+      fecha: ahora,
+      ronda: rendicion.ronda,
+      etapa: null,
+      comentario,
+      detalle: {},
+    });
+  }
+
+  private vista(s: Solicitud): SolicitudDeGasto {
+    const { id, codigo, asunto, estado, solicitanteId, valores } = s;
+    return { id, codigo, asunto, estado, solicitanteId, valores };
+  }
 
   /** Quien la ve como solicitud, aunque sea solo por tener que decidirla. */
   async ve(trx: Transaccion, acceso: ContextoAcceso, id: string): Promise<boolean> {

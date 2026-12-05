@@ -1,6 +1,7 @@
 /** HU-064: matriz de la sección 5 vista desde las preferencias de cada persona. */
 
-export const TIPOS_AVISO = [
+/** Los que nacen de una solicitud. */
+export const TIPOS_AVISO_SOLICITUD = [
   'por_aprobar',
   'aprobada',
   'rechazada',
@@ -10,6 +11,20 @@ export const TIPOS_AVISO = [
   'reasignada',
   'delegada',
   'anulada',
+] as const;
+export type TipoAvisoSolicitud = (typeof TIPOS_AVISO_SOLICITUD)[number];
+
+export const TIPOS_AVISO = [
+  ...TIPOS_AVISO_SOLICITUD,
+  // R3 (sección 5).
+  'tarea_asignada',
+  'tarea_por_vencer',
+  'tarea_vencida',
+  'desviacion',
+  'stock_minimo',
+  'documento_por_vencer',
+  'consumo_plan',
+  'automatizacion',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 

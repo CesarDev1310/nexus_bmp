@@ -6,6 +6,7 @@ import { ProteccionGuard } from './http/proteccion.guard';
 import { AccesosModule } from './modules/accesos';
 import { AdministracionModule } from './modules/administracion';
 import { AuditoriaModule } from './modules/auditoria';
+import { AutomatizacionesModule } from './modules/automatizaciones';
 import { CorreoModule } from './modules/correo';
 import { ComprasModule } from './modules/compras';
 import { DocumentosModule } from './modules/documentos';
@@ -13,6 +14,9 @@ import { EmpresasModule } from './modules/empresas';
 import { GastosModule } from './modules/gastos';
 import { ExportacionesModule } from './modules/exportaciones';
 import { IdentidadModule } from './modules/identidad';
+import { IntegracionesModule } from './modules/integraciones';
+import { InventarioModule } from './modules/inventario';
+import { AnaliticaModule } from './modules/analitica';
 import { NotificacionesModule } from './modules/notificaciones';
 import { OperacionModule } from './modules/operacion';
 import { OrganizacionModule } from './modules/organizacion';
@@ -45,9 +49,13 @@ function errorDeValidacion(errores: ValidationError[]): ErrorValidacion {
     ExportacionesModule,
     DocumentosModule,
     SolicitudesModule,
+    InventarioModule,
     ComprasModule,
     GastosModule,
     TareasModule,
+    AutomatizacionesModule,
+    IntegracionesModule,
+    AnaliticaModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ProteccionGuard },

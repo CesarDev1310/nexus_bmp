@@ -89,6 +89,14 @@ export class RepositorioAdjuntosKysely extends RepositorioAdjuntos {
     await tablas<Tablas>(trx).deleteFrom('adjunto').where('id', '=', id).execute();
   }
 
+  async bytes(trx: Transaccion): Promise<number> {
+    const { total } = await tablas<Tablas>(trx)
+      .selectFrom('adjunto')
+      .select((o) => o.fn.sum<string | null>('tamano').as('total'))
+      .executeTakeFirstOrThrow();
+    return Number(total ?? 0);
+  }
+
   async marcarEnviados(trx: Transaccion, solicitudId: string): Promise<void> {
     await tablas<Tablas>(trx)
       .updateTable('adjunto')

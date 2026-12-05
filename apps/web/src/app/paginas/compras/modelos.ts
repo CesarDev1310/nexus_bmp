@@ -70,6 +70,15 @@ export interface LineaOrden {
   tasa: string;
   recibida: string;
   total: string;
+  porRecibir: string;
+}
+
+export interface Recepcion {
+  id: string;
+  fecha: string;
+  observaciones: string;
+  registradoPor: { id: string; nombre: string };
+  lineas: { numero: number; cantidad: string; producto: string | null; almacen: string | null }[];
 }
 
 export interface Orden {
@@ -89,7 +98,44 @@ export interface Orden {
   creadoPor: { id: string; nombre: string };
   version: number;
   lineas: LineaOrden[];
-  acciones: { editar: boolean; emitir: boolean; anular: boolean; cerrar: boolean };
+  acciones: {
+    editar: boolean;
+    emitir: boolean;
+    anular: boolean;
+    cerrar: boolean;
+    recibir: boolean;
+  };
+  /** Solo en el detalle. */
+  recepciones?: Recepcion[];
+}
+
+export interface Cotizacion {
+  id: string;
+  proveedor: { id: string; nombre: string };
+  estado: 'Solicitada' | 'Recibida' | 'Elegida';
+  precio: string | null;
+  moneda: string | null;
+  tipoCambio: string | null;
+  precioBase: string | null;
+  plazoDias: number | null;
+  condiciones: string;
+  vigenteHasta: string | null;
+  justificacion: string | null;
+  version: number;
+  vencida: boolean;
+  adjuntos: number;
+  menorPrecio: boolean;
+  menorPlazo: boolean;
+  exigeJustificacion: boolean;
+  acciones: { registrar: boolean; elegir: boolean };
+}
+
+export interface Comparacion {
+  solicitud: { id: string; codigo: string; asunto: string; estado: string };
+  monedaBase: string;
+  comparable: boolean;
+  puedeSolicitar: boolean;
+  cotizaciones: Cotizacion[];
 }
 
 export interface CompraDisponible {

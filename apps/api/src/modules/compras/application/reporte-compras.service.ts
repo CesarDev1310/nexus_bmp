@@ -136,6 +136,22 @@ export class ReporteComprasService implements Exportable, OnModuleInit {
     });
   }
 
+  /** HU-066: órdenes emitidas por mes (`AAAA-MM`) en moneda base. */
+  async emitidoPorMes(
+    trx: Transaccion,
+    acceso: ContextoAcceso,
+    filtro: Pick<FiltroReporte, 'desde' | 'hasta' | 'areaId'>,
+  ): Promise<Map<string, string>> {
+    const permisos = ['compras.consultar', 'reportes.consultar'];
+    const importes = new Map<string, string[]>();
+    for (const fila of await this.todas(trx, acceso, filtro, permisos)) {
+      if (fila.clase !== 'Orden' || !EMITIDAS.includes(fila.estado)) continue;
+      const mes = fila.fecha.slice(0, 7);
+      importes.set(mes, [...(importes.get(mes) ?? []), fila.importeBase]);
+    }
+    return new Map([...importes].map(([mes, lista]) => [mes, sumar(lista)]));
+  }
+
   async contar(trx: Transaccion, acceso: ContextoAcceso, pedido: Filtro): Promise<number> {
     return (await this.exportables(trx, acceso, pedido)).length;
   }

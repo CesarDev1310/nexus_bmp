@@ -28,6 +28,7 @@ import { Acceso, type ContextoAcceso, Requiere } from '../../accesos';
 import { ExportacionesService, responderExportacion, TIPO_ARCHIVO } from '../../exportaciones';
 import {
   type CompraDisponible,
+  type DetalleOrden,
   OrdenesService,
   type VistaOrden,
 } from '../application/ordenes.service';
@@ -45,9 +46,11 @@ import {
   IndicadoresCompraDto,
   PeriodoCompraDto,
   MotivoDto,
+  OrdenDetalleDto,
   OrdenEdicionDto,
   OrdenNuevaDto,
   OrdenVistaDto,
+  RecepcionDto,
   VersionDto,
 } from './dto';
 
@@ -120,11 +123,11 @@ export class OrdenesController {
 
   @Get(':id')
   @Requiere('compras', 'consultar')
-  @ApiOkResponse({ type: OrdenVistaDto })
+  @ApiOkResponse({ type: OrdenDetalleDto })
   detalle(
     @Acceso() acceso: ContextoAcceso,
     @IdRuta('orden_compra') id: string,
-  ): Promise<VistaOrden> {
+  ): Promise<DetalleOrden> {
     return this.ordenes.detalle(acceso, id);
   }
 
@@ -170,6 +173,28 @@ export class OrdenesController {
     @Req() peticion: Peticion,
   ): Promise<void> {
     return this.ordenes.editar(acceso, id, version, datos, origenDe(peticion));
+  }
+
+  /** HU-027: la registran compras o almacén; el servicio comprueba quién. */
+  @Post(':id/recepciones')
+  @Requiere('compras', 'consultar')
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @ApiCreatedResponse()
+  async recibir(
+    @Acceso() acceso: ContextoAcceso,
+    @IdRuta('orden_compra') id: string,
+    @Body() datos: RecepcionDto,
+    @Headers('idempotency-key') clave: string | undefined,
+    @Req() peticion: Peticion,
+  ): Promise<{ id: string }> {
+    const recepcion = await this.ordenes.registrarRecepcion(
+      acceso,
+      id,
+      datos,
+      clave,
+      origenDe(peticion),
+    );
+    return { id: recepcion };
   }
 
   @Post(':id/emision')

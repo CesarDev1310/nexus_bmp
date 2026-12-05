@@ -12,6 +12,7 @@ import { Mensajes } from '../../ui/mensajes';
 import { RepositorioDocumentos } from '../documentos/repositorio';
 import type { CompraDisponible, Orden, Proveedor } from './modelos';
 import { totalDe, totalDeLinea } from './montos';
+import { RecepcionesDeOrden } from './recepciones';
 
 interface LineaPedida {
   lineaSolicitud: string;
@@ -28,7 +29,15 @@ interface LineaPedida {
 /** Alta, detalle y acciones de una orden de compra (HU-025). */
 @Component({
   selector: 'app-orden',
-  imports: [FormsModule, RouterLink, FechaPipe, Campo, Mensajes, RepositorioDocumentos],
+  imports: [
+    FormsModule,
+    RouterLink,
+    FechaPipe,
+    Campo,
+    Mensajes,
+    RepositorioDocumentos,
+    RecepcionesDeOrden,
+  ],
   template: `
     <p><a routerLink="/ordenes-compra">Volver a órdenes de compra</a></p>
     <app-mensajes [envio]="envio" />
@@ -121,6 +130,10 @@ interface LineaPedida {
             <p class="mt-1 whitespace-pre-wrap">{{ actual.observaciones }}</p>
           }
         </section>
+
+        @if (actual.acciones.recibir || actual.recepciones?.length) {
+          <app-recepciones-orden class="mt-4 block" [orden]="actual" (registrada)="recibida()" />
+        }
 
         @if (veDocumentos()) {
           <section class="tarjeta mt-4" aria-labelledby="t-comprobantes">
@@ -407,6 +420,10 @@ export class OrdenDeCompra {
       this.guardado.limpiar();
       this.editando.set(true);
     });
+  }
+
+  protected async recibida(): Promise<void> {
+    await this.envio.ejecutar(() => this.cargar(), 'Recepción registrada.');
   }
 
   protected descartar(): void {

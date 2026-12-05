@@ -14,7 +14,7 @@ import {
 } from '../../auditoria';
 import { RepositorioEmpresas } from '../../empresas';
 import { resumenImportes, validarEnvio, type Valores, valoresDeBorrador } from '../domain/campos';
-import { cambiosDeContenido, type Evento, puedeCerrarse } from '../domain/solicitud';
+import { esDeGastos, cambiosDeContenido, type Evento, puedeCerrarse } from '../domain/solicitud';
 import { puedeCerrar, PermisosSolicitudService } from './permisos.service';
 import { RepositorioSolicitudes, RepositorioTipos } from './repositorios';
 import { estadoNoPermite, noAplicaAUnGasto } from './solicitudes.service';
@@ -42,7 +42,7 @@ export class CierreService {
       const { solicitud } = await this.permisos.cargar(trx, acceso, id, true);
       if (!puedeCerrar(acceso)) throw new AccesoDenegado('solicitud', id);
       const tipo = await this.tipos.buscar(trx, solicitud.tipoId);
-      if (tipo?.sistema === 'gasto') throw noAplicaAUnGasto();
+      if (esDeGastos(tipo?.sistema)) throw noAplicaAUnGasto();
       if (!puedeCerrarse(solicitud.estado)) throw estadoNoPermite(solicitud.estado);
       if (solicitud.version !== version) throw new ConflictoVersion();
       await this.repositorio.actualizar(trx, solicitud, { estado: 'Cerrada' }, this.reloj.ahora());

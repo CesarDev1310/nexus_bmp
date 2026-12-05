@@ -32,6 +32,48 @@ const empresa: Routes = [
     title: titulo('Solicitud'),
   },
   {
+    path: 'inventario',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/existencias').then((m) => m.Existencias),
+    title: titulo('Inventario'),
+  },
+  {
+    path: 'inventario/productos',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/productos').then((m) => m.Productos),
+    title: titulo('Productos'),
+  },
+  {
+    path: 'inventario/productos/:id',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/producto').then((m) => m.DetalleDeProducto),
+    title: titulo('Producto'),
+  },
+  {
+    path: 'inventario/almacenes',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/almacenes').then((m) => m.Almacenes),
+    title: titulo('Almacenes'),
+  },
+  {
+    path: 'activos',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/activos').then((m) => m.Activos),
+    title: titulo('Activos'),
+  },
+  {
+    path: 'activos/:id',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/inventario/activo').then((m) => m.DetalleDeActivo),
+    title: titulo('Activo'),
+  },
+  {
+    path: 'mi-plan',
+    canActivate: [deEmpresa('configuracion')],
+    loadComponent: () => import('./paginas/mi-plan').then((m) => m.PaginaMiPlan),
+    title: titulo('Mi plan'),
+  },
+  {
     path: 'notificaciones',
     canActivate: [deEmpresa()],
     loadComponent: () => import('./paginas/notificaciones').then((m) => m.Notificaciones),
@@ -54,6 +96,12 @@ const empresa: Routes = [
     canActivate: [deEmpresa('compras', 'crear')],
     loadComponent: () => import('./paginas/compras/orden').then((m) => m.OrdenDeCompra),
     title: titulo('Nueva orden de compra'),
+  },
+  {
+    path: 'ordenes-compra/cotizaciones',
+    canActivate: [deEmpresa('compras')],
+    loadComponent: () => import('./paginas/compras/cotizaciones').then((m) => m.Cotizaciones),
+    title: titulo('Cotizaciones'),
   },
   {
     path: 'ordenes-compra/:id',
@@ -81,6 +129,12 @@ const empresa: Routes = [
     title: titulo('Gastos'),
   },
   {
+    path: 'presupuestos',
+    canActivate: [deEmpresa('gastos')],
+    loadComponent: () => import('./paginas/gastos/presupuestos').then((m) => m.PaginaPresupuestos),
+    title: titulo('Presupuestos'),
+  },
+  {
     // Como los centros de costo: la gestiona el Administrador o quien lleva los gastos.
     path: 'categorias-gasto',
     canActivate: [deEmpresa()],
@@ -104,6 +158,18 @@ const empresa: Routes = [
     canActivate: [deEmpresa('compras')],
     loadComponent: () => import('./paginas/reportes/compras').then((m) => m.ReporteCompras),
     title: titulo('Reporte de compras'),
+  },
+  {
+    path: 'reportes/inventario',
+    canActivate: [deEmpresa('inventario')],
+    loadComponent: () => import('./paginas/reportes/inventario').then((m) => m.ReporteInventario),
+    title: titulo('Reporte de inventario'),
+  },
+  {
+    path: 'reportes/tendencias',
+    canActivate: [deEmpresa('reportes')],
+    loadComponent: () => import('./paginas/reportes/tendencias').then((m) => m.PaginaTendencias),
+    title: titulo('Tendencias'),
   },
   {
     path: 'reportes/gastos-y-compras',
@@ -132,6 +198,27 @@ const empresa: Routes = [
         path: '',
         loadComponent: () => import('./paginas/configuracion/indice').then((m) => m.Configuracion),
         title: titulo('Configuración'),
+      },
+      {
+        path: 'automatizaciones',
+        canActivate: [deEmpresa('configuracion', 'editar')],
+        loadComponent: () =>
+          import('./paginas/configuracion/automatizaciones').then((m) => m.Automatizaciones),
+        title: titulo('Automatizaciones'),
+      },
+      {
+        path: 'recordatorios',
+        canActivate: [deEmpresa('configuracion', 'editar')],
+        loadComponent: () =>
+          import('./paginas/configuracion/recordatorios').then((m) => m.Recordatorios),
+        title: titulo('Recordatorios y envíos'),
+      },
+      {
+        path: 'integraciones',
+        canActivate: [deEmpresa('configuracion', 'editar')],
+        loadComponent: () =>
+          import('./paginas/configuracion/integraciones').then((m) => m.Integraciones),
+        title: titulo('Integraciones'),
       },
       {
         path: 'empresa',
@@ -204,6 +291,16 @@ const plataforma: Routes = [
         loadComponent: () =>
           import('./paginas/plataforma/empresa').then((m) => m.EmpresaPlataforma),
         title: titulo('Empresa'),
+      },
+      {
+        path: 'planes',
+        loadComponent: () => import('./paginas/plataforma/planes').then((m) => m.Planes),
+        title: titulo('Planes'),
+      },
+      {
+        path: 'consumo',
+        loadComponent: () => import('./paginas/plataforma/consumo').then((m) => m.Consumo),
+        title: titulo('Consumo'),
       },
       {
         path: 'avisos',

@@ -7,6 +7,7 @@ import {
   type ConsultaTareas,
   RepositorioTareas,
   type Tarea,
+  type TareaPorAvisar,
   type VisibilidadTareas,
 } from '../application/repositorio-tareas';
 import { TAREAS_ABIERTAS } from '../domain/tarea';
@@ -131,6 +132,36 @@ export class RepositorioTareasKysely extends RepositorioTareas {
       select titulo from tarea where ${abierta()} and responsable_id = ${responsableId}
       order by fecha_limite, id`.execute(trx);
     return rows.map((f) => f.titulo);
+  }
+
+  async porAvisar(trx: Transaccion, hoy: string): Promise<TareaPorAvisar[]> {
+    const { rows } = await sql<TareaPorAvisar>`
+      select id, titulo, fecha_limite::text as "fechaLimite", responsable_id as "responsableId",
+        avisada_por_vencer as "avisadaPorVencer", avisada_vencida as "avisadaVencida"
+      from tarea
+      where ${abierta()} and responsable_id is not null and fecha_limite <= ${hoy}::date
+      order by fecha_limite, id`.execute(trx);
+    return rows;
+  }
+
+  async abiertasConPlazo(
+    trx: Transaccion,
+  ): Promise<{ id: string; titulo: string; fechaLimite: string }[]> {
+    const { rows } = await sql<{ id: string; titulo: string; fechaLimite: string }>`
+      select id, titulo, fecha_limite::text as "fechaLimite"
+      from tarea where ${abierta()}
+      order by fecha_limite, id`.execute(trx);
+    return rows;
+  }
+
+  async marcarAvisada(
+    trx: Transaccion,
+    id: string,
+    aviso: 'por_vencer' | 'vencida',
+    clave: string,
+  ): Promise<void> {
+    const columna = sql.ref(aviso === 'vencida' ? 'avisada_vencida' : 'avisada_por_vencer');
+    await sql`update tarea set ${columna} = ${clave} where id = ${id}`.execute(trx);
   }
 
   async escritoPor(trx: Transaccion, usuarioId: string) {

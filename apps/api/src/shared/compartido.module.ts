@@ -4,6 +4,7 @@ import { AlmacenS3 } from './almacen.s3';
 import { Antivirus, crearAntivirus } from './antivirus';
 import { TenantDb } from './base-de-datos';
 import { cargarConfiguracion, CONFIGURACION } from './configuracion';
+import { EventosDeNegocio } from './eventos-negocio';
 import { Registro, SalidaEstandar, SalidaRegistro } from './registro';
 import { Reloj, RelojSistema } from './reloj';
 import { EnvSecretsProvider, SecretsProvider } from './secretos';
@@ -21,6 +22,7 @@ import { Planificador } from './tareas';
     Registro,
     Planificador,
     TenantDb,
+    EventosDeNegocio,
   ],
   exports: [
     SecretsProvider,
@@ -32,6 +34,7 @@ import { Planificador } from './tareas';
     Registro,
     Planificador,
     TenantDb,
+    EventosDeNegocio,
   ],
 })
 export class CompartidoModule {}

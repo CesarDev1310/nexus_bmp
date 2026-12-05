@@ -1,13 +1,33 @@
 import { Component, computed, inject, input, type OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Api } from '../../nucleo/api';
 import { Envio } from '../../nucleo/envio';
+import { FechaPipe } from '../../nucleo/formato';
 import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
+import type { Plan } from './planes';
+
+interface Movimiento {
+  accion: 'alta' | 'renovacion' | 'cambio' | 'suspension' | 'cancelacion';
+  plan: string;
+  inicio: string;
+  fin: string;
+  fecha: string;
+}
+
+const MOVIMIENTOS: Record<Movimiento['accion'], string> = {
+  alta: 'Alta',
+  renovacion: 'Renovación',
+  cambio: 'Cambio de plan',
+  suspension: 'Suspensión',
+  cancelacion: 'Cancelación',
+};
 
 interface Suscripcion {
   id: string;
+  planId: string | null;
   plan: string;
   inicio: string;
   fin: string;
@@ -18,10 +38,10 @@ interface Suscripcion {
 /** Los días llegan sin hora: convertirlos a fecha los movería según la zona del equipo. */
 const dia = (valor: string): string => valor.split('-').reverse().join('/');
 
-/** Plan contratado y vigencia (HU-007). */
+/** Plan contratado, vigencia e historial (HU-007 y HU-050). */
 @Component({
   selector: 'app-suscripcion',
-  imports: [FormsModule, Campo, Mensajes],
+  imports: [FormsModule, RouterLink, Campo, FechaPipe, Mensajes],
   host: { class: 'block' },
   template: `
     <h2 id="t-suscripcion" class="text-lg font-semibold">Suscripción</h2>
@@ -55,11 +75,44 @@ const dia = (valor: string): string => valor.split('-').reverse().join('/');
           Cancelar suscripción
         </button>
       </div>
+      @if (actual.estado !== 'Cancelada') {
+        <form class="mt-3 flex flex-wrap items-end gap-3" (ngSubmit)="cambiarPlan(actual)">
+          <app-campo etiqueta="Cambiar a otro plan" [error]="envio.errorDe('planId')">
+            <select class="campo" name="otroPlan" [(ngModel)]="otroPlan">
+              <option value="">Elija un plan</option>
+              @for (plan of disponibles(); track plan.id) {
+                @if (plan.id !== actual.planId) {
+                  <option [value]="plan.id">{{ plan.nombre }}</option>
+                }
+              }
+            </select>
+          </app-campo>
+          <button type="submit" class="boton-secundario" [disabled]="envio.ocupado() || !otroPlan">
+            Cambiar plan
+          </button>
+        </form>
+      }
+      @if (excesos().length > 0) {
+        <div class="mt-3 rounded-md border border-amber-600 bg-amber-50 p-3" role="alert">
+          <p class="font-semibold">El consumo actual excede el nuevo plan:</p>
+          <ul class="list-disc pl-5">
+            @for (aviso of excesos(); track aviso) {
+              <li>{{ aviso }}</li>
+            }
+          </ul>
+          <p class="text-sm">Nada se desactiva solo; las altas nuevas quedan bloqueadas.</p>
+        </div>
+      }
     } @else if (cargada()) {
       <p class="mt-2">No hay una suscripción vigente.</p>
       <form class="mt-2 grid gap-3 sm:grid-cols-3" (ngSubmit)="registrar()" novalidate>
-        <app-campo etiqueta="Plan" [obligatorio]="true" [error]="envio.errorDe('plan')">
-          <input class="campo" name="plan" maxlength="150" [(ngModel)]="nueva.plan" />
+        <app-campo etiqueta="Plan" [obligatorio]="true" [error]="envio.errorDe('planId')">
+          <select class="campo" name="planId" [(ngModel)]="nueva.planId">
+            <option value="">Elija un plan</option>
+            @for (plan of disponibles(); track plan.id) {
+              <option [value]="plan.id">{{ plan.nombre }}</option>
+            }
+          </select>
         </app-campo>
         <app-campo etiqueta="Inicio" [obligatorio]="true" [error]="envio.errorDe('inicio')">
           <input class="campo" type="date" name="inicio" [(ngModel)]="nueva.inicio" />
@@ -73,6 +126,23 @@ const dia = (valor: string): string => valor.split('-').reverse().join('/');
           </button>
         </div>
       </form>
+      @if (disponibles().length === 0) {
+        <p class="mt-2">
+          Primero <a routerLink="/plataforma/planes">cree un plan en el catálogo</a>.
+        </p>
+      }
+    }
+
+    @if (historial().length > 0) {
+      <h3 class="mt-4 font-semibold">Historial</h3>
+      <ul class="list-disc pl-5">
+        @for (movimiento of historial(); track $index) {
+          <li class="break-words">
+            {{ movimiento.fecha | fecha }} · {{ nombreMovimiento(movimiento) }} ·
+            {{ movimiento.plan }} · hasta {{ fecha(movimiento.fin) }}
+          </li>
+        }
+      </ul>
     }
 
     @if (anteriores().length > 0) {
@@ -101,9 +171,13 @@ export class Suscripciones implements OnInit {
   protected readonly anteriores = computed(() =>
     this.todas().filter((s) => s.estado === 'Cancelada'),
   );
+  protected readonly disponibles = signal<Plan[]>([]);
+  protected readonly historial = signal<Movimiento[]>([]);
+  protected readonly excesos = signal<string[]>([]);
   protected readonly fecha = dia;
-  protected nueva = { plan: '', inicio: '', fin: '' };
+  protected nueva = { planId: '', inicio: '', fin: '' };
   protected nuevoFin = '';
+  protected otroPlan = '';
 
   ngOnInit(): void {
     void this.envio.ejecutar(() => this.cargar());
@@ -113,15 +187,39 @@ export class Suscripciones implements OnInit {
     return `/plataforma/empresas/${this.empresaId()}/suscripciones${resto}`;
   }
 
+  protected nombreMovimiento(movimiento: Movimiento): string {
+    return MOVIMIENTOS[movimiento.accion];
+  }
+
   private async cargar(): Promise<void> {
-    this.todas.set(await this.api.get<Suscripcion[]>(this.ruta()));
+    const [suscripciones, planes, historial] = await Promise.all([
+      this.api.get<Suscripcion[]>(this.ruta()),
+      this.api.get<Plan[]>('/plataforma/planes'),
+      this.api.get<Movimiento[]>(this.ruta('/historial')),
+    ]);
+    this.todas.set(suscripciones);
+    this.disponibles.set(planes.filter((p) => p.activo));
+    this.historial.set(historial);
     this.cargada.set(true);
+  }
+
+  protected async cambiarPlan(actual: Suscripcion): Promise<void> {
+    this.excesos.set([]);
+    await this.envio.ejecutar(async () => {
+      const { avisos } = await this.api.post<{ avisos: string[] }>(
+        this.ruta(`/${actual.id}/plan`),
+        { version: actual.version, planId: this.otroPlan },
+      );
+      this.excesos.set(avisos);
+      this.otroPlan = '';
+      await this.cargar();
+    }, 'Plan cambiado.');
   }
 
   protected async registrar(): Promise<void> {
     await this.envio.ejecutar(async () => {
       await this.api.post(this.ruta(), this.nueva);
-      this.nueva = { plan: '', inicio: '', fin: '' };
+      this.nueva = { planId: '', inicio: '', fin: '' };
       await this.cargar();
     }, 'Suscripción registrada.');
   }

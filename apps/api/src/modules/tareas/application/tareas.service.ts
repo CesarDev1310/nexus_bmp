@@ -9,6 +9,7 @@ import {
   ErrorValidacion,
   RecursoNoEncontrado,
 } from '../../../shared/errores';
+import { EventosDeNegocio, type TipoDeHecho } from '../../../shared/eventos-negocio';
 import { diaEn } from '../../../shared/fechas';
 import { idempotente } from '../../../shared/idempotencia';
 import {
@@ -33,6 +34,7 @@ import {
   transicion,
   vencida,
 } from '../domain/tarea';
+import { AvisosDeTareas } from './avisos-tareas.service';
 import {
   type EntidadDeTarea,
   type FiltroTareas,
@@ -121,6 +123,8 @@ export class TareasService implements OnModuleInit {
     private readonly empresas: RepositorioEmpresas,
     private readonly procesos: ProcesosDeEmpresa,
     private readonly auditoria: AuditoriaService,
+    private readonly eventos: EventosDeNegocio,
+    private readonly avisos: AvisosDeTareas,
   ) {}
 
   onModuleInit(): void {
@@ -230,7 +234,7 @@ export class TareasService implements OnModuleInit {
         await this.exigirDestino(trx, acceso, 'crear', datos);
         await this.exigirAsociacion(trx, acceso, asociacion);
         const id = randomUUID();
-        await this.repositorio.insertar(trx, empresaId, {
+        const tarea: Tarea = {
           ...datos,
           ...asociacion,
           id,
@@ -239,8 +243,11 @@ export class TareasService implements OnModuleInit {
           creadoPor: usuarioId,
           fechaCreacion: ahora,
           version: 1,
-        });
+        };
+        await this.repositorio.insertar(trx, empresaId, tarea);
         await this.auditar(trx, acceso, 'tarea.creacion', id, origen);
+        await this.avisos.asignada(trx, acceso, tarea);
+        await this.emitir(trx, tarea, 'creacion');
         return id;
       }),
     );
@@ -272,6 +279,32 @@ export class TareasService implements OnModuleInit {
         responsableId: igual ? tarea.responsableId : datos.responsableId,
         areaId: igual ? tarea.areaId : datos.areaId,
       };
+      await this.guardar(trx, acceso, tarea, nueva, origen);
+    });
+  }
+
+  /** HU-049 CA2: lo que tiene plazo, para llevarlo al calendario de la empresa. */
+  abiertasConPlazo(trx: Transaccion) {
+    return this.repositorio.abiertasConPlazo(trx);
+  }
+
+  /** HU-038 CA2: la acción "asignar" de una automatización, con los permisos de su autor. */
+  asignar(
+    acceso: ContextoAcceso,
+    id: string,
+    responsableId: string,
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    return this.db.enEmpresa(acceso.empresaId, async (trx) => {
+      const tarea = await this.visible(trx, acceso, id, true);
+      if (tarea.responsableId === responsableId) return;
+      const [{ acciones }] = await this.vistas(trx, acceso, [tarea]);
+      if (!acciones.editar) {
+        if (!abierta(tarea.estado)) throw estadoNoPermite(tarea.estado);
+        throw new AccesoDenegado('tarea', id);
+      }
+      const nueva: Tarea = { ...tarea, responsableId, areaId: null };
+      await this.exigirDestino(trx, acceso, 'editar', nueva);
       await this.guardar(trx, acceso, tarea, nueva, origen);
     });
   }
@@ -528,6 +561,14 @@ export class TareasService implements OnModuleInit {
     origen: OrigenPeticion,
   ): Promise<void> {
     await this.repositorio.actualizar(trx, despues, acceso.usuarioId, this.reloj.ahora());
+    if (despues.responsableId !== antes.responsableId) {
+      await this.avisos.asignada(trx, acceso, { ...despues, version: antes.version + 1 });
+    }
+    await this.emitir(
+      trx,
+      { ...despues, version: antes.version + 1 },
+      despues.estado === antes.estado ? 'actualizacion' : 'cambio_estado',
+    );
     await this.auditar(
       trx,
       acceso,
@@ -544,6 +585,21 @@ export class TareasService implements OnModuleInit {
         'estado',
       ]),
     );
+  }
+
+  private emitir(trx: Transaccion, t: Tarea, evento: TipoDeHecho): Promise<void> {
+    return this.eventos.emitir(trx, {
+      entidad: 'tarea',
+      entidadId: t.id,
+      evento,
+      version: t.version,
+      datos: {
+        estado: t.estado,
+        prioridad: t.prioridad,
+        areaId: t.areaId,
+        responsableId: t.responsableId,
+      },
+    });
   }
 
   private async calendario(

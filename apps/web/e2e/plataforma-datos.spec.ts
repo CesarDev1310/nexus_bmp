@@ -25,6 +25,20 @@ test('la plataforma gestiona suscripción, entrega de datos y retención', async
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('status')).toHaveText('Política guardada.');
 
+  await titulo(page, '/plataforma/planes', 'Planes');
+  if ((await page.getByRole('button', { name: 'Editar Plan de prueba' }).count()) === 0) {
+    await page.getByLabel('Nombre').fill('Plan de prueba');
+    for (const modulo of await page.getByRole('checkbox').all()) {
+      if (await modulo.isEnabled()) await modulo.check();
+    }
+    await page.getByRole('button', { name: 'Crear plan' }).click();
+    await expect(page.getByRole('status')).toHaveText('Plan creado.');
+  }
+  await revisarPantalla(page);
+  await titulo(page, '/plataforma/consumo', 'Consumo por empresa');
+  await expect(page.getByRole('cell', { name: /Comercial Andina SAC/ })).toBeVisible();
+  await revisarPantalla(page);
+
   await page.goto('/plataforma/empresas');
   await page.getByRole('link', { name: 'Comercial Andina SAC' }).click();
   const suscripcion = page.locator('app-suscripcion');
@@ -36,7 +50,9 @@ test('la plataforma gestiona suscripción, entrega de datos y retención', async
     await cancelar.click();
     await confirmar(page, 'Cancelar');
   }
-  await suscripcion.getByLabel('Plan').fill('Plan de prueba');
+  await suscripcion
+    .getByRole('combobox', { name: 'Plan', exact: true })
+    .selectOption({ label: 'Plan de prueba' });
   await suscripcion.getByLabel('Inicio').fill('2026-01-01');
   await suscripcion.getByLabel('Fin').fill('2030-12-31');
   await registrar.click();
@@ -57,6 +73,14 @@ test('la plataforma gestiona suscripción, entrega de datos y retención', async
   await confirmar(page, 'Generar');
   // El mensaje depende de los datos de contacto que tenga la empresa en desarrollo.
   await expect(entrega.getByRole('alert')).toBeVisible();
+  await revisarPantalla(page);
+});
+
+test('la empresa consulta su plan y su consumo', async ({ page }) => {
+  await activarSegundoFactor(page, 'admin.a2@andina.test');
+  await expect(page.getByRole('heading', { name: /Hola/ })).toBeVisible();
+  await titulo(page, '/mi-plan', 'Mi plan');
+  await expect(page.getByRole('heading', { name: 'Consumo' })).toBeVisible();
   await revisarPantalla(page);
 });
 

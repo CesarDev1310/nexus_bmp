@@ -15,7 +15,7 @@ export const TIPOS_CAMPO = [
 ] as const;
 /** Los demás solo existen en los formularios del sistema. */
 export type TipoCampo =
-  (typeof TIPOS_CAMPO)[number] | 'lineas' | 'centro_costo' | 'categoria_gasto' | 'area';
+  (typeof TIPOS_CAMPO)[number] | 'lineas' | 'gastos' | 'centro_costo' | 'categoria_gasto' | 'area';
 
 export const MAXIMO_CAMPOS = 50;
 const LARGO_TEXTO = 150;
@@ -168,6 +168,9 @@ function revisar(campo: Campo, valor: unknown, monedaBase: string): { valor: unk
       return typeof valor === 'string' ? { valor } : 'Seleccione una categoría.';
     case 'area':
       return typeof valor === 'string' ? { valor } : 'Seleccione un área.';
+    case 'gastos':
+      // El contenido lo arma el servidor antes de validar (HU-032).
+      return Array.isArray(valor) && valor.length > 0 ? { valor } : 'Agregue al menos un gasto.';
     case 'lineas': {
       const lineas = revisarLineas(valor);
       return typeof lineas === 'string' ? lineas : { valor: lineas };
@@ -229,7 +232,7 @@ export function valoresDeBorrador(valores: Valores): Valores | null {
       (v) => v === null || (['string', 'number'].includes(typeof v) && String(v).length <= 2000),
     );
   return entradas.every(([clave, valor]) =>
-    clave === 'lineas' && Array.isArray(valor)
+    (clave === 'lineas' || clave === 'gastos') && Array.isArray(valor)
       ? valor.length <= MAXIMO_LINEAS && valor.every(linea)
       : clave.length <= 50 && aceptable(valor),
   )

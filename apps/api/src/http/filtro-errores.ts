@@ -2,7 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@n
 import { ApiProperty } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AuditoriaService } from '../modules/auditoria';
-import { ErrorApi, ErrorDeAcceso } from '../shared/errores';
+import { DemasiadasPeticiones, ErrorApi, ErrorDeAcceso } from '../shared/errores';
 import { origenDe, type Peticion } from '../shared/peticion';
 
 /** Formato único de error (HU-077 CA4). */
@@ -47,6 +47,15 @@ export class FiltroErrores implements ExceptionFilter {
       const detalle = error instanceof Error ? error.stack?.split('\n').slice(1).join('\n') : '';
       const nombre = error instanceof Error ? error.name : typeof error;
       this.log.error(`${peticion.correlacionId} ${nombre}\n${detalle ?? ''}`);
+    }
+
+    if (error instanceof DemasiadasPeticiones) {
+      respuesta.setHeader('Retry-After', String(DemasiadasPeticiones.REINTENTAR_EN_SEG));
+    }
+    try {
+      await peticion.alResponder?.(estado, codigo);
+    } catch {
+      this.log.error(`${peticion.correlacionId} No se pudo anotar la llamada`);
     }
 
     respuesta

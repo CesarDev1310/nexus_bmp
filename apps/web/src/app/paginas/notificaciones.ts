@@ -10,7 +10,7 @@ import { Paginador } from '../ui/paginador';
 interface Notificacion {
   id: string;
   titulo: string;
-  solicitudId: string | null;
+  enlace: string | null;
   creada: string;
   leidaEn: string | null;
 }
@@ -40,7 +40,7 @@ interface Notificacion {
               <p class="text-sm text-slate-600">{{ aviso.creada | fecha }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              @if (aviso.solicitudId) {
+              @if (aviso.enlace) {
                 <button
                   type="button"
                   class="boton-secundario"
@@ -105,6 +105,6 @@ export class Notificaciones {
   /** La pantalla de destino revalida el permiso y, sin acceso, lo dice sin revelar datos. */
   protected async abrir(aviso: Notificacion): Promise<void> {
     if (!aviso.leidaEn) await this.marcar(aviso);
-    await this.router.navigate(['/solicitudes', aviso.solicitudId]);
+    await this.router.navigateByUrl(aviso.enlace ?? '/');
   }
 }

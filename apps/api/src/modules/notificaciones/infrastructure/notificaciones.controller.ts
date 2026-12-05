@@ -17,6 +17,7 @@ class NotificacionDto {
   @ApiProperty() tipo!: string;
   @ApiProperty() titulo!: string;
   @ApiProperty({ nullable: true, type: String }) solicitudId!: string | null;
+  @ApiProperty({ nullable: true, type: String }) enlace!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) creada!: Date;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) leidaEn!: Date | null;
 }

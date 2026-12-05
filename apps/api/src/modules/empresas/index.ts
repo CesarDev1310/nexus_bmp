@@ -1,5 +1,6 @@
 export { EmpresasModule } from './empresas.module';
 export { ProcesosDeEmpresa } from './application/procesos';
+export { ConsumoDeEmpresa, type Limites, type Usuarios } from './application/consumo';
 export {
   type CambiosEmpresa,
   type EmpresaRegistrada,

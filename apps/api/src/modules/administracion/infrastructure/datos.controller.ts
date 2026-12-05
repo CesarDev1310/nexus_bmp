@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   StreamableFile,
 } from '@nestjs/common';
@@ -18,23 +19,41 @@ import {
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsIn, IsInt, IsISO8601, Max, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { Fecha, Recortar, Texto } from '../../../shared/dto';
+import { ConsultaPaginada, type Pagina, RespuestaPaginada } from '../../../shared/paginacion';
 import { RecursoNoEncontrado } from '../../../shared/errores';
 import { IdRuta } from '../../../shared/parametros';
 import { origenDe, type Peticion } from '../../../shared/peticion';
 import { Acceso, type ContextoAcceso, Requiere } from '../../accesos';
 import { TIPO_ARCHIVO } from '../../exportaciones';
+import { MODULOS, type Modulo } from '../../empresas';
 import { Publico, SesionCuenta, type SesionValidada, SoloPlataforma } from '../../identidad';
 import { DatosPersonalesService } from '../application/datos-personales.service';
 import { PaquetesService, type VistaPaquete } from '../application/paquetes.service';
+import { type ConsumoEmpresa, type MiPlan, PlanesService } from '../application/planes.service';
+import type { Movimiento, Plan } from '../application/repositorio-plataforma';
 import { SuscripcionesService, type VistaSuscripcion } from '../application/suscripciones.service';
 import { ESTADOS_SUSCRIPCION } from '../domain/suscripcion';
 import { VersionSuscripcionDto } from './version.dto';
 
 class SuscripcionNuevaDto {
-  @Texto()
-  plan!: string;
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all', { message: 'Elija un plan.' })
+  planId!: string;
 
   @Fecha()
   inicio!: string;
@@ -48,8 +67,83 @@ class RenovacionDto extends VersionSuscripcionDto {
   fin!: string;
 }
 
+class CambioPlanDto extends VersionSuscripcionDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all', { message: 'Elija un plan.' })
+  planId!: string;
+}
+
+class PlanNuevoDto {
+  @Texto()
+  nombre!: string;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 1 })
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Ingrese un número entero o deje sin límite.' })
+  @Min(1)
+  @Max(1_000_000)
+  maxUsuarios!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 1 })
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Ingrese un número entero o deje sin límite.' })
+  @Min(1)
+  @Max(100_000_000)
+  maxAlmacenamientoMb!: number | null;
+
+  @ApiProperty({ enum: MODULOS, isArray: true })
+  @IsArray()
+  @ArrayMaxSize(MODULOS.length)
+  @IsIn(MODULOS, { each: true, message: 'Módulo desconocido.' })
+  modulos!: Modulo[];
+
+  @ApiProperty()
+  @IsBoolean()
+  activo!: boolean;
+}
+
+class PlanEdicionDto extends PlanNuevoDto {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  version!: number;
+}
+
+class PlanDto extends PlanEdicionDto {
+  @ApiProperty() id!: string;
+}
+
+class AvisosCambioDto {
+  @ApiProperty({ type: [String] }) avisos!: string[];
+}
+
+class MovimientoDto {
+  @ApiProperty() suscripcionId!: string;
+  @ApiProperty() accion!: string;
+  @ApiProperty() plan!: string;
+  @ApiProperty({ format: 'date' }) inicio!: string;
+  @ApiProperty({ format: 'date' }) fin!: string;
+  @ApiProperty() usuarioId!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) fecha!: Date;
+}
+
+class ConsumoEmpresaDto {
+  @ApiProperty() empresaId!: string;
+  @ApiProperty() nombre!: string;
+  @ApiProperty() estado!: string;
+  @ApiProperty({ type: String, nullable: true }) plan!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) maxUsuarios!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) maxAlmacenamientoMb!: number | null;
+  @ApiProperty() usuariosActivos!: number;
+  @ApiProperty() usuariosInvitados!: number;
+  @ApiProperty() almacenamientoBytes!: number;
+  @ApiProperty({ type: [String] }) modulos!: Modulo[];
+  @ApiProperty({ type: String, format: 'date-time' }) corte!: Date;
+}
+
 class SuscripcionDto {
   @ApiProperty() id!: string;
+  @ApiProperty({ type: String, nullable: true }) planId!: string | null;
   @ApiProperty() plan!: string;
   @ApiProperty({ format: 'date' }) inicio!: string;
   @ApiProperty({ format: 'date' }) fin!: string;
@@ -117,7 +211,70 @@ export class PlataformaDatosController {
   constructor(
     private readonly suscripciones: SuscripcionesService,
     private readonly paquetes: PaquetesService,
+    private readonly planes: PlanesService,
   ) {}
+
+  @Get('planes')
+  @ApiOkResponse({ type: [PlanDto] })
+  catalogo(): Promise<Plan[]> {
+    return this.planes.listar();
+  }
+
+  @Post('planes')
+  @ApiCreatedResponse()
+  async crearPlan(
+    @SesionCuenta() sesion: SesionValidada,
+    @Body() datos: PlanNuevoDto,
+    @Req() peticion: Peticion,
+  ): Promise<{ id: string }> {
+    return { id: await this.planes.crear(sesion.usuarioId, datos, origenDe(peticion)) };
+  }
+
+  @Put('planes/:id')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  editarPlan(
+    @SesionCuenta() sesion: SesionValidada,
+    @IdRuta('plan') id: string,
+    @Body() { version, ...datos }: PlanEdicionDto,
+    @Req() peticion: Peticion,
+  ): Promise<void> {
+    return this.planes.editar(sesion.usuarioId, id, version, datos, origenDe(peticion));
+  }
+
+  @Get('consumo')
+  @RespuestaPaginada(ConsumoEmpresaDto)
+  consumo(@Query() consulta: ConsultaPaginada): Promise<Pagina<ConsumoEmpresa>> {
+    return this.planes.consumos(consulta);
+  }
+
+  @Get('empresas/:id/suscripciones/historial')
+  @ApiOkResponse({ type: [MovimientoDto] })
+  historial(@IdEmpresa() id: string): Promise<Movimiento[]> {
+    return this.suscripciones.historial(id);
+  }
+
+  @Post('empresas/:id/suscripciones/:suscripcionId/plan')
+  @HttpCode(200)
+  @ApiOkResponse({ type: AvisosCambioDto })
+  async cambiarPlan(
+    @SesionCuenta() sesion: SesionValidada,
+    @IdEmpresa() id: string,
+    @IdSuscripcion() suscripcionId: string,
+    @Body() { version, planId }: CambioPlanDto,
+    @Req() peticion: Peticion,
+  ): Promise<AvisosCambioDto> {
+    return {
+      avisos: await this.suscripciones.cambiarPlan(
+        sesion.usuarioId,
+        id,
+        suscripcionId,
+        version,
+        planId,
+        origenDe(peticion),
+      ),
+    };
+  }
 
   @Get('empresas/:id/suscripciones')
   @ApiOkResponse({ type: [SuscripcionDto] })
@@ -296,5 +453,19 @@ export class DatosPersonalesController {
     @Req() peticion: Peticion,
   ): Promise<void> {
     return this.datos.suprimir(acceso, id, datos, origenDe(peticion));
+  }
+}
+
+/** HU-051: la empresa consulta su plan y su consumo. */
+@ApiTags('empresa')
+@Controller('empresa/plan')
+export class MiPlanController {
+  constructor(private readonly planes: PlanesService) {}
+
+  @Get()
+  @Requiere('configuracion', 'consultar')
+  @ApiOkResponse()
+  consultar(@Acceso() acceso: ContextoAcceso): Promise<MiPlan> {
+    return this.planes.miPlan(acceso.empresaId);
   }
 }

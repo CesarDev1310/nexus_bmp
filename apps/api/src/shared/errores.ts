@@ -63,6 +63,9 @@ export class ConflictoVersion extends Conflicto {
 }
 
 export class DemasiadasPeticiones extends ErrorApi {
+  /** La ventana de todos los límites es de un minuto. */
+  static readonly REINTENTAR_EN_SEG = 60;
+
   constructor() {
     super(429, 'DEMASIADAS_PETICIONES', 'Demasiadas peticiones. Intente en un minuto.');
   }

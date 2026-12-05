@@ -29,7 +29,11 @@ export const puedeCerrarse = (estado: EstadoSolicitud): boolean =>
   estado === 'Aprobada' || estado === 'Rechazada';
 
 /** Tipos que trae la plataforma, con formulario fijo. */
-export type Sistema = 'compra' | 'gasto';
+export type Sistema = 'compra' | 'gasto' | 'rendicion';
+
+/** Los gastos y sus rendiciones no se cierran ni los anula un administrador (sección 4.2). */
+export const esDeGastos = (sistema: Sistema | null | undefined): boolean =>
+  sistema === 'gasto' || sistema === 'rendicion';
 
 export interface TipoSolicitud {
   id: string;
@@ -117,7 +121,9 @@ export type TipoEvento =
   | 'aprobadores'
   | 'vencimiento'
   | 'cierre'
-  | 'modificacion_cerrada';
+  | 'modificacion_cerrada'
+  /** Un gasto cambió de estado junto con su rendición (HU-032). */
+  | 'rendicion';
 
 export interface Evento {
   tipo: TipoEvento;

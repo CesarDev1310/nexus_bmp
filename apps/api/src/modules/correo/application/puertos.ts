@@ -35,6 +35,21 @@ export interface CorreoPendiente extends Mensaje {
   intentos: number;
 }
 
+export const ESTADOS_ENVIO = ['Pendiente', 'Enviado', 'Fallido', 'Omitido'] as const;
+export type EstadoEnvio = (typeof ESTADOS_ENVIO)[number];
+
+/** HU-065 CA2: un envío, sin su contenido. */
+export interface Envio {
+  id: string;
+  destinatario: string;
+  asunto: string;
+  estado: EstadoEnvio;
+  intentos: number;
+  causa: string | null;
+  creado: Date;
+  enviado: Date | null;
+}
+
 export interface ResumenCola {
   pendientes: number;
   fallidos: number;
@@ -62,4 +77,12 @@ export abstract class RepositorioCorreo {
   /** HU-073: borra la dirección y el contenido de lo dirigido a esa persona. */
   abstract anonimizar(trx: Transaccion, destinatario: string): Promise<void>;
   abstract resumen(trx: Transaccion): Promise<ResumenCola>;
+  /** La cola no tiene RLS: se filtra siempre por la empresa de la sesión. */
+  abstract envios(
+    trx: Transaccion,
+    empresaId: string,
+    estado: EstadoEnvio | undefined,
+    limite: number,
+    desde: number,
+  ): Promise<{ elementos: Envio[]; total: number }>;
 }

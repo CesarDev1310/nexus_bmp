@@ -6,10 +6,11 @@ import type { OrigenPeticion } from '../../../shared/peticion';
 import { Reloj } from '../../../shared/reloj';
 import type { ContextoAcceso } from '../../accesos';
 import { type Accion, AuditoriaService, type Detalle } from '../../auditoria';
-import type { TipoAviso } from '../../notificaciones';
+import type { TipoAvisoSolicitud } from '../../notificaciones';
 import { etapasDeRuta } from '../domain/flujo';
-import type {
-  Etapa,
+import {
+  esDeGastos,
+  type Etapa,
   EstadoEtapa,
   EstadoSolicitud,
   Evento,
@@ -26,7 +27,7 @@ const MINIMO_COMENTARIO = 10;
 
 const EFECTOS: Record<
   Resultado,
-  { etapa: EstadoEtapa; accion: Accion; solicitud: EstadoSolicitud; aviso: TipoAviso }
+  { etapa: EstadoEtapa; accion: Accion; solicitud: EstadoSolicitud; aviso: TipoAvisoSolicitud }
 > = {
   aprobacion: {
     etapa: 'Aprobada',
@@ -167,7 +168,7 @@ export class DecisionesService {
       const permitido = await this.comoAdministrador(trx, acceso, id);
       const { solicitud, etapa } = this.vigente(permitido, version);
       const tipo = await this.tipos.buscar(trx, solicitud.tipoId);
-      if (tipo?.sistema === 'gasto') throw noAplicaAUnGasto();
+      if (esDeGastos(tipo?.sistema)) throw noAplicaAUnGasto();
       const ahora = this.reloj.ahora();
       await this.repositorio.actualizarEtapa(trx, etapa.id, { estado: 'Anulada' });
       const anulada = await this.repositorio.actualizar(

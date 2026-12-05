@@ -101,6 +101,12 @@ export class AccesoService {
     return this.tiene(modulo) && !!this.acceso()?.permisos[`${modulo}.${operacion}`];
   }
 
+  /** Los presupuestos son por área: con alcance propio no hay ninguno que ver (HU-033). */
+  vePresupuestos(): boolean {
+    const alcance = this.acceso()?.permisos['gastos.consultar'];
+    return this.tiene('gastos') && (alcance === 'area' || alcance === 'empresa');
+  }
+
   private limpiar(): void {
     this.carga = null;
     this.acceso.set(null);

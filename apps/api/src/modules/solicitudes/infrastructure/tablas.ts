@@ -21,7 +21,7 @@ export interface Tablas {
     activo: Generated<boolean>;
     version_actual: Generated<number>;
     flujo_actual: number | null;
-    sistema: Generated<'compra' | 'gasto' | null>;
+    sistema: Generated<'compra' | 'gasto' | 'rendicion' | null>;
     creado_por: string | null;
     fecha_creacion: Date;
     modificado_por: string | null;

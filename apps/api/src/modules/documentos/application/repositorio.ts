@@ -1,5 +1,11 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
-import type { Documento, EntidadTipo, VersionDocumento } from '../domain/documento';
+import type {
+  AvisoDeVencimiento,
+  Documento,
+  EntidadTipo,
+  Vencimiento,
+  VersionDocumento,
+} from '../domain/documento';
 
 export interface Visibilidad {
   usuarioId: string;
@@ -46,6 +52,21 @@ export abstract class RepositorioDocumentos {
     tipos: readonly EntidadTipo[],
   ): Promise<{ tipo: EntidadTipo; id: string }[]>;
   abstract contarDeEntidad(trx: Transaccion, tipo: EntidadTipo, id: string): Promise<number>;
+  /** Una fecha nueva reinicia los avisos (HU-035 CA2). */
+  abstract guardarVencimiento(
+    trx: Transaccion,
+    documento: Documento,
+    vencimiento: Vencimiento,
+    actorId: string,
+    ahora: Date,
+  ): Promise<void>;
+  /** Activos con fecha y algún aviso sin enviar. */
+  abstract conVencimientoPendiente(trx: Transaccion, hasta: string): Promise<Documento[]>;
+  /** Activos que ya avisaron y siguen con la misma fecha. */
+  abstract avisados(trx: Transaccion): Promise<Documento[]>;
+  abstract marcarAvisado(trx: Transaccion, id: string, aviso: AvisoDeVencimiento): Promise<void>;
+  /** Lo que ocupan las versiones de la empresa (HU-070). */
+  abstract bytes(trx: Transaccion): Promise<number>;
   abstract insertarVersion(
     trx: Transaccion,
     empresaId: string,

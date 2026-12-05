@@ -14,6 +14,7 @@ import { RepositorioEmpresas } from '../../empresas';
 import { DirectorioService } from '../../organizacion';
 import { estaVencida, etapasDeRuta } from '../domain/flujo';
 import {
+  esDeGastos,
   type Adjunto,
   editable,
   puedeCerrarse,
@@ -22,6 +23,7 @@ import {
   type TipoEvento,
 } from '../domain/solicitud';
 import { EtapasService } from './etapas.service';
+import { TiposDeSistema } from './tipos-de-sistema';
 import {
   esAdministrador,
   type Permitido,
@@ -194,6 +196,7 @@ export class ConsultasService {
     private readonly directorio: DirectorioService,
     private readonly empresas: RepositorioEmpresas,
     private readonly etapas: EtapasService,
+    private readonly sistemas: TiposDeSistema,
   ) {}
 
   listar(
@@ -357,7 +360,12 @@ export class ConsultasService {
           de: (e.detalle.de ?? []).map((p) => nombres.persona(p)),
           a: (e.detalle.a ?? []).map((p) => nombres.persona(p)),
         })),
-        acciones: this.acciones(acceso, permitido, tipo?.sistema === 'gasto'),
+        acciones: this.acciones(
+          acceso,
+          permitido,
+          esDeGastos(tipo?.sistema),
+          (await this.sistemas.retenida(trx, tipo?.sistema ?? null, id)) !== null,
+        ),
         soloLectura: instantanea !== null,
       };
     });
@@ -410,16 +418,21 @@ export class ConsultasService {
   }
 
   /** Orienta a la interfaz; cada operación vuelve a autorizarse. */
-  private acciones(acceso: ContextoAcceso, permitido: Permitido, esGasto: boolean): Acciones {
+  private acciones(
+    acceso: ContextoAcceso,
+    permitido: Permitido,
+    esGasto: boolean,
+    retenida: boolean,
+  ): Acciones {
     const { solicitud, etapa, esAutor, esAprobador, esAdministrador: admin } = permitido;
     if (permitido.instantanea) return NINGUNA;
     const autorActivo = esAutor && acceso.efectivos.permisos.has('solicitudes.editar');
     const enRevision = solicitud.estado === 'En revisión' && etapa !== null;
     return {
       editar: autorActivo && editable(solicitud.estado),
-      enviar: autorActivo && solicitud.estado === 'Borrador',
-      reenviar: autorActivo && solicitud.estado === 'Observada',
-      cancelar: autorActivo && editable(solicitud.estado),
+      enviar: autorActivo && !retenida && solicitud.estado === 'Borrador',
+      reenviar: autorActivo && !retenida && solicitud.estado === 'Observada',
+      cancelar: autorActivo && !retenida && editable(solicitud.estado),
       decidir: enRevision && esAprobador && !esAutor && !acceso.efectivos.auditorPuro,
       // Un gasto solo se anula una vez aprobado, desde su módulo, y no se cierra (HU-062).
       anular: enRevision && admin && !esGasto,

@@ -1,7 +1,8 @@
 import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { CONFIGURACION, type Configuracion } from '../shared/configuracion';
 import { ErrorApi, ErrorValidacion } from '../shared/errores';
-import type { Peticion } from '../shared/peticion';
+import { CON_CREDENCIAL, type Peticion } from '../shared/peticion';
 
 export const CABECERA_CSRF = 'x-nexus-csrf';
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -21,12 +22,19 @@ function contieneEmpresaId(valor: unknown, profundidad = 0): boolean {
  */
 @Injectable()
 export class ProteccionGuard implements CanActivate {
-  constructor(@Inject(CONFIGURACION) private readonly configuracion: Configuracion) {}
+  constructor(
+    @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
+    private readonly reflector: Reflector,
+  ) {}
 
   canActivate(contexto: ExecutionContext): boolean {
     const peticion = contexto.switchToHttp().getRequest<Peticion>();
 
-    if (!METODOS_SEGUROS.has(peticion.method)) {
+    const conCredencial = this.reflector.getAllAndOverride<boolean>(CON_CREDENCIAL, [
+      contexto.getHandler(),
+      contexto.getClass(),
+    ]);
+    if (!conCredencial && !METODOS_SEGUROS.has(peticion.method)) {
       const origen = peticion.headers.origin;
       if (
         peticion.headers[CABECERA_CSRF] !== '1' ||

@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { empresaDe, TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import { Reloj } from '../../../shared/reloj';
 import { type Calendario, RepositorioEmpresas, sumarHabil, tiempoHabil } from '../../empresas';
+import type { Pendiente } from '../../notificaciones';
 import { DirectorioService } from '../../organizacion';
 import { AvisosService } from './avisos.service';
 import { EtapasService } from './etapas.service';
@@ -34,6 +35,40 @@ export class PlazosService {
         await this.etapas.repartirDelegadas(trx);
       });
     }
+  }
+
+  /** HU-065: las etapas que esperan decisión y, aparte, las que además ya vencieron. */
+  async pendientes(trx: Transaccion, vencidas: boolean): Promise<Pendiente[]> {
+    const pendientes: Pendiente[] = [];
+    for (const etapa of await this.repositorio.etapasActivas(trx)) {
+      const desde = vencidas ? etapa.vencidaNotificadaEn : etapa.inicio;
+      const solicitud = desde ? await this.repositorio.buscar(trx, etapa.solicitudId) : null;
+      if (!desde || solicitud?.estado !== 'En revisión') continue;
+      const destinatarios = (await this.etapas.efectivos(trx, solicitud, etapa)).map(
+        (e) => e.usuarioId,
+      );
+      const tipo = vencidas ? 'vencida' : 'por_aprobar';
+      pendientes.push({
+        clave: etapa.id,
+        desde,
+        aviso: { ...(await this.avisos.contenido(trx, solicitud, tipo)), destinatarios },
+      });
+    }
+    return pendientes;
+  }
+
+  /** HU-049 CA2: las etapas abiertas que tienen fecha de vencimiento. */
+  async conVencimiento(
+    trx: Transaccion,
+  ): Promise<{ etapaId: string; codigo: string; venceEn: Date }[]> {
+    const plazos: { etapaId: string; codigo: string; venceEn: Date }[] = [];
+    for (const etapa of await this.repositorio.etapasActivas(trx)) {
+      if (!etapa.venceEn) continue;
+      const solicitud = await this.repositorio.buscar(trx, etapa.solicitudId);
+      if (solicitud?.estado !== 'En revisión' || !solicitud.codigo) continue;
+      plazos.push({ etapaId: etapa.id, codigo: solicitud.codigo, venceEn: etapa.venceEn });
+    }
+    return plazos;
   }
 
   /** HU-004 CA3: los plazos continúan donde quedaron al pausar. */

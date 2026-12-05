@@ -22,6 +22,15 @@ export interface Tarea {
   version: number;
 }
 
+export interface TareaPorAvisar {
+  id: string;
+  titulo: string;
+  fechaLimite: string;
+  responsableId: string;
+  avisadaPorVencer: string | null;
+  avisadaVencida: string | null;
+}
+
 export interface Comentario {
   id: string;
   autorId: string;
@@ -87,6 +96,17 @@ export abstract class RepositorioTareas {
   /** Sección 2.2, procesos abiertos; con un área, solo las suyas. */
   abstract contarAbiertas(trx: Transaccion, areaId?: string): Promise<number>;
   abstract abiertasDe(trx: Transaccion, responsableId: string): Promise<string[]>;
+  /** Abiertas, con responsable y que vencen ese día o antes. */
+  abstract porAvisar(trx: Transaccion, hoy: string): Promise<TareaPorAvisar[]>;
+  abstract abiertasConPlazo(
+    trx: Transaccion,
+  ): Promise<{ id: string; titulo: string; fechaLimite: string }[]>;
+  abstract marcarAvisada(
+    trx: Transaccion,
+    id: string,
+    aviso: 'por_vencer' | 'vencida',
+    clave: string,
+  ): Promise<void>;
   /** HU-073: lo que la persona escribió. */
   abstract escritoPor(
     trx: Transaccion,

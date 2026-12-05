@@ -19,6 +19,7 @@ import {
   diferencias,
 } from '../../auditoria';
 import {
+  ConsumoDeEmpresa,
   datoInvalido,
   type DatosEmpresa,
   type Empresa,
@@ -74,6 +75,7 @@ export class PlataformaService {
     private readonly usuarios: UsuariosService,
     private readonly cuentas: CuentasService,
     private readonly auditoria: AuditoriaService,
+    private readonly consumo: ConsumoDeEmpresa,
   ) {}
 
   async listar(consulta: ConsultaPaginada): Promise<Pagina<Empresa>> {
@@ -211,6 +213,10 @@ export class PlataformaService {
     await this.db.enEmpresa(id, async (trx) => {
       const actual = await this.buscar(trx, id, true);
       const ordenados = MODULOS.filter((m) => modulos.includes(m));
+      await this.consumo.exigirModulos(
+        trx,
+        ordenados.filter((m) => !actual.modulos.includes(m)),
+      );
       await this.empresas.actualizar(
         trx,
         id,

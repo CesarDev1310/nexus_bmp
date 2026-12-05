@@ -1,9 +1,9 @@
 # NEXUS Business Management Platform
 
 Plataforma SaaS multiempresa. Los requerimientos y las historias de usuario están en `proyecto/`.
-Estado: **fases R0, R1 y R2** construidas. Lo que falta comprobar está en
-`docs/verificaciones-diferidas.md`; los resultados, en `docs/resultados-r1.md` y
-`docs/resultados-r2.md`.
+Estado: **fases R0 a R3** construidas. Lo que falta comprobar está en
+`docs/verificaciones-diferidas.md`; los resultados, en `docs/resultados-r2.md` y
+`docs/resultados-r3.md`. La API pública se describe en `docs/api-publica.md`.
 
 ## Qué incluye
 
@@ -15,8 +15,14 @@ Estado: **fases R0, R1 y R2** construidas. Lo que falta comprobar está en
   correo, panel, indicadores y exportación.
 - Compras: centros de costo, proveedores, solicitud de compra y órdenes.
 - Gastos: categorías, registro y aprobación sobre el motor de solicitudes.
-- Documentos y tareas.
-- Reportes de compras, gastos y tareas.
+- Inventario: almacenes, productos, movimientos, activos y mantenimientos.
+- Compras y gastos ampliados: cotizaciones, recepciones, rendiciones y presupuestos.
+- Documentos (con vencimientos) y tareas.
+- Planes, límites y consumo por empresa.
+- Avisos, recordatorios y reglas de automatización.
+- Integraciones: credenciales, API pública, webhooks y conectores de Microsoft 365 y Google
+  Workspace (probados solo contra un simulador).
+- Reportes de compras, gastos, tareas e inventario, y tendencias en PDF.
 - Operación: salud, métricas, alertas y respaldos cifrados.
 
 ## Requisitos
@@ -37,6 +43,9 @@ npm run dev:web       # http://localhost:4200  (en otra terminal)
 ```
 
 Si ya tenía una copia anterior: repita `setup:env`, `db:migrate` y `db:seed`, y reinicie la API.
+
+Los conectores de oficina quedan apagados hasta definir las variables `OFICINA_*` (ver
+`.env.example`).
 
 Sin ClamAV, ponga `ANTIVIRUS_MODO=simulado` en `.env`: solo detecta el archivo de prueba EICAR.
 
@@ -81,7 +90,8 @@ Procedimientos completos, incluida la prueba de carga: `docs/procedimientos.md`.
 apps/api/src/shared/    configuración, base de datos, archivos, correo, tareas y errores
 apps/api/src/modules/   accesos, administracion, auditoria, correo, empresas, identidad,
                         notificaciones, operacion, organizacion, solicitudes, compras,
-                        gastos, documentos, tareas, exportaciones
+                        gastos, documentos, tareas, exportaciones, inventario,
+                        automatizaciones, integraciones, analitica
 apps/api/migrations/    SQL: roles, RLS y esquema
 apps/web/               Angular + Tailwind
 infra/                  roles de base de datos, imágenes y Caddy

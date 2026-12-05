@@ -9,6 +9,8 @@ import { FechaPipe } from '../nucleo/formato';
 import { SesionService } from '../sesion/sesion.service';
 import { Campo } from '../ui/campo';
 import { Mensajes } from '../ui/mensajes';
+import { Desviaciones } from './gastos/desviaciones';
+import { StockMinimo } from './inventario/stock-minimo';
 import type { Referencia } from './solicitudes/modelos';
 
 interface Resumen {
@@ -40,13 +42,20 @@ type Filtros = Partial<Record<(typeof FILTROS)[number], string>>;
  */
 @Component({
   selector: 'app-inicio',
-  imports: [FormsModule, RouterLink, FechaPipe, Campo, Mensajes],
+  imports: [FormsModule, RouterLink, FechaPipe, Campo, Mensajes, StockMinimo, Desviaciones],
   template: `
     @if (sesion.sesion(); as actual) {
       <h1 class="titulo">Hola, {{ actual.usuario.nombres }} {{ actual.usuario.apellidos }}</h1>
       <p class="mt-1 break-words text-slate-700">{{ actual.usuario.correo }}</p>
     }
     <app-mensajes [envio]="envio" />
+
+    @if (acceso.puede('inventario')) {
+      <app-stock-minimo class="mt-6" />
+    }
+    @if (acceso.vePresupuestos()) {
+      <app-desviaciones class="mt-6" />
+    }
 
     @if (!acceso.tiene('solicitudes')) {
       <p class="tarjeta mt-6">Todavía no hay módulos disponibles.</p>

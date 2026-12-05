@@ -9,6 +9,7 @@ export interface Notificacion {
   tipo: TipoAviso;
   titulo: string;
   solicitudId: string | null;
+  enlace: string | null;
   creada: Date;
   leidaEn: Date | null;
 }
@@ -18,6 +19,7 @@ export interface NotificacionNueva {
   tipo: TipoAviso;
   titulo: string;
   solicitudId: string | null;
+  enlace: string | null;
   claveEvento: string;
   creada: Date;
 }

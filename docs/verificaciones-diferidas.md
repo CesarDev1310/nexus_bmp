@@ -1,6 +1,6 @@
 # Verificaciones diferidas (sección 10 del catálogo)
 
-La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al construir R2
+La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al construir R3
 (2026-12-05).
 
 ## Bloquean el lanzamiento
@@ -18,6 +18,9 @@ La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al c
 | HU-086 CA5 | Dos superadministradores reales activos | Se comprueba con `superadmin -- --verificar` |
 | HU-080 CA4 | Proveedor de mensajes de texto | No se eligió; en producción no se generan paquetes |
 | HU-073 CA3 | Designar responsables y validar plazos legales | Lo decide la empresa operadora |
+| HU-049 CA1 y CA2 | Conectores contra Microsoft 365 y Google Workspace reales | Falta registrar una aplicación OAuth en cada proveedor; solo probados contra un simulador |
+| HU-068 CA1 | Entorno de pruebas de la API pública | Requiere un despliegue |
+| HU-048 CA1 | Secretos en un gestor de secretos | Mismo motivo que HU-077 CA5; las claves se guardan resumidas y los secretos cifrados |
 | TC-174 | Flujo en Firefox y Safari | No se descargaron esos navegadores |
 | TC-174 | Revisión manual de accesibilidad | Solo reglas automáticas (axe) en las pantallas recorridas |
 
@@ -30,18 +33,29 @@ La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al c
 | TC-118 | Una carga interrumpida no deja registro en la base | Que tampoco quede un archivo en el almacén |
 | HU-034 CA4 | Antimalware real comprobado a mano (limpio, 10 MB, EICAR) | En la CI corre el simulado |
 | HU-077 CA5 | TLS entre navegador y proxy | TLS interno hacia la API y la base |
-| CI | Los pasos se ejecutan en local | La CI de R1 no se ha ejecutado: no se subió el código |
-| Imágenes | La de R0 se construyó en la CI | Las de R1 no se construyeron |
+| CI | Los pasos se ejecutan en local | La CI de R1, R2 y R3 no se ha ejecutado: no se subió el código |
+| Imágenes | La de R0 se construyó en la CI | Las de R1 a R3 no se construyeron |
 | HU-080 CA1 | Paquete de una empresa pequeña | Se arma en memoria: falta probarlo con volumen |
-| R2 | Criterios de aceptación con pruebas propias | No hay casos de QA escritos para R2 |
+| R2 y R3 | Criterios de aceptación con pruebas propias | No hay casos de QA escritos para estas fases |
+| HU-049 CA1 | Desconectar borra los tokens; con Google además los revoca | Microsoft no permite revocar el permiso de una sola aplicación |
+| HU-068 CA3 | Versión en la ruta y prueba del contrato publicado | El aviso con 90 días es un procedimiento, no código |
+| HU-081 CA1 y CA2 | Firma, reintentos y destinos validados con un transporte simulado | Una entrega a un destino externo real |
 
 ## Pasan a fases posteriores
 
 | Origen | Parte pendiente | Se verifica con |
 |---|---|---|
 | HU-046 CA1 | Eventos de cada capacidad nueva | La historia que la cree |
-| HU-025 CA6 | Cierre con saldo de una orden recibida en parte | HU-027 (R3) |
 | HU-005 CA4 | Cachés (hoy no hay) | La historia que agregue una |
+
+## Cerradas al construir R3
+
+| Origen | Comprobado con |
+|---|---|
+| HU-004 CA3 | Una empresa suspendida conserva sus automatizaciones y webhooks pendientes |
+| HU-006 CA3 | Los procesos abiertos de gastos incluyen las rendiciones |
+| HU-015 CA4 | Presupuestos en desviación y stock mínimo en el inicio |
+| HU-025 CA6 | Cierre con saldo tras una recepción parcial real |
 
 ## Antes de producción
 
@@ -50,6 +64,10 @@ La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al c
 - Ampliar la lista de contraseñas comprometidas con `PASSWORDS_COMPROMETIDAS_ARCHIVO`; la incluida
   es corta.
 - El antimalware reintenta sin límite; tras 5 intentos solo aparece como fallo en el monitoreo.
+- Las ejecuciones de reglas, las entregas de webhooks y los envíos de correo no se purgan (el
+  registro de integraciones sí: 90 días).
+- Varias tareas en segundo plano recorren las empresas una por una en cada vuelta (con 400 empresas,
+  unos 2 segundos cada una de las más lentas): medir con el volumen previsto.
 
 ## Interpretaciones por confirmar con el Product Owner
 
@@ -79,7 +97,7 @@ De R1:
 
 De R2:
 
-16. El plan de una suscripción es un texto libre: el catálogo de planes llega con HU-050.
+16. Las suscripciones anteriores al catálogo de planes (HU-050) conservan su plan como texto.
 17. Renovar solo procede desde Por vencer, Vencida o Suspendida, con una fecha de fin futura.
 18. Cerrar una solicitud requiere el permiso de editar solicitudes con alcance de empresa.
 19. Modificar una solicitud cerrada cambia asunto y campos, no los adjuntos.
@@ -106,8 +124,8 @@ De R2:
     empresa. Crear y cambiar proveedores y órdenes exige el permiso de compras en toda la empresa.
 34. Las órdenes en Borrador consumen cantidad aprobada (HU-025 CA7). La tolerancia se compara al
     emitir, en moneda base, y la emisión exige que la solicitud siga Aprobada y el proveedor activo.
-35. El cierre con saldo (HU-025 CA6) solo se prueba forzando el estado: las recepciones llegan con
-    HU-027 (R3), y entonces debe verificarse de extremo a extremo.
+35. El cierre con saldo (HU-025 CA6) solo procede tras recibir en parte (verificado en R3 con
+    HU-027).
 36. Un documento de una solicitud o de una orden exige, además del permiso de documentos, poder ver
     el registro. Quien conserva solo la copia de una decisión pasada (D-24) no ve sus documentos.
 37. La cuenta bancaria de un proveedor se guarda cifrada y nunca se devuelve completa: solo los
@@ -131,6 +149,64 @@ De R2:
     enviadas no aparecen. El periodo es el envío de la solicitud o la emisión de la orden (si no se
     emitió, su creación) y el responsable es quien pidió o quien creó la orden.
 47. El reporte de compras se arma en memoria, con el tope de exportación de 50,000 filas.
+
+De R3:
+
+48. Una empresa sin plan del catálogo no tiene límites. Los usuarios bloqueados ocupan plaza y el
+    almacenamiento suma adjuntos y versiones de documentos.
+49. Editar los límites de un plan afecta a quienes lo tienen contratado. Bajar de plan no
+    deshabilita módulos. Las empresas suspendidas no reciben avisos de consumo.
+50. Las existencias las ve quien consulta inventario. Con alcance de área, los activos se filtran
+    por el área de su responsable (además de los propios).
+51. Las ubicaciones de un almacén son una lista de textos y la de un activo es texto libre. No se
+    desactiva un almacén o producto con existencias; la unidad es fija y los decimales no bajan
+    después de un movimiento.
+52. Revertir un movimiento revierte la operación completa y no se puede revertir de nuevo. La alerta
+    de stock también se evalúa al fijar los límites; la reciben quienes tienen el rol de almacén o,
+    si no hay, los administradores.
+53. El costo de un mantenimiento va en moneda base y su fecha no puede ser futura. Un activo
+    asignado se devuelve antes de reasignarlo.
+54. Solo se cotiza una solicitud de compra aprobada, una cotización por proveedor y una elegida.
+    Pedirla queda registrado, no envía correo. Elegir exige adjunto, y justificación si hay una
+    vigente más barata. La comparación empieza con dos respondidas.
+55. Reciben compras o almacén; el producto se enlaza al recibir; la fecha no es futura ni anterior a
+    la emisión y una recepción no se edita. El historial de compras (HU-027 CA3) es el reporte de
+    compras filtrado.
+56. Una rendición es una solicitud de un tipo de la plataforma y necesita su flujo. Reúne gastos
+    propios en Borrador, que quedan retenidos; si se rechaza o cancela vuelven a Borrador. Cada
+    gasto recibe su código al enviarse por primera vez.
+57. El administrador no cierra ni anula rendiciones. «El mismo comprobante» es el mismo proveedor y
+    número entre rendiciones vigentes.
+58. Los presupuestos son anuales o mensuales y pueden coexistir. Los prepara quien crea y aprueba
+    gastos en toda la empresa y los aprueba solo el gerente, nunca el autor. Uno aprobado cambia
+    mediante un reemplazo.
+59. Los umbrales son 80 y 100 por defecto, con un aviso por cruce que se rearma al bajar. Con
+    presupuesto 0 no hay porcentaje y cualquier gasto los cruza. Avisan a finanzas y al jefe del
+    área.
+60. El vencimiento de un documento lo fija quien puede editarlo; los responsables son cualquier
+    integrante y renovar es cambiar la fecha. El nombre de un documento sensible no viaja en el
+    aviso.
+61. Una tarea vence al terminar el día de su fecha límite: el aviso de 24 horas sale ese día y el de
+    vencida, al siguiente. No se avisa la autoasignación ni las tareas asignadas solo a un área.
+62. Los recordatorios cubren cuatro eventos, vienen apagados y se reinician si el asunto cambia. El
+    registro de envíos es la cola de correo, sin el cuerpo. Los asuntos de correos que no son de una
+    solicitud no llevan nombres.
+63. En solicitudes, «actualización» es un cambio de datos posterior al envío. Una regla tiene una
+    acción y corre con los permisos de quien la guardó por última vez; solo se reintentan fallos
+    transitorios. «Iniciar flujo» crea y envía una solicitud, y falla si hay campos obligatorios.
+64. La clave de la API se guarda resumida y se muestra una vez; los secretos de webhooks y los
+    tokens se cifran con `APP_ENCRYPTION_KEY`. Una credencial actúa como quien la creó, limitada a
+    sus alcances, y deja de servir si esa persona pierde el permiso.
+65. La API pública v1 tiene cuatro operaciones (`docs/api-publica.md`). Un 429 indica `Retry-After:
+    60`. El webhook envía solo identificador, estado y código.
+66. Hay una conexión de oficina por empresa y por el buzón conectado salen solo los avisos
+    operativos. En producción sin aplicación OAuth registrada no se puede conectar (HU-079 CA4).
+67. El reporte de inventario reutiliza los listados y sus filtros. «Estado» es bajo mínimo, tipo de
+    movimiento o estado del activo; en activos el periodo es el alta y el área, la del responsable.
+68. Las tendencias muestran etapas decididas, cumplimiento, tiempo medio, gasto aprobado y compras
+    emitidas; una etapa cuenta en el mes en que empezó. Por defecto son 12 meses, y cada serie
+    aparece si el módulo está habilitado y se puede consultar. El PDF muestra lo mismo que la
+    pantalla.
 
 ## Excepción de seguridad abierta (2026-12-03)
 

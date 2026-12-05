@@ -14,8 +14,9 @@ import { Reloj } from '../../../shared/reloj';
 import { Planificador } from '../../../shared/tareas';
 import { type Accion, AuditoriaService, type Cambio, diferencias } from '../../auditoria';
 import { CorreoService } from '../../correo';
-import { type Empresa, RepositorioEmpresas } from '../../empresas';
+import { ConsumoDeEmpresa, type Empresa, RepositorioEmpresas } from '../../empresas';
 import { SuperadminService } from '../../identidad';
+import { excesos, MEGABYTE } from '../domain/plan';
 import {
   type AccionSuscripcion,
   DIAS_DE_AVISO,
@@ -25,7 +26,11 @@ import {
   restarDias,
 } from '../domain/suscripcion';
 import {
+  type AccionHistorial,
   type AvisoPlataforma,
+  type Movimiento,
+  type Plan,
+  RepositorioPlanes,
   RepositorioSuscripciones,
   type Suscripcion,
 } from './repositorio-plataforma';
@@ -48,6 +53,8 @@ export class SuscripcionesService implements OnModuleInit {
     private readonly correo: CorreoService,
     private readonly auditoria: AuditoriaService,
     private readonly planificador: Planificador,
+    private readonly planes: RepositorioPlanes,
+    private readonly consumo: ConsumoDeEmpresa,
     @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
   ) {}
 
@@ -66,23 +73,32 @@ export class SuscripcionesService implements OnModuleInit {
     });
   }
 
+  historial(empresaId: string): Promise<Movimiento[]> {
+    return this.db.enEmpresa(empresaId, async (trx) => {
+      await this.empresa(trx, empresaId);
+      return this.repositorio.historial(trx);
+    });
+  }
+
   registrar(
     actorId: string,
     empresaId: string,
-    datos: { plan: string; inicio: string; fin: string },
+    datos: { planId: string; inicio: string; fin: string },
     origen: OrigenPeticion,
   ): Promise<string> {
     this.exigirOrden(datos.inicio, datos.fin);
     const id = randomUUID();
     return this.db.enEmpresa(empresaId, async (trx) => {
       await this.empresa(trx, empresaId);
-      const nueva = { id, ...datos, situacion: null, version: 1 };
+      const plan = await this.planActivo(trx, datos.planId);
+      const nueva = { id, ...datos, plan: plan.nombre, situacion: null, version: 1 };
       if (!(await this.repositorio.insertar(trx, empresaId, nueva, actorId))) {
         throw new Conflicto(
           'YA_TIENE_SUSCRIPCION',
           'La empresa ya tiene una suscripción vigente. Renuévela o cancélela.',
         );
       }
+      await this.anotar(trx, empresaId, actorId, 'alta', nueva);
       await this.auditar(
         trx,
         empresaId,
@@ -109,6 +125,7 @@ export class SuscripcionesService implements OnModuleInit {
       this.exigirOrden(actual.inicio, fin);
       if (fin <= hoy) throw new ErrorValidacion('La nueva fecha de fin debe ser futura.', 'fin');
       await this.guardar(trx, actual, version, { fin, situacion: null }, actorId);
+      await this.anotar(trx, empresaId, actorId, 'renovacion', { ...actual, fin });
       await this.auditar(
         trx,
         empresaId,
@@ -132,6 +149,13 @@ export class SuscripcionesService implements OnModuleInit {
     const situacion = accion === 'suspender' ? 'Suspendida' : 'Cancelada';
     return this.transicion(empresaId, id, version, accion, async (trx, actual) => {
       await this.guardar(trx, actual, version, { situacion }, actorId);
+      await this.anotar(
+        trx,
+        empresaId,
+        actorId,
+        accion === 'suspender' ? 'suspension' : 'cancelacion',
+        actual,
+      );
       await this.auditar(
         trx,
         empresaId,
@@ -140,6 +164,61 @@ export class SuscripcionesService implements OnModuleInit {
         id,
         diferencias<Suscripcion>(actual, { ...actual, situacion }, ['situacion']),
         origen,
+      );
+    });
+  }
+
+  /**
+   * HU-050 CA4: pasar a un plan con menos cupo se permite; devuelve lo que queda en exceso, y las
+   * altas nuevas quedan bloqueadas hasta que el consumo quepa.
+   */
+  cambiarPlan(
+    actorId: string,
+    empresaId: string,
+    id: string,
+    version: number,
+    planId: string,
+    origen: OrigenPeticion,
+  ): Promise<string[]> {
+    return this.db.enEmpresa(empresaId, async (trx) => {
+      const empresa = await this.empresa(trx, empresaId);
+      const actual = (await this.repositorio.deEmpresa(trx)).find((s) => s.id === id);
+      if (!actual) throw new RecursoNoEncontrado('suscripcion', id);
+      if (actual.version !== version) throw new ConflictoVersion();
+      if (actual.situacion === 'Cancelada') {
+        throw new Conflicto(
+          'TRANSICION_INVALIDA',
+          'Una suscripción cancelada no admite esta acción.',
+        );
+      }
+      const plan = await this.planActivo(trx, planId);
+      if (plan.id === actual.planId) {
+        throw new ErrorValidacion('Elija un plan distinto del actual.', 'planId');
+      }
+      const cambio = { planId: plan.id, plan: plan.nombre };
+      await this.guardar(trx, actual, version, cambio, actorId);
+      await this.anotar(trx, empresaId, actorId, 'cambio', { ...actual, ...cambio });
+      await this.auditar(
+        trx,
+        empresaId,
+        actorId,
+        'suscripcion.plan',
+        id,
+        diferencias<Suscripcion>(actual, { ...actual, ...cambio }, ['plan']),
+        origen,
+      );
+      const { activos, invitados } = await this.consumo.usuarios(trx);
+      return excesos(
+        {
+          usuarios: activos + invitados,
+          bytes: await this.consumo.bytes(trx),
+          modulos: empresa.modulos,
+        },
+        {
+          maxUsuarios: plan.maxUsuarios,
+          maxBytes: plan.maxAlmacenamientoMb === null ? null : plan.maxAlmacenamientoMb * MEGABYTE,
+          modulos: plan.modulos,
+        },
       );
     });
   }
@@ -225,7 +304,7 @@ export class SuscripcionesService implements OnModuleInit {
     trx: Transaccion,
     actual: Suscripcion,
     version: number,
-    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion'>>,
+    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion' | 'planId' | 'plan'>>,
     actorId: string,
   ): Promise<void> {
     const guardado = await this.repositorio.actualizar(
@@ -237,6 +316,30 @@ export class SuscripcionesService implements OnModuleInit {
       this.reloj.ahora(),
     );
     if (!guardado) throw new ConflictoVersion();
+  }
+
+  private async planActivo(trx: Transaccion, id: string): Promise<Plan> {
+    const plan = await this.planes.buscar(trx, id);
+    if (!plan?.activo) throw new ErrorValidacion('Elija un plan vigente.', 'planId');
+    return plan;
+  }
+
+  private anotar(
+    trx: Transaccion,
+    empresaId: string,
+    usuarioId: string,
+    accion: AccionHistorial,
+    s: Pick<Suscripcion, 'id' | 'plan' | 'inicio' | 'fin'>,
+  ): Promise<void> {
+    return this.repositorio.anotar(trx, empresaId, {
+      suscripcionId: s.id,
+      accion,
+      plan: s.plan,
+      inicio: s.inicio,
+      fin: s.fin,
+      usuarioId,
+      fecha: this.reloj.ahora(),
+    });
   }
 
   private exigirOrden(inicio: string, fin: string): void {

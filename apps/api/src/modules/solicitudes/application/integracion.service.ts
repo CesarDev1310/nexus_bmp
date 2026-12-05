@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../shared/errores';
 import { Planificador } from '../../../shared/tareas';
 import { DocumentosService } from '../../documentos';
 import { ProcesosDeEmpresa } from '../../empresas';
+import { RecordatoriosService } from '../../notificaciones';
 import { MonitorService } from '../../operacion';
 import { DirectorioService, ProcesosDeOrganizacion } from '../../organizacion';
 import { editable } from '../domain/solicitud';
@@ -30,6 +31,7 @@ export class IntegracionService implements OnModuleInit {
     private readonly monitor: MonitorService,
     private readonly documentos: DocumentosService,
     private readonly permisos: PermisosSolicitudService,
+    private readonly recordatorios: RecordatoriosService,
   ) {}
 
   onModuleInit(): void {
@@ -88,6 +90,8 @@ export class IntegracionService implements OnModuleInit {
       ejecutar: () => this.adjuntos.analizarPendientes(),
     });
     this.planificador.registrar({ nombre: 'plazos', ejecutar: () => this.plazos.revisar() });
+    this.recordatorios.registrar('por_aprobar', (trx) => this.plazos.pendientes(trx, false));
+    this.recordatorios.registrar('vencida', (trx) => this.plazos.pendientes(trx, true));
     this.monitor.registrarCola('antimalware', () => this.adjuntos.resumenCola());
   }
 }

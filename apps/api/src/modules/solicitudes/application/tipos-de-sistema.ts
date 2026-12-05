@@ -31,6 +31,10 @@ export type SolicitudCambiada = Pick<
 >;
 
 export interface Extension {
+  /** Antes de validar un envío, completa lo que pone el servidor. */
+  completar?(trx: Transaccion, empresaId: string, solicitud: SolicitudCambiada): Promise<Valores>;
+  /** Por qué su autor no puede enviarla ni cancelarla por separado, o null si puede. */
+  retenida?(trx: Transaccion, solicitudId: string): Promise<string | null>;
   /** Lanza `ErrorValidacion` si algo no puede enviarse. */
   alEnviar?(trx: Transaccion, envio: Envio): Promise<void>;
   /** La solicitud se creó o cambió. */
@@ -43,6 +47,21 @@ export class TiposDeSistema {
 
   registrar(sistema: Sistema, extension: Extension): void {
     this.extensiones.set(sistema, extension);
+  }
+
+  async completar(
+    trx: Transaccion,
+    sistema: Sistema | null,
+    empresaId: string,
+    solicitud: SolicitudCambiada,
+  ): Promise<Valores> {
+    const extension = sistema ? this.extensiones.get(sistema) : undefined;
+    return (await extension?.completar?.(trx, empresaId, solicitud)) ?? solicitud.valores;
+  }
+
+  async retenida(trx: Transaccion, sistema: Sistema | null, id: string): Promise<string | null> {
+    const extension = sistema ? this.extensiones.get(sistema) : undefined;
+    return (await extension?.retenida?.(trx, id)) ?? null;
   }
 
   async enviada(trx: Transaccion, sistema: Sistema, envio: Envio): Promise<void> {

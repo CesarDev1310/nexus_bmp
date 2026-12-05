@@ -34,3 +34,8 @@ export function totalDe(lineas: { cantidad: string; precio: string; tasa: string
     lineas.reduce((suma, l) => suma + (enCentimos(l.cantidad, l.precio, l.tasa) ?? 0n), 0n),
   );
 }
+
+/** Suma de importes ya calculados por el servidor. */
+export function sumaDe(montos: string[]): string {
+  return texto(montos.reduce((suma, m) => suma + (centesimas(m) ?? 0n), 0n));
+}

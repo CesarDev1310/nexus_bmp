@@ -87,6 +87,10 @@ export const EMPRESAS: EmpresaSemilla[] = [
         roles: ['financiero'],
         area: 'Finanzas',
       }),
+      persona('hugo.torres@andina.test', 'Hugo', 'Torres', {
+        roles: ['almacen'],
+        area: 'Logística',
+      }),
       persona('ex.usuario@andina.test', 'Ex', 'Usuario', { estado: 'Inactivo' }),
     ],
     areas: [
@@ -96,7 +100,7 @@ export const EMPRESAS: EmpresaSemilla[] = [
       { nombre: 'Finanzas', padre: 'Gerencia', jefe: 'pedro.salas@andina.test' },
     ],
     respaldo: 'pedro.salas@andina.test',
-    modulos: ['compras', 'gastos', 'tareas'],
+    modulos: ['compras', 'inventario', 'gastos', 'tareas'],
     gastos: [{ tipo: 'Operativos', categorias: ['Movilidad', 'Útiles de oficina'] }],
     centros: [{ codigo: 'CC-001', nombre: 'Operación', area: 'Operaciones' }],
     tipos: [

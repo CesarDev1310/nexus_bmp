@@ -185,6 +185,17 @@ async function orden(cliente: Cliente, id: string): Promise<Orden> {
 const emitir = async (id: string) =>
   compras.post(`/ordenes-compra/${id}/emision`, { version: (await orden(compras, id)).version });
 
+/** El 3 de diciembre de 2026: el día en que empieza el reloj de las pruebas. */
+const HOY = '2026-12-03';
+
+const recepcion = async (id: string, lineas: object[], cliente = compras, extra: object = {}) =>
+  cliente.post(`/ordenes-compra/${id}/recepciones`, {
+    version: (await orden(compras, id)).version,
+    fecha: HOY,
+    lineas,
+    ...extra,
+  });
+
 describe('HU-061 centros de costo', () => {
   it('CA1 y CA2: código único; con movimientos no se elimina, se desactiva', async () => {
     const id = await crearCentro();
@@ -417,9 +428,7 @@ describe('HU-025 órdenes de compra', () => {
     });
     expect(antes.body.codigo).toBe('ESTADO_CAMBIADO');
 
-    // Las recepciones llegan en R3: aquí se simulan.
-    await datos.enEmpresa(e.empresaId, `UPDATE orden_compra SET estado = 'Recibida parcial'`);
-    await datos.enEmpresa(e.empresaId, 'UPDATE linea_orden SET recibida = 3');
+    expect((await recepcion(id, [{ numero: 1, cantidad: '3' }])).status).toBe(201);
     const cierre = await compras.post(`/ordenes-compra/${id}/cierre`, {
       version: (await orden(compras, id)).version,
       motivo: 'El proveedor no tiene el saldo',
@@ -575,5 +584,288 @@ describe('HU-082 reporte de compras y HU-015 indicadores', () => {
       ],
     });
     expect((await ana.get('/ordenes-compra/indicadores')).status).toBe(403);
+  });
+});
+
+describe('HU-026 cotizaciones y comparación', () => {
+  interface Vista {
+    comparable: boolean;
+    puedeSolicitar: boolean;
+    cotizaciones: {
+      id: string;
+      estado: string;
+      version: number;
+      precioBase: string | null;
+      vencida: boolean;
+      adjuntos: number;
+      menorPrecio: boolean;
+      menorPlazo: boolean;
+      exigeJustificacion: boolean;
+      justificacion: string | null;
+    }[];
+  }
+
+  const comparacion = async (solicitudId: string, cliente = compras): Promise<Vista> => {
+    const respuesta = await cliente.get(`/cotizaciones?solicitudId=${solicitudId}`);
+    expect(respuesta.status).toBe(200);
+    return respuesta.body as Vista;
+  };
+
+  let numero = 0;
+  async function solicitada(solicitudId: string): Promise<string> {
+    numero += 1;
+    const proveedorId = await crearProveedor({ identificador: `2030000${1000 + numero}` });
+    const respuesta = await compras.post('/cotizaciones', { solicitudId, proveedorId });
+    expect(respuesta.status).toBe(201);
+    return respuesta.body.id as string;
+  }
+
+  const respondida = (id: string, version: number, extra: object = {}) =>
+    compras.put(`/cotizaciones/${id}`, {
+      version,
+      precio: '100.00',
+      moneda: 'PEN',
+      plazoDias: 5,
+      condiciones: 'Pago a 30 días',
+      vigenteHasta: '2026-12-31',
+      ...extra,
+    });
+
+  const adjuntar = async (id: string) => {
+    const respuesta = await compras.adjuntar('post', '/documentos', PDF, 'cotizacion.pdf', {
+      nombre: 'Cotización',
+      categoria: 'Cotizaciones',
+      entidadTipo: 'cotizacion',
+      entidadId: id,
+    });
+    expect(respuesta.status).toBe(201);
+  };
+
+  const elegir = (id: string, version: number, justificacion?: string) =>
+    compras.post(`/cotizaciones/${id}/eleccion`, { version, justificacion });
+
+  it('CA1: se pide una por proveedor sobre una compra aprobada y se registra', async () => {
+    const solicitud = await aprobada();
+    expect((await compras.get('/cotizaciones/solicitudes')).body).toMatchObject([
+      { id: solicitud.id },
+    ]);
+    const proveedorId = await crearProveedor();
+    const alta = { solicitudId: solicitud.id, proveedorId };
+    expect((await ana.post('/cotizaciones', alta)).status).toBe(403);
+    const creada = await compras.post('/cotizaciones', alta);
+    expect(creada.status).toBe(201);
+    const repetida = await compras.post('/cotizaciones', alta);
+    expect([repetida.status, repetida.body.codigo]).toEqual([409, 'COTIZACION_EXISTENTE']);
+
+    const id = creada.body.id as string;
+    const sinCambio = await respondida(id, 1, { moneda: 'USD' });
+    expect([sinCambio.status, sinCambio.body.campo]).toEqual([422, 'tipoCambio']);
+    expect((await respondida(id, 1, { moneda: 'USD', tipoCambio: '3.75' })).status).toBe(204);
+    await adjuntar(id);
+    const vista = await comparacion(solicitud.id);
+    expect(vista.comparable).toBe(false);
+    expect(vista.cotizaciones).toMatchObject([
+      { estado: 'Recibida', precioBase: '375.00', adjuntos: 1, menorPrecio: false },
+    ]);
+
+    const otra = await escenario(datos);
+    await habilitarCompras(otra.empresaId);
+    const ajeno = await conectar(
+      app,
+      await persona(datos, otra.empresaId, 'Cora', ['compras', 'colaborador']),
+    );
+    expect((await ajeno.get(`/cotizaciones?solicitudId=${solicitud.id}`)).status).toBe(404);
+    expect((await ajeno.put(`/cotizaciones/${id}`, { version: 2 })).status).toBeGreaterThanOrEqual(
+      400,
+    );
+  });
+
+  it('CA2 y CA3: resalta con empates; la cara se justifica y la vencida no se elige', async () => {
+    const solicitud = await aprobada();
+    const [a, b, c, d] = [
+      await solicitada(solicitud.id),
+      await solicitada(solicitud.id),
+      await solicitada(solicitud.id),
+      await solicitada(solicitud.id),
+    ];
+    await respondida(a, 1, { precio: '100.00', plazoDias: 5 });
+    await respondida(b, 1, { precio: '100.00', plazoDias: 9 });
+    await respondida(c, 1, { precio: '120.00', plazoDias: 2 });
+    await respondida(d, 1, { precio: '10.00', plazoDias: 1, vigenteHasta: '2026-12-02' });
+    for (const id of [a, c, d]) await adjuntar(id);
+
+    const vista = await comparacion(solicitud.id);
+    expect(vista.comparable).toBe(true);
+    const de = (id: string) => vista.cotizaciones.find((x) => x.id === id);
+    expect([a, b, c, d].map((id) => de(id)?.menorPrecio)).toEqual([true, true, false, false]);
+    expect([a, b, c, d].map((id) => de(id)?.menorPlazo)).toEqual([false, false, true, false]);
+    expect(de(c)?.exigeJustificacion).toBe(true);
+    expect(de(d)?.vencida).toBe(true);
+
+    expect((await elegir(d, 2)).body.codigo).toBe('COTIZACION_VENCIDA');
+    expect((await elegir(b, 2)).body.codigo).toBe('FALTA_ADJUNTO');
+    const sinMotivo = await elegir(c, 2);
+    expect([sinMotivo.status, sinMotivo.body.campo]).toEqual([422, 'justificacion']);
+    expect((await elegir(c, 2, 'Entrega urgente')).status).toBe(204);
+    // Elegir otra reemplaza a la anterior; la más barata no se justifica.
+    expect((await elegir(a, 2)).status).toBe(204);
+    const despues = await comparacion(solicitud.id);
+    // Se piden en el mismo instante: se comprueba por id, no por orden.
+    const estado = (id: string) => despues.cotizaciones.find((x) => x.id === id)?.estado;
+    expect([a, b, c, d].map(estado)).toEqual(['Elegida', 'Recibida', 'Recibida', 'Recibida']);
+    const editar = await respondida(a, 3);
+    expect(editar.body.codigo).toBe('ESTADO_CAMBIADO');
+    const detalles = await datos.enEmpresa(
+      e.empresaId,
+      `SELECT c.detalle FROM auditoria_contexto c
+       JOIN auditoria_evento e ON e.contexto_id = c.id
+       WHERE e.accion = 'cotizacion.eleccion'`,
+    );
+    expect(JSON.stringify(detalles)).toContain('Entrega urgente');
+  });
+});
+
+describe('HU-027 recepciones e historial de compras', () => {
+  interface Detalle {
+    estado: string;
+    lineas: { recibida: string; porRecibir: string }[];
+    recepciones: { fecha: string; lineas: { producto: string | null; almacen: string | null }[] }[];
+    acciones: Record<string, boolean>;
+  }
+
+  const habilitarInventario = () =>
+    datos.enEmpresa(
+      e.empresaId,
+      `UPDATE empresa SET modulos = modulos || '{inventario}'::text[] WHERE id = $1`,
+      [e.empresaId],
+    );
+
+  async function ordenEmitida(): Promise<{ id: string; proveedorId: string }> {
+    const solicitud = await aprobada();
+    const proveedorId = await crearProveedor();
+    const creada = await compras.post('/ordenes-compra', {
+      solicitudId: solicitud.id,
+      proveedorId,
+      lineas: [
+        { lineaSolicitud: solicitud.papel, cantidad: '10' },
+        { lineaSolicitud: solicitud.instalacion, cantidad: '1' },
+      ],
+    });
+    const id = creada.body.id as string;
+    expect((await emitir(id)).status).toBe(204);
+    return { id, proveedorId };
+  }
+
+  async function almacenado(): Promise<{
+    jefe: Cliente;
+    productoId: string;
+    almacenId: string;
+  }> {
+    await habilitarInventario();
+    const jefe = await conectar(
+      app,
+      await persona(datos, e.empresaId, 'Alma', ['almacen', 'colaborador']),
+    );
+    const almacen = await jefe.post('/inventario/almacenes', {
+      codigo: 'PRINCIPAL',
+      nombre: 'Almacén principal',
+      ubicaciones: [],
+      activo: true,
+    });
+    const producto = await jefe.post('/inventario/productos', {
+      sku: 'PAPEL-A4',
+      nombre: 'Resma de papel',
+      categoria: 'Oficina',
+      unidad: 'unidad',
+      decimales: 0,
+      activo: true,
+    });
+    return {
+      jefe,
+      productoId: producto.body.id as string,
+      almacenId: almacen.body.id as string,
+    };
+  }
+
+  const stock = async (cliente: Cliente, productoId: string): Promise<string | undefined> => {
+    const { body } = await cliente.get(`/inventario/existencias?productoId=${productoId}`);
+    return (body.elementos as { cantidad: string }[])[0]?.cantidad;
+  };
+
+  it('CA1 y CA2: no supera lo pendiente, cambia el estado y entra al almacén una vez', async () => {
+    const { id } = await ordenEmitida();
+    const { jefe, productoId, almacenId } = await almacenado();
+    expect((await recepcion(id, [{ numero: 1, cantidad: '1' }], ana)).status).toBe(403);
+
+    const demasiado = await recepcion(id, [{ numero: 1, cantidad: '11' }]);
+    expect([demasiado.status, demasiado.body.campo]).toEqual([422, 'lineas']);
+    const futura = await recepcion(id, [{ numero: 1, cantidad: '1' }], compras, {
+      fecha: '2026-12-04',
+    });
+    expect([futura.status, futura.body.campo]).toEqual([422, 'fecha']);
+
+    // La registra almacén, con la misma clave dos veces.
+    const version = (await orden(compras, id)).version;
+    const cuerpo = {
+      version,
+      fecha: HOY,
+      lineas: [{ numero: 1, cantidad: '4', productoId, almacenId }],
+    };
+    jefe.con('Idempotency-Key', 'recepcion-1');
+    const primera = await jefe.post(`/ordenes-compra/${id}/recepciones`, cuerpo);
+    expect(primera.status).toBe(201);
+    const repetida = await jefe.post(`/ordenes-compra/${id}/recepciones`, cuerpo);
+    expect(repetida.body.id).toBe(primera.body.id);
+    expect(await stock(jefe, productoId)).toBe('4');
+
+    const parcial = (await orden(compras, id)) as unknown as Detalle;
+    expect(parcial.estado).toBe('Recibida parcial');
+    expect(parcial.lineas.map((l) => l.porRecibir)).toEqual(['6.00', '1.00']);
+    expect(parcial.recepciones).toMatchObject([
+      { fecha: HOY, lineas: [{ producto: 'PAPEL-A4', almacen: 'Almacén principal' }] },
+    ]);
+    expect(parcial.acciones).toMatchObject({ recibir: true, anular: false, cerrar: true });
+    const anular = await compras.post(`/ordenes-compra/${id}/anulacion`, {
+      version: (await orden(compras, id)).version,
+      motivo: 'Ya no',
+    });
+    expect(anular.body.codigo).toBe('ESTADO_CAMBIADO');
+
+    const resto = await recepcion(id, [
+      { numero: 1, cantidad: '6', productoId, almacenId },
+      { numero: 2, cantidad: '1' },
+    ]);
+    expect(resto.status).toBe(201);
+    expect((await orden(compras, id)).estado).toBe('Recibida completa');
+    expect(await stock(jefe, productoId)).toBe('10');
+    const sobrante = await recepcion(id, [{ numero: 1, cantidad: '1' }]);
+    expect(sobrante.body.codigo).toBe('ESTADO_CAMBIADO');
+  });
+
+  it('CA2: si la entrada al almacén falla, no queda la recepción', async () => {
+    const { id } = await ordenEmitida();
+    const { productoId, almacenId } = await almacenado();
+    const decimales = await recepcion(id, [{ numero: 1, cantidad: '1.50', productoId, almacenId }]);
+    expect(decimales.status).toBe(422);
+    const servicio = await recepcion(id, [{ numero: 2, cantidad: '1', productoId, almacenId }]);
+    expect(servicio.status).toBe(422);
+    expect((await orden(compras, id)).estado).toBe('Emitida');
+    const [{ total }] = await datos.enEmpresa<{ total: string }>(
+      e.empresaId,
+      'SELECT count(*) AS total FROM recepcion',
+    );
+    expect(total).toBe('0');
+  });
+
+  it('CA3: historial por proveedor, área y fechas con montos en moneda base', async () => {
+    const { id, proveedorId } = await ordenEmitida();
+    await recepcion(id, [{ numero: 1, cantidad: '2' }]);
+    const historial = async (consulta: string) =>
+      (await compras.get(`/ordenes-compra/reporte?${consulta}`)).body.elementos as object[];
+    const filtro = `proveedorId=${proveedorId}&areaId=${e.areas.operaciones}`;
+    expect(await historial(`${filtro}&desde=${HOY}&hasta=${HOY}`)).toMatchObject([
+      { clase: 'Orden', estado: 'Recibida parcial', importeBase: '318.00' },
+    ]);
+    expect(await historial(`${filtro}&hasta=2026-12-02`)).toHaveLength(0);
   });
 });

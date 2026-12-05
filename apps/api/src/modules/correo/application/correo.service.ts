@@ -8,6 +8,8 @@ import { esperaTras } from '../domain/reintentos';
 import {
   type CorreoNuevo,
   type CorreoPendiente,
+  type Envio,
+  type EstadoEnvio,
   ProveedorCorreo,
   RepositorioCorreo,
   type ResumenCola,
@@ -17,8 +19,13 @@ const LOTE = 20;
 const RESERVA_SEG = 120;
 const PAUSA_SUSPENDIDA_SEG = 300;
 
+/** Otra vía de salida para algunos mensajes. Falso si no le corresponde o no pudo. */
+export type RutaDeCorreo = (correo: CorreoPendiente) => Promise<boolean>;
+
 @Injectable()
 export class CorreoService implements OnModuleInit {
+  private readonly rutas: RutaDeCorreo[] = [];
+
   constructor(
     private readonly db: TenantDb,
     private readonly reloj: Reloj,
@@ -31,6 +38,11 @@ export class CorreoService implements OnModuleInit {
 
   onModuleInit(): void {
     this.planificador.registrar({ nombre: 'correo', ejecutar: () => this.procesarPendientes() });
+  }
+
+  /** HU-049: una empresa puede enviar sus avisos desde su propia cuenta. */
+  registrarRuta(ruta: RutaDeCorreo): void {
+    this.rutas.push(ruta);
   }
 
   /**
@@ -47,6 +59,17 @@ export class CorreoService implements OnModuleInit {
 
   anonimizar(trx: Transaccion, destinatario: string): Promise<void> {
     return this.repositorio.anonimizar(trx, destinatario);
+  }
+
+  /** HU-065 CA2: los envíos de una empresa, del más reciente al más antiguo. */
+  envios(
+    trx: Transaccion,
+    empresaId: string,
+    estado: EstadoEnvio | undefined,
+    limite: number,
+    desde: number,
+  ): Promise<{ elementos: Envio[]; total: number }> {
+    return this.repositorio.envios(trx, empresaId, estado, limite, desde);
   }
 
   resumen(): Promise<ResumenCola> {
@@ -74,7 +97,7 @@ export class CorreoService implements OnModuleInit {
     }
 
     try {
-      await this.proveedor.enviar(correo);
+      if (!(await this.porOtraRuta(correo))) await this.proveedor.enviar(correo);
     } catch (error) {
       const intentos = correo.intentos + 1;
       const espera = esperaTras(intentos);
@@ -95,6 +118,13 @@ export class CorreoService implements OnModuleInit {
     await this.db.sinEmpresa((trx) =>
       this.repositorio.marcarEnviado(trx, correo.id, this.reloj.ahora()),
     );
+  }
+
+  private async porOtraRuta(correo: CorreoPendiente): Promise<boolean> {
+    for (const ruta of this.rutas) {
+      if (await ruta(correo)) return true;
+    }
+    return false;
   }
 
   private async empresaActiva(empresaId: string): Promise<boolean> {

@@ -8,11 +8,20 @@ import {
   RepositorioDocumentos,
   type Visibilidad,
 } from '../application/repositorio';
-import type { Documento, EntidadTipo, VersionDocumento } from '../domain/documento';
+import {
+  type AvisoDeVencimiento,
+  type Documento,
+  type EntidadTipo,
+  MAXIMO_ANTICIPACION,
+  type Vencimiento,
+  type VersionDocumento,
+} from '../domain/documento';
 
 const DOCUMENTO = sql`d.id, d.nombre, d.categoria, d.etiquetas, d.entidad_tipo as "entidadTipo",
   d.entidad_id as "entidadId", d.area_id as "areaId", d.sensible, d.estado,
-  d.creado_por as "creadoPor", d.fecha_creacion as "fechaCreacion", d.version`;
+  d.creado_por as "creadoPor", d.fecha_creacion as "fechaCreacion", d.version,
+  d.vence_el::text as "venceEl", d.anticipacion_dias as "anticipacionDias", d.responsables,
+  d.avisado_anticipacion as "avisadoAnticipacion", d.avisado_vencido as "avisadoVencido"`;
 
 const VERSION = sql`v.id, v.documento_id as "documentoId", v.numero,
   v.nombre_archivo as "nombreArchivo", v.tipo, v.tamano, v.clave, v.sha256, v.analisis,
@@ -52,6 +61,47 @@ export class RepositorioDocumentosKysely extends RepositorioDocumentos {
         estado = ${nuevo.estado}, modificado_por = ${actorId}, fecha_modificacion = ${ahora},
         version = version + 1
       where id = ${documento.id}`.execute(trx);
+  }
+
+  async guardarVencimiento(
+    trx: Transaccion,
+    documento: Documento,
+    v: Vencimiento,
+    actorId: string,
+    ahora: Date,
+  ): Promise<void> {
+    const renovado = documento.venceEl !== v.venceEl;
+    await sql`
+      update documento set vence_el = ${v.venceEl}, anticipacion_dias = ${v.anticipacionDias},
+        responsables = ${v.responsables}::uuid[],
+        avisado_anticipacion = avisado_anticipacion and not ${renovado}::boolean,
+        avisado_vencido = avisado_vencido and not ${renovado}::boolean,
+        modificado_por = ${actorId}, fecha_modificacion = ${ahora}, version = version + 1
+      where id = ${documento.id}`.execute(trx);
+  }
+
+  async conVencimientoPendiente(trx: Transaccion, hasta: string): Promise<Documento[]> {
+    const { rows } = await sql<Documento>`
+      select ${DOCUMENTO} from documento d
+      where d.estado = 'Activo' and not d.avisado_vencido
+        and d.vence_el <= ${hasta}::date + ${MAXIMO_ANTICIPACION}::int
+      order by d.vence_el, d.id`.execute(trx);
+    return rows;
+  }
+
+  async avisados(trx: Transaccion): Promise<Documento[]> {
+    const { rows } = await sql<Documento>`
+      select ${DOCUMENTO} from documento d
+      where d.estado = 'Activo' and d.avisado_anticipacion and d.vence_el is not null
+      order by d.vence_el, d.id`.execute(trx);
+    return rows;
+  }
+
+  async marcarAvisado(trx: Transaccion, id: string, aviso: AvisoDeVencimiento): Promise<void> {
+    await sql`
+      update documento set avisado_anticipacion = true,
+        avisado_vencido = ${aviso === 'vencido'}
+      where id = ${id}`.execute(trx);
   }
 
   async listar(
@@ -113,6 +163,12 @@ export class RepositorioDocumentosKysely extends RepositorioDocumentos {
     const { rows } = await sql<{ total: string }>`
       select count(*) as total from documento
       where entidad_tipo = ${tipo} and entidad_id = ${id} and estado = 'Activo'`.execute(trx);
+    return Number(rows[0].total);
+  }
+
+  async bytes(trx: Transaccion): Promise<number> {
+    const { rows } = await sql<{ total: string }>`
+      select coalesce(sum(tamano), 0) as total from documento_version`.execute(trx);
     return Number(rows[0].total);
   }
 

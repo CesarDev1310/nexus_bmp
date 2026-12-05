@@ -4,8 +4,12 @@ import type { Transaccion } from '../../../shared/base-de-datos';
 import {
   type AvisoPlataforma,
   type CambiosPaquete,
+  type Consumo,
+  type Movimiento,
   type Paquete,
+  type Plan,
   RepositorioPaquetes,
+  RepositorioPlanes,
   RepositorioSuscripciones,
   type Suscripcion,
 } from '../application/repositorio-plataforma';
@@ -22,7 +26,7 @@ export class RepositorioSuscripcionesKysely extends RepositorioSuscripciones {
   async deEmpresa(trx: Transaccion): Promise<Suscripcion[]> {
     // Los días viajan como texto: convertidos a Date cambiarían con la zona del servidor.
     const { rows } = await sql<Suscripcion>`
-      select id, plan, to_char(inicio, 'YYYY-MM-DD') as inicio,
+      select id, plan_id as "planId", plan, to_char(inicio, 'YYYY-MM-DD') as inicio,
              to_char(fin, 'YYYY-MM-DD') as fin, situacion, version
       from suscripcion
       where empresa_id = empresa_actual()
@@ -37,8 +41,8 @@ export class RepositorioSuscripcionesKysely extends RepositorioSuscripciones {
     actorId: string,
   ): Promise<boolean> {
     const { numAffectedRows } = await sql`
-      insert into suscripcion (id, empresa_id, plan, inicio, fin, creado_por)
-      values (${s.id}, ${empresaId}, ${s.plan}, ${s.inicio}, ${s.fin}, ${actorId})
+      insert into suscripcion (id, empresa_id, plan_id, plan, inicio, fin, creado_por)
+      values (${s.id}, ${empresaId}, ${s.planId}, ${s.plan}, ${s.inicio}, ${s.fin}, ${actorId})
       on conflict (empresa_id) where situacion is distinct from 'Cancelada' do nothing`.execute(
       trx,
     );
@@ -49,17 +53,41 @@ export class RepositorioSuscripcionesKysely extends RepositorioSuscripciones {
     trx: Transaccion,
     id: string,
     version: number,
-    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion'>>,
+    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion' | 'planId' | 'plan'>>,
     actorId: string,
     ahora: Date,
   ): Promise<boolean> {
+    // La situación solo cambia cuando se indica: al cambiar de plan se conserva.
+    const situacion = cambios.situacion === undefined ? sql`situacion` : sql`${cambios.situacion}`;
     const { numAffectedRows } = await sql`
       update suscripcion
       set fin = coalesce(${cambios.fin ?? null}::date, fin),
-          situacion = ${cambios.situacion ?? null},
+          plan_id = coalesce(${cambios.planId ?? null}::uuid, plan_id),
+          plan = coalesce(${cambios.plan ?? null}, plan),
+          situacion = ${situacion},
           modificado_por = ${actorId}, fecha_modificacion = ${ahora}, version = version + 1
       where id = ${id} and version = ${version}`.execute(trx);
     return numAffectedRows === 1n;
+  }
+
+  async anotar(trx: Transaccion, empresaId: string, m: Movimiento): Promise<void> {
+    await sql`
+      insert into suscripcion_historial (empresa_id, suscripcion_id, accion, plan, inicio, fin,
+        usuario_id, fecha)
+      values (${empresaId}, ${m.suscripcionId}, ${m.accion}, ${m.plan}, ${m.inicio}, ${m.fin},
+        ${m.usuarioId}, ${m.fecha})`.execute(trx);
+  }
+
+  async historial(trx: Transaccion): Promise<Movimiento[]> {
+    const { rows } = await sql<Movimiento>`
+      select suscripcion_id as "suscripcionId", accion, plan,
+             to_char(inicio, 'YYYY-MM-DD') as inicio, to_char(fin, 'YYYY-MM-DD') as fin,
+             usuario_id as "usuarioId", fecha
+      from suscripcion_historial
+      where empresa_id = empresa_actual()
+      order by fecha desc, id
+      limit 200`.execute(trx);
+    return rows;
   }
 
   async avisar(
@@ -215,5 +243,87 @@ export class RepositorioPaquetesKysely extends RepositorioPaquetes {
     const { rows } = await sql<{ ok: boolean }>`
       select depurar_empresa(${ahora}) as ok`.execute(trx);
     return rows[0].ok;
+  }
+}
+
+const COLUMNAS_PLAN = sql.raw(`
+  id, nombre, max_usuarios as "maxUsuarios", max_almacenamiento_mb as "maxAlmacenamientoMb",
+  modulos, activo, version`);
+
+const COLUMNAS_CONSUMO = sql.raw(`
+  empresa_id as "empresaId", usuarios_activos as "usuariosActivos",
+  usuarios_invitados as "usuariosInvitados", almacenamiento_bytes::float8 as bytes, modulos,
+  corte, nivel_usuarios as "nivelUsuarios", nivel_almacenamiento as "nivelAlmacenamiento"`);
+
+@Injectable()
+export class RepositorioPlanesKysely extends RepositorioPlanes {
+  async listar(trx: Transaccion): Promise<Plan[]> {
+    const { rows } = await sql<Plan>`
+      select ${COLUMNAS_PLAN} from operacion.plan order by lower(nombre)`.execute(trx);
+    return rows;
+  }
+
+  async buscar(trx: Transaccion, id: string): Promise<Plan | null> {
+    const { rows } = await sql<Plan>`
+      select ${COLUMNAS_PLAN} from operacion.plan where id = ${id}`.execute(trx);
+    return rows[0] ?? null;
+  }
+
+  async insertar(trx: Transaccion, p: Plan, actorId: string): Promise<boolean> {
+    const { numAffectedRows } = await sql`
+      insert into operacion.plan (id, nombre, max_usuarios, max_almacenamiento_mb, modulos,
+        activo, creado_por)
+      values (${p.id}, ${p.nombre}, ${p.maxUsuarios}, ${p.maxAlmacenamientoMb}, ${p.modulos},
+        ${p.activo}, ${actorId})
+      on conflict (lower(nombre)) do nothing`.execute(trx);
+    return numAffectedRows === 1n;
+  }
+
+  async actualizar(
+    trx: Transaccion,
+    p: Plan,
+    actorId: string,
+    ahora: Date,
+  ): Promise<'ok' | 'version' | 'duplicado'> {
+    const { rows } = await sql`
+      select 1 from operacion.plan
+      where lower(nombre) = lower(${p.nombre}) and id <> ${p.id}`.execute(trx);
+    if (rows.length > 0) return 'duplicado';
+    const { numAffectedRows } = await sql`
+      update operacion.plan
+      set nombre = ${p.nombre}, max_usuarios = ${p.maxUsuarios},
+          max_almacenamiento_mb = ${p.maxAlmacenamientoMb}, modulos = ${p.modulos},
+          activo = ${p.activo}, modificado_por = ${actorId}, fecha_modificacion = ${ahora},
+          version = version + 1
+      where id = ${p.id} and version = ${p.version}`.execute(trx);
+    return numAffectedRows === 1n ? 'ok' : 'version';
+  }
+
+  async consumos(trx: Transaccion): Promise<Consumo[]> {
+    const { rows } = await sql<Consumo>`
+      select ${COLUMNAS_CONSUMO} from operacion.consumo_empresa`.execute(trx);
+    return rows;
+  }
+
+  async consumo(trx: Transaccion, empresaId: string): Promise<Consumo | null> {
+    const { rows } = await sql<Consumo>`
+      select ${COLUMNAS_CONSUMO} from operacion.consumo_empresa
+      where empresa_id = ${empresaId}`.execute(trx);
+    return rows[0] ?? null;
+  }
+
+  async guardarConsumo(trx: Transaccion, c: Consumo): Promise<void> {
+    await sql`
+      insert into operacion.consumo_empresa (empresa_id, usuarios_activos, usuarios_invitados,
+        almacenamiento_bytes, modulos, corte, nivel_usuarios, nivel_almacenamiento)
+      values (${c.empresaId}, ${c.usuariosActivos}, ${c.usuariosInvitados}, ${c.bytes},
+        ${c.modulos}, ${c.corte}, ${c.nivelUsuarios}, ${c.nivelAlmacenamiento})
+      on conflict (empresa_id) do update set
+        usuarios_activos = excluded.usuarios_activos,
+        usuarios_invitados = excluded.usuarios_invitados,
+        almacenamiento_bytes = excluded.almacenamiento_bytes,
+        modulos = excluded.modulos, corte = excluded.corte,
+        nivel_usuarios = excluded.nivel_usuarios,
+        nivel_almacenamiento = excluded.nivel_almacenamiento`.execute(trx);
   }
 }

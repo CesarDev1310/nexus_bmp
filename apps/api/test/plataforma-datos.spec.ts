@@ -60,7 +60,18 @@ const eventosDe = async (empresaId: string, accion: string) =>
 describe('HU-007 Plan contratado y vigencia', () => {
   let cliente: Cliente;
   let empresaId: string;
+  let planId: string;
   const ruta = (resto = '') => `/plataforma/empresas/${empresaId}/suscripciones${resto}`;
+  const nuevoPlan = async (nombre: string): Promise<string> => {
+    const creado = await cliente.post('/plataforma/planes', {
+      nombre: `${nombre} ${randomUUID().slice(0, 8)}`,
+      maxUsuarios: null,
+      maxAlmacenamientoMb: null,
+      modulos: ['configuracion', 'solicitudes'],
+      activo: true,
+    });
+    return creado.body.id as string;
+  };
   const vigente = async () =>
     (await cliente.get(ruta())).body[0] as {
       id: string;
@@ -72,23 +83,29 @@ describe('HU-007 Plan contratado y vigencia', () => {
   beforeEach(async () => {
     cliente = await comoSuper();
     empresaId = await datos.empresa();
+    planId = await nuevoPlan('Pro');
   });
 
   it('CA1 y CA2: valida las fechas y admite una sola suscripción vigente', async () => {
-    const invertida = await cliente.post(ruta(), { plan: 'Pro', inicio: dia(), fin: dia() });
+    const invertida = await cliente.post(ruta(), { planId, inicio: dia(), fin: dia() });
     expect([invertida.status, invertida.body.campo]).toEqual([422, 'fin']);
 
-    const creada = await cliente.post(ruta(), { plan: 'Pro', inicio: dia(), fin: dia(365) });
+    const creada = await cliente.post(ruta(), { planId, inicio: dia(), fin: dia(365) });
     expect(creada.status).toBe(201);
-    expect(await vigente()).toMatchObject({ plan: 'Pro', estado: 'Activa', fin: dia(365) });
+    expect(await vigente()).toMatchObject({
+      plan: expect.stringMatching(/^Pro /),
+      planId,
+      estado: 'Activa',
+      fin: dia(365),
+    });
 
-    const segunda = await cliente.post(ruta(), { plan: 'Otro', inicio: dia(), fin: dia(30) });
+    const segunda = await cliente.post(ruta(), { planId, inicio: dia(), fin: dia(30) });
     expect([segunda.status, segunda.body.codigo]).toEqual([409, 'YA_TIENE_SUSCRIPCION']);
     expect(await eventosDe(empresaId, 'suscripcion.creacion')).toHaveLength(1);
   });
 
   it('CA4: renueva y reactiva solo desde los estados de la sección 4.2', async () => {
-    await cliente.post(ruta(), { plan: 'Pro', inicio: dia(-60), fin: dia(200) });
+    await cliente.post(ruta(), { planId, inicio: dia(-60), fin: dia(200) });
     let actual = await vigente();
     const accion = (nombre: string, extra: object = {}) =>
       cliente.post(ruta(`/${actual.id}/${nombre}`), { version: actual.version, ...extra });
@@ -117,12 +134,12 @@ describe('HU-007 Plan contratado y vigencia', () => {
     expect((await accion('renovar', { fin: dia(500) })).status).toBe(409);
     expect((await accion('borrar')).status).toBe(404);
 
-    const nueva = await cliente.post(ruta(), { plan: 'Base', inicio: dia(), fin: dia(30) });
+    const nueva = await cliente.post(ruta(), { planId, inicio: dia(), fin: dia(30) });
     expect(nueva.status).toBe(201);
   });
 
   it('CA3: al vencer avisa una vez y no suspende la empresa', async () => {
-    await cliente.post(ruta(), { plan: 'Pro', inicio: dia(-100), fin: dia(-1) });
+    await cliente.post(ruta(), { planId, inicio: dia(-100), fin: dia(-1) });
     expect((await vigente()).estado).toBe('Vencida');
 
     await trabajos(app);
@@ -146,7 +163,7 @@ describe('HU-007 Plan contratado y vigencia', () => {
   });
 
   it('aísla por empresa y no admite a un administrador empresarial', async () => {
-    await cliente.post(ruta(), { plan: 'Pro', inicio: dia(), fin: dia(365) });
+    await cliente.post(ruta(), { planId, inicio: dia(), fin: dia(365) });
     const { id, version } = await vigente();
     const otra = await datos.empresa();
     expect((await cliente.get(`/plataforma/empresas/${otra}/suscripciones`)).body).toEqual([]);
@@ -159,7 +176,9 @@ describe('HU-007 Plan contratado y vigencia', () => {
     const admin = await conectar(app, e.admin);
     for (const peticion of [
       () => admin.get(ruta()),
-      () => admin.post(ruta(), { plan: 'X', inicio: dia(), fin: dia(5) }),
+      () => admin.post(ruta(), { planId, inicio: dia(), fin: dia(5) }),
+      () => admin.get('/plataforma/planes'),
+      () => admin.get('/plataforma/consumo'),
       () => admin.get('/plataforma/avisos'),
       () => admin.get(`/plataforma/empresas/${empresaId}/paquetes`),
       () => admin.get('/plataforma/retencion'),
@@ -170,6 +189,12 @@ describe('HU-007 Plan contratado y vigencia', () => {
     }
   });
 });
+
+/**
+ * Ejecutan varias veces todas las tareas en segundo plano, que recorren cada empresa que dejaron
+ * los archivos anteriores: con la suite completa tardan más que el plazo general.
+ */
+const LENTA = 120_000;
 
 /** Empresa con una solicitud enviada, un adjunto y contacto registrado. */
 async function empresaConDatos() {
@@ -262,64 +287,72 @@ describe('HU-080 Entrega de los datos de una empresa', () => {
     expect(evento.usuario_id).toBe(superadmin.id);
   });
 
-  it('CA1 y CA4: paquete cifrado, enlace de 72 h y clave por mensaje de texto', async () => {
-    const cliente = await comoSuper();
-    const caso = await empresaConDatos();
-    const ajeno = await empresaConDatos();
-    const { token, clave, correo, sms } = await entregar(cliente, caso);
+  it(
+    'CA1 y CA4: paquete cifrado, enlace de 72 h y clave por mensaje de texto',
+    async () => {
+      const cliente = await comoSuper();
+      const caso = await empresaConDatos();
+      const ajeno = await empresaConDatos();
+      const { token, clave, correo, sms } = await entregar(cliente, caso);
 
-    expect(correo.texto).not.toContain(clave);
-    expect(sms.texto).not.toContain(token);
+      expect(correo.texto).not.toContain(clave);
+      expect(sms.texto).not.toContain(token);
 
-    const [vista] = (await cliente.get(`/plataforma/empresas/${caso.e.empresaId}/paquetes`)).body;
-    expect(vista).toMatchObject({ estado: 'Lista', correo: caso.contacto });
-    expect(vista.verificadoPor).toBe('Sara Plataforma');
-    const visible = JSON.stringify(vista);
-    for (const secreto of [token, clave, 'paquetes/', 'claveArchivo', 'tokenHash']) {
-      expect(visible).not.toContain(secreto);
-    }
-    // La clave no queda guardada en ninguna parte.
-    const guardado = await datos.enEmpresa(
-      caso.e.empresaId,
-      'SELECT to_jsonb(p)::text AS fila FROM paquete_datos p',
-    );
-    expect(JSON.stringify(guardado)).not.toContain(clave);
+      const [vista] = (await cliente.get(`/plataforma/empresas/${caso.e.empresaId}/paquetes`)).body;
+      expect(vista).toMatchObject({ estado: 'Lista', correo: caso.contacto });
+      expect(vista.verificadoPor).toBe('Sara Plataforma');
+      const visible = JSON.stringify(vista);
+      for (const secreto of [token, clave, 'paquetes/', 'claveArchivo', 'tokenHash']) {
+        expect(visible).not.toContain(secreto);
+      }
+      // La clave no queda guardada en ninguna parte.
+      const guardado = await datos.enEmpresa(
+        caso.e.empresaId,
+        'SELECT to_jsonb(p)::text AS fila FROM paquete_datos p',
+      );
+      expect(JSON.stringify(guardado)).not.toContain(clave);
 
-    const descarga = await new Cliente(app).bajar(`/paquetes/${token}`);
-    expect(descarga.status).toBe(200);
-    const zip = descarga.body as Buffer;
-    await expect(abrirZip(zip, 'clave-incorrecta')).rejects.toThrow();
+      const descarga = await new Cliente(app).bajar(`/paquetes/${token}`);
+      expect(descarga.status).toBe(200);
+      const zip = descarga.body as Buffer;
+      await expect(abrirZip(zip, 'clave-incorrecta')).rejects.toThrow();
 
-    const archivos = await abrirZip(zip, clave);
-    const nombres = [...archivos.keys()];
-    expect(nombres).toEqual(
-      expect.arrayContaining(['datos/empresa.json', 'datos/solicitud.json', 'datos/cuentas.json']),
-    );
-    expect(nombres.filter((n) => n.startsWith('archivos/'))).toHaveLength(1);
-    expect(nombres).not.toContain('datos/paquete_datos.json');
-    const todo = [...archivos.values()].join('\n');
-    expect(todo).toContain(caso.e.ana.correo);
-    expect(todo).toContain(caso.solicitudId);
-    expect(todo).not.toContain(ajeno.e.empresaId);
-    expect(todo).not.toContain(ajeno.e.ana.correo);
-    expect(todo).not.toContain('argon2');
+      const archivos = await abrirZip(zip, clave);
+      const nombres = [...archivos.keys()];
+      expect(nombres).toEqual(
+        expect.arrayContaining([
+          'datos/empresa.json',
+          'datos/solicitud.json',
+          'datos/cuentas.json',
+        ]),
+      );
+      expect(nombres.filter((n) => n.startsWith('archivos/'))).toHaveLength(1);
+      expect(nombres).not.toContain('datos/paquete_datos.json');
+      const todo = [...archivos.values()].join('\n');
+      expect(todo).toContain(caso.e.ana.correo);
+      expect(todo).toContain(caso.solicitudId);
+      expect(todo).not.toContain(ajeno.e.empresaId);
+      expect(todo).not.toContain(ajeno.e.ana.correo);
+      expect(todo).not.toContain('argon2');
 
-    for (const accion of ['paquete.generacion', 'paquete.descarga']) {
-      expect(await eventosDe(caso.e.empresaId, accion)).toHaveLength(1);
-    }
+      for (const accion of ['paquete.generacion', 'paquete.descarga']) {
+        expect(await eventosDe(caso.e.empresaId, accion)).toHaveLength(1);
+      }
 
-    reloj.avanzar(72 * 3600 + 1);
-    expect((await new Cliente(app).bajar(`/paquetes/${token}`)).status).toBe(404);
-    await trabajos(app);
-    const tarde = await comoSuper();
-    const [vencida] = (await tarde.get(`/plataforma/empresas/${caso.e.empresaId}/paquetes`)).body;
-    expect(vencida.estado).toBe('Vencida');
-    const [{ clave_archivo: archivo }] = await datos.enEmpresa<{ clave_archivo: string | null }>(
-      caso.e.empresaId,
-      'SELECT clave_archivo FROM paquete_datos',
-    );
-    expect(archivo).toBeNull();
-  });
+      reloj.avanzar(72 * 3600 + 1);
+      expect((await new Cliente(app).bajar(`/paquetes/${token}`)).status).toBe(404);
+      await trabajos(app);
+      const tarde = await comoSuper();
+      const [vencida] = (await tarde.get(`/plataforma/empresas/${caso.e.empresaId}/paquetes`)).body;
+      expect(vencida.estado).toBe('Vencida');
+      const [{ clave_archivo: archivo }] = await datos.enEmpresa<{ clave_archivo: string | null }>(
+        caso.e.empresaId,
+        'SELECT clave_archivo FROM paquete_datos',
+      );
+      expect(archivo).toBeNull();
+    },
+    LENTA,
+  );
 
   it('CA4: cambiar el contacto se audita, anula el enlace y bloquea 72 h', async () => {
     const cliente = await comoSuper();
@@ -413,77 +446,104 @@ describe('HU-080 CA3 Retención', () => {
     await cliente.put('/plataforma/retencion', { anios: 5 });
   });
 
-  it('depura solo las empresas vencidas y conserva identificadores y auditoría', async () => {
-    const cliente = await comoSuper();
-    const vencida = await empresaConDatos();
-    const reciente = await empresaConDatos();
-    const otra = await empresaConDatos();
-    await entregar(cliente, vencida);
-    const antes = await filas(vencida.e.empresaId);
-    for (const tabla of ['solicitud', 'adjunto', 'etapa', 'area', 'usuario_rol', 'paquete_datos']) {
-      expect(antes[tabla]).toBeGreaterThan(0);
-    }
-    const [{ archivo }] = await datos.enEmpresa<{ archivo: string }>(
-      vencida.e.empresaId,
-      'SELECT clave AS archivo FROM adjunto LIMIT 1',
+  it('la depuración cubre todas las tablas con datos de empresa', async () => {
+    const [{ cuerpo }] = await datos.sinEmpresa<{ cuerpo: string }>(
+      `SELECT prosrc AS cuerpo FROM pg_proc WHERE proname = 'depurar_empresa'`,
     );
-    const intactas = await filas(reciente.e.empresaId);
-    const activas = await filas(otra.e.empresaId);
-    await desactivar(vencida.e.empresaId, 5);
-    await desactivar(reciente.e.empresaId, 4);
+    // Se conservan los identificadores y la auditoría; la IP se borra con una actualización.
+    // `recurso_prueba` solo existe en las pruebas de aislamiento.
+    const conservadas = ['auditoria_contexto', 'auditoria_evento', 'recurso_prueba', 'usuario'];
+    const olvidadas = (await tablasDeEmpresa()).filter(
+      (t) =>
+        !conservadas.includes(t) &&
+        !cuerpo.includes(`'${t}'`) &&
+        !cuerpo.includes(`DELETE FROM ${t} `),
+    );
+    expect(olvidadas).toEqual([]);
+  });
 
-    const ejecucion = await cliente.post('/plataforma/retencion/ejecutar');
-    expect(ejecucion.status).toBe(200);
-    expect(ejecucion.body.empresas).toBeGreaterThanOrEqual(1);
+  it(
+    'depura solo las empresas vencidas y conserva identificadores y auditoría',
+    async () => {
+      const cliente = await comoSuper();
+      const vencida = await empresaConDatos();
+      const reciente = await empresaConDatos();
+      const otra = await empresaConDatos();
+      await entregar(cliente, vencida);
+      const antes = await filas(vencida.e.empresaId);
+      for (const tabla of [
+        'solicitud',
+        'adjunto',
+        'etapa',
+        'area',
+        'usuario_rol',
+        'paquete_datos',
+      ]) {
+        expect(antes[tabla]).toBeGreaterThan(0);
+      }
+      const [{ archivo }] = await datos.enEmpresa<{ archivo: string }>(
+        vencida.e.empresaId,
+        'SELECT clave AS archivo FROM adjunto LIMIT 1',
+      );
+      const intactas = await filas(reciente.e.empresaId);
+      const activas = await filas(otra.e.empresaId);
+      await desactivar(vencida.e.empresaId, 5);
+      await desactivar(reciente.e.empresaId, 4);
 
-    const despues = await filas(vencida.e.empresaId);
-    expect(Object.keys(despues).sort()).toEqual([
-      'auditoria_contexto',
-      'auditoria_evento',
-      'usuario',
-    ]);
-    expect(despues.usuario).toBe(antes.usuario);
-    expect(despues.auditoria_evento).toBeGreaterThanOrEqual(antes.auditoria_evento);
-    expect(await filas(reciente.e.empresaId)).toEqual(intactas);
-    expect(await filas(otra.e.empresaId)).toEqual(activas);
+      const ejecucion = await cliente.post('/plataforma/retencion/ejecutar');
+      expect(ejecucion.status).toBe(200);
+      expect(ejecucion.body.empresas).toBeGreaterThanOrEqual(1);
 
-    const restos = await datos.sinEmpresa<{ texto: string }>(
-      `SELECT coalesce(string_agg(to_jsonb(c)::text, ' '), '') AS texto
+      const despues = await filas(vencida.e.empresaId);
+      expect(Object.keys(despues).sort()).toEqual([
+        'auditoria_contexto',
+        'auditoria_evento',
+        'usuario',
+      ]);
+      expect(despues.usuario).toBe(antes.usuario);
+      expect(despues.auditoria_evento).toBeGreaterThanOrEqual(antes.auditoria_evento);
+      expect(await filas(reciente.e.empresaId)).toEqual(intactas);
+      expect(await filas(otra.e.empresaId)).toEqual(activas);
+
+      const restos = await datos.sinEmpresa<{ texto: string }>(
+        `SELECT coalesce(string_agg(to_jsonb(c)::text, ' '), '') AS texto
        FROM identidad.cuenta c WHERE empresa_id = $1`,
-      [vencida.e.empresaId],
-    );
-    expect(restos[0].texto).not.toContain('@andina.test');
-    const correos = await datos.sinEmpresa<{ texto: string }>(
-      `SELECT coalesce(string_agg(to_jsonb(c)::text, ' '), '') AS texto
+        [vencida.e.empresaId],
+      );
+      expect(restos[0].texto).not.toContain('@andina.test');
+      const correos = await datos.sinEmpresa<{ texto: string }>(
+        `SELECT coalesce(string_agg(to_jsonb(c)::text, ' '), '') AS texto
        FROM cola.correo c WHERE empresa_id = $1`,
-      [vencida.e.empresaId],
-    );
-    expect(correos[0].texto).not.toContain('@andina.test');
-    const personales = await datos.enEmpresa<{ nombres: string }>(
-      vencida.e.empresaId,
-      'SELECT DISTINCT nombres FROM usuario',
-    );
-    expect(personales).toEqual([{ nombres: 'Usuario' }]);
-    const [{ n }] = await datos.enEmpresa<{ n: number }>(
-      vencida.e.empresaId,
-      // El único contexto con datos es el de la propia depuración, de quien la ejecutó.
-      `SELECT count(*)::int AS n FROM auditoria_contexto c
+        [vencida.e.empresaId],
+      );
+      expect(correos[0].texto).not.toContain('@andina.test');
+      const personales = await datos.enEmpresa<{ nombres: string }>(
+        vencida.e.empresaId,
+        'SELECT DISTINCT nombres FROM usuario',
+      );
+      expect(personales).toEqual([{ nombres: 'Usuario' }]);
+      const [{ n }] = await datos.enEmpresa<{ n: number }>(
+        vencida.e.empresaId,
+        // El único contexto con datos es el de la propia depuración, de quien la ejecutó.
+        `SELECT count(*)::int AS n FROM auditoria_contexto c
        JOIN auditoria_evento e ON e.contexto_id = c.id
        WHERE (c.ip IS NOT NULL OR c.detalle IS NOT NULL) AND e.accion <> 'retencion.depuracion'`,
-    );
-    expect(n).toBe(0);
-    await expect(app.get(Almacen, { strict: false }).leer(archivo)).rejects.toThrow();
+      );
+      expect(n).toBe(0);
+      await expect(app.get(Almacen, { strict: false }).leer(archivo)).rejects.toThrow();
 
-    expect(await eventosDe(vencida.e.empresaId, 'retencion.depuracion')).toHaveLength(1);
-    const detalle = await cliente.get(`/plataforma/empresas/${vencida.e.empresaId}`);
-    expect(detalle.status).toBe(200);
-    const reactivar = await cliente.post(`/plataforma/empresas/${vencida.e.empresaId}/estado`, {
-      estado: 'Activa',
-      motivo: 'Regresa',
-    });
-    expect([reactivar.status, reactivar.body.codigo]).toEqual([409, 'EMPRESA_DEPURADA']);
+      expect(await eventosDe(vencida.e.empresaId, 'retencion.depuracion')).toHaveLength(1);
+      const detalle = await cliente.get(`/plataforma/empresas/${vencida.e.empresaId}`);
+      expect(detalle.status).toBe(200);
+      const reactivar = await cliente.post(`/plataforma/empresas/${vencida.e.empresaId}/estado`, {
+        estado: 'Activa',
+        motivo: 'Regresa',
+      });
+      expect([reactivar.status, reactivar.body.codigo]).toEqual([409, 'EMPRESA_DEPURADA']);
 
-    const repetida = await cliente.post('/plataforma/retencion/ejecutar');
-    expect(repetida.body).toEqual({ empresas: 0 });
-  });
+      const repetida = await cliente.post('/plataforma/retencion/ejecutar');
+      expect(repetida.body).toEqual({ empresas: 0 });
+    },
+    LENTA,
+  );
 });

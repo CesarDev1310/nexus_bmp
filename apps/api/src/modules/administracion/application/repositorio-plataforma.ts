@@ -1,13 +1,67 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
+import type { Modulo } from '../../empresas';
 import type { Situacion } from '../domain/suscripcion';
 
 export interface Suscripcion {
   id: string;
+  /** Nulo en las anteriores al catálogo: no tienen límites. */
+  planId: string | null;
   plan: string;
   inicio: string;
   fin: string;
   situacion: Situacion;
   version: number;
+}
+
+export type AccionHistorial = 'alta' | 'renovacion' | 'cambio' | 'suspension' | 'cancelacion';
+
+export interface Movimiento {
+  suscripcionId: string;
+  accion: AccionHistorial;
+  plan: string;
+  inicio: string;
+  fin: string;
+  usuarioId: string;
+  fecha: Date;
+}
+
+export interface Plan {
+  id: string;
+  nombre: string;
+  maxUsuarios: number | null;
+  maxAlmacenamientoMb: number | null;
+  modulos: Modulo[];
+  activo: boolean;
+  version: number;
+}
+
+export interface Consumo {
+  empresaId: string;
+  usuariosActivos: number;
+  usuariosInvitados: number;
+  bytes: number;
+  modulos: Modulo[];
+  corte: Date;
+  nivelUsuarios: number;
+  nivelAlmacenamiento: number;
+}
+
+/** Datos de la plataforma: no pertenecen a ninguna empresa. */
+export abstract class RepositorioPlanes {
+  abstract listar(trx: Transaccion): Promise<Plan[]>;
+  abstract buscar(trx: Transaccion, id: string): Promise<Plan | null>;
+  /** Devuelve false si el nombre ya existe. */
+  abstract insertar(trx: Transaccion, plan: Plan, actorId: string): Promise<boolean>;
+  abstract actualizar(
+    trx: Transaccion,
+    plan: Plan,
+    actorId: string,
+    ahora: Date,
+  ): Promise<'ok' | 'version' | 'duplicado'>;
+
+  abstract consumos(trx: Transaccion): Promise<Consumo[]>;
+  abstract consumo(trx: Transaccion, empresaId: string): Promise<Consumo | null>;
+  abstract guardarConsumo(trx: Transaccion, consumo: Consumo): Promise<void>;
 }
 
 export interface AvisoPlataforma {
@@ -30,11 +84,14 @@ export abstract class RepositorioSuscripciones {
     suscripcion: Suscripcion,
     actorId: string,
   ): Promise<boolean>;
+  abstract anotar(trx: Transaccion, empresaId: string, movimiento: Movimiento): Promise<void>;
+  /** El de la empresa en contexto, de lo más reciente a lo más antiguo. */
+  abstract historial(trx: Transaccion): Promise<Movimiento[]>;
   abstract actualizar(
     trx: Transaccion,
     id: string,
     version: number,
-    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion'>>,
+    cambios: Partial<Pick<Suscripcion, 'fin' | 'situacion' | 'planId' | 'plan'>>,
     actorId: string,
     ahora: Date,
   ): Promise<boolean>;

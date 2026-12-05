@@ -21,7 +21,8 @@ export type TipoCampo =
   | 'lineas'
   | 'centro_costo'
   | 'categoria_gasto'
-  | 'area';
+  | 'area'
+  | 'gastos';
 
 export interface CampoFormulario {
   id: string;
@@ -62,7 +63,7 @@ export interface Ruta {
 export interface TipoSolicitud {
   id: string;
   /** Los que trae la plataforma tienen formulario fijo. */
-  sistema: 'compra' | 'gasto' | null;
+  sistema: 'compra' | 'gasto' | 'rendicion' | null;
   nombre: string;
   activo: boolean;
   version: number;

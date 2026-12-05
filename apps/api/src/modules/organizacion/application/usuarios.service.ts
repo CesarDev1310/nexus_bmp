@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { TenantDb, type Transaccion } from '../../../shared/base-de-datos';
 import {
   AccesoDenegado,
@@ -24,7 +24,7 @@ import {
   type Detalle,
   diferencias,
 } from '../../auditoria';
-import { RepositorioEmpresas } from '../../empresas';
+import { ConsumoDeEmpresa, RepositorioEmpresas } from '../../empresas';
 import { CuentasService, type EstadoAcceso } from '../../identidad';
 import { ProcesosDeOrganizacion } from './procesos';
 import {
@@ -77,7 +77,7 @@ interface Objetivo {
 
 /** HU-008 y HU-010: usuarios de la empresa. */
 @Injectable()
-export class UsuariosService {
+export class UsuariosService implements OnModuleInit {
   constructor(
     private readonly db: TenantDb,
     private readonly reloj: Reloj,
@@ -87,7 +87,19 @@ export class UsuariosService {
     private readonly empresas: RepositorioEmpresas,
     private readonly procesos: ProcesosDeOrganizacion,
     private readonly auditoria: AuditoriaService,
+    private readonly consumo: ConsumoDeEmpresa,
   ) {}
+
+  /** HU-070: un bloqueado sigue ocupando su lugar en el plan. */
+  onModuleInit(): void {
+    this.consumo.alContarUsuarios(async (trx) => {
+      const estados = [...(await this.cuentas.estados(trx)).values()].map((c) => c.estado);
+      return {
+        activos: estados.filter((e) => e === 'Activo' || e === 'Bloqueado').length,
+        invitados: estados.filter((e) => e === 'Invitado').length,
+      };
+    });
+  }
 
   /** La empresa tiene pocos cientos de usuarios (D-17): se filtra y pagina en memoria. */
   async listar(
@@ -127,6 +139,7 @@ export class UsuariosService {
     datos: Invitacion,
     origen: OrigenPeticion,
   ): Promise<string> {
+    await this.consumo.exigirUsuario(trx);
     await this.exigirUbicacion(trx, datos);
     const id = randomUUID();
     await this.repositorio.insertarPersona(trx, empresaId, id, datos, actorId);
@@ -262,6 +275,7 @@ export class UsuariosService {
       const { persona, cuenta } = await this.objetivo(trx, id);
       if (persona.anonimizadoEn) throw anonimizado();
       if (cuenta.estado !== 'Inactivo') throw transicionInvalida();
+      await this.consumo.exigirUsuario(trx);
       const estado = cuenta.tienePassword ? 'Activo' : 'Invitado';
       // Las sesiones anteriores ya se revocaron al desactivar; se repite por si acaso.
       await this.cuentas.revocarSesiones(trx, id, 'reactivacion');

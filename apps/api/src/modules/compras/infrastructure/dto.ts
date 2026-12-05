@@ -10,12 +10,14 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Fecha, MAXIMO_COMENTARIO, Recortar, Texto } from '../../../shared/dto';
 import { ConsultaPaginada } from '../../../shared/paginacion';
+import { ESTADOS_COTIZACION } from '../domain/cotizacion';
 import { ESTADOS_ORDEN, type EstadoOrden } from '../domain/orden';
 
 const NUMERO = { message: 'Ingrese un número.' };
@@ -218,6 +220,7 @@ class LineaOrdenDto {
   @ApiProperty() tasa!: string;
   @ApiProperty() recibida!: string;
   @ApiProperty() total!: string;
+  @ApiProperty() porRecibir!: string;
 }
 
 class AccionesOrdenDto {
@@ -225,6 +228,7 @@ class AccionesOrdenDto {
   @ApiProperty() emitir!: boolean;
   @ApiProperty() anular!: boolean;
   @ApiProperty() cerrar!: boolean;
+  @ApiProperty() recibir!: boolean;
 }
 
 export class OrdenVistaDto {
@@ -345,4 +349,165 @@ export class IndicadoresCompraDto {
   @ApiProperty() moneda!: string;
   @ApiProperty() emitido!: string;
   @ApiProperty({ type: [EstadoCompraDto] }) porEstado!: EstadoCompraDto[];
+}
+
+export class RecibidoDto {
+  @ApiProperty({ description: 'Número de la línea en la orden.' })
+  @IsInt({ message: 'Indique la línea de la orden.' })
+  @Min(1)
+  numero!: number;
+
+  @ApiProperty()
+  @IsString(NUMERO)
+  @MaxLength(20)
+  cantidad!: string;
+
+  @ApiPropertyOptional({ description: 'Solo bienes inventariables.', nullable: true })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'Seleccione un producto.' })
+  productoId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'Seleccione un almacén.' })
+  almacenId?: string | null;
+}
+
+export class RecepcionDto extends VersionDto {
+  @Fecha()
+  fecha!: string;
+
+  @ApiPropertyOptional({ maxLength: MAXIMO_COMENTARIO })
+  @IsOptional()
+  @Recortar()
+  @IsString({ message: 'Ingrese un texto.' })
+  @MaxLength(MAXIMO_COMENTARIO)
+  observaciones?: string;
+
+  @ApiProperty({ type: [RecibidoDto] })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => RecibidoDto)
+  lineas!: RecibidoDto[];
+}
+
+class LineaRecepcionDto {
+  @ApiProperty() numero!: number;
+  @ApiProperty() cantidad!: string;
+  @ApiProperty({ type: String, nullable: true }) producto!: string | null;
+  @ApiProperty({ type: String, nullable: true }) almacen!: string | null;
+}
+
+class RecepcionVistaDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ format: 'date' }) fecha!: string;
+  @ApiProperty() observaciones!: string;
+  @ApiProperty({ type: PersonaOrdenDto }) registradoPor!: PersonaOrdenDto;
+  @ApiProperty({ type: String, format: 'date-time' }) fechaRegistro!: Date;
+  @ApiProperty({ type: [LineaRecepcionDto] }) lineas!: LineaRecepcionDto[];
+}
+
+export class OrdenDetalleDto extends OrdenVistaDto {
+  @ApiProperty({ type: [RecepcionVistaDto] }) recepciones!: RecepcionVistaDto[];
+}
+
+export class CriteriosCotizacionDto {
+  @ApiProperty()
+  @IsUUID(undefined, { message: 'Seleccione una solicitud de compra.' })
+  solicitudId!: string;
+}
+
+export class CotizacionNuevaDto extends CriteriosCotizacionDto {
+  @ApiProperty()
+  @IsUUID(undefined, { message: 'Seleccione un proveedor.' })
+  proveedorId!: string;
+}
+
+export class RespuestaCotizacionDto extends VersionDto {
+  @ApiProperty()
+  @IsString(NUMERO)
+  @MaxLength(20)
+  precio!: string;
+
+  @Texto(3)
+  moneda!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString(NUMERO)
+  @MaxLength(25)
+  tipoCambio?: string;
+
+  @ApiProperty({ minimum: 0, maximum: 3650 })
+  @IsInt({ message: 'Ingrese los días de entrega.' })
+  @Min(0)
+  @Max(3650)
+  plazoDias!: number;
+
+  @Texto(MAXIMO_COMENTARIO)
+  condiciones!: string;
+
+  @Fecha()
+  vigenteHasta!: string;
+}
+
+export class EleccionDto extends VersionDto {
+  @ApiPropertyOptional({ maxLength: MAXIMO_COMENTARIO })
+  @IsOptional()
+  @Recortar()
+  @IsString({ message: 'Ingrese un texto.' })
+  @MaxLength(MAXIMO_COMENTARIO)
+  justificacion?: string;
+}
+
+export class SolicitudCotizableDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() codigo!: string;
+  @ApiProperty() asunto!: string;
+}
+
+class SolicitudComparadaDto extends SolicitudCotizableDto {
+  @ApiProperty() estado!: string;
+  @ApiProperty({ type: String, nullable: true }) areaId!: string | null;
+}
+
+class ProveedorCotizacionDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() nombre!: string;
+}
+
+class AccionesCotizacionDto {
+  @ApiProperty() registrar!: boolean;
+  @ApiProperty() elegir!: boolean;
+}
+
+class CotizacionVistaDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: ProveedorCotizacionDto }) proveedor!: ProveedorCotizacionDto;
+  @ApiProperty({ enum: ESTADOS_COTIZACION }) estado!: string;
+  @ApiProperty({ type: String, nullable: true }) precio!: string | null;
+  @ApiProperty({ type: String, nullable: true }) moneda!: string | null;
+  @ApiProperty({ type: String, nullable: true }) tipoCambio!: string | null;
+  @ApiProperty({ type: String, nullable: true }) precioBase!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) plazoDias!: number | null;
+  @ApiProperty() condiciones!: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) vigenteHasta!: string | null;
+  @ApiProperty({ type: String, nullable: true }) justificacion!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) solicitadaEn!: Date;
+  @ApiProperty() version!: number;
+  @ApiProperty() vencida!: boolean;
+  @ApiProperty() adjuntos!: number;
+  @ApiProperty() menorPrecio!: boolean;
+  @ApiProperty() menorPlazo!: boolean;
+  @ApiProperty() exigeJustificacion!: boolean;
+  @ApiProperty({ type: AccionesCotizacionDto }) acciones!: AccionesCotizacionDto;
+}
+
+export class ComparacionCotizacionesDto {
+  @ApiProperty({ type: SolicitudComparadaDto }) solicitud!: SolicitudComparadaDto;
+  @ApiProperty() monedaBase!: string;
+  @ApiProperty() comparable!: boolean;
+  @ApiProperty() puedeSolicitar!: boolean;
+  @ApiProperty({ type: [CotizacionVistaDto] }) cotizaciones!: CotizacionVistaDto[];
 }

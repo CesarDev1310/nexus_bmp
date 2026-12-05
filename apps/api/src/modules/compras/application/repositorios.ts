@@ -1,4 +1,5 @@
 import type { Transaccion } from '../../../shared/base-de-datos';
+import type { Cotizacion } from '../domain/cotizacion';
 import type { EstadoOrden, LineaOrden, Orden, OrdenConLineas } from '../domain/orden';
 import type { DatosProveedor, Proveedor } from '../domain/proveedor';
 
@@ -82,6 +83,67 @@ export type OrdenVisible = OrdenConLineas & {
   areaId: string | null;
 };
 
+export interface RecepcionNueva {
+  id: string;
+  ordenId: string;
+  fecha: string;
+  observaciones: string;
+  registradoPor: string;
+  fechaRegistro: Date;
+  lineas: {
+    numero: number;
+    cantidad: string;
+    productoId: string | null;
+    almacenId: string | null;
+  }[];
+  acumulado: Map<number, string>;
+}
+
+export interface RecepcionGuardada {
+  id: string;
+  fecha: string;
+  observaciones: string;
+  registradoPor: string;
+  fechaRegistro: Date;
+  lineas: {
+    numero: number;
+    cantidad: string;
+    producto: string | null;
+    almacen: string | null;
+  }[];
+}
+
+export type CambiosCotizacion = Partial<
+  Pick<
+    Cotizacion,
+    | 'estado'
+    | 'precio'
+    | 'moneda'
+    | 'tipoCambio'
+    | 'precioBase'
+    | 'plazoDias'
+    | 'condiciones'
+    | 'vigenteHasta'
+    | 'justificacion'
+  >
+>;
+
+export abstract class RepositorioCotizaciones {
+  /** De la solicitada primero a la última. */
+  abstract deSolicitud(trx: Transaccion, solicitudId: string): Promise<Cotizacion[]>;
+  abstract buscar(trx: Transaccion, id: string): Promise<Cotizacion | null>;
+  /** Devuelve false si ese proveedor ya tiene una para la solicitud. */
+  abstract insertar(trx: Transaccion, empresaId: string, cotizacion: Cotizacion): Promise<boolean>;
+  /** Aplica los cambios e incrementa la versión. Quien llama ya bloqueó la solicitud. */
+  abstract actualizar(
+    trx: Transaccion,
+    id: string,
+    cambios: CambiosCotizacion,
+    actorId: string,
+    ahora: Date,
+  ): Promise<void>;
+}
+
 export abstract class RepositorioOrdenes {
   abstract listar(
     trx: Transaccion,
@@ -109,5 +171,13 @@ export abstract class RepositorioOrdenes {
     lineas: LineaOrden[],
   ): Promise<void>;
   abstract contar(trx: Transaccion, estados: readonly EstadoOrden[]): Promise<number>;
+  /** Guarda la recepción y deja en cada línea de la orden lo recibido en total. */
+  abstract insertarRecepcion(
+    trx: Transaccion,
+    empresaId: string,
+    recepcion: RecepcionNueva,
+  ): Promise<void>;
+  /** De la más antigua a la más reciente. */
+  abstract recepciones(trx: Transaccion, ordenId: string): Promise<RecepcionGuardada[]>;
   abstract hayAlguna(trx: Transaccion): Promise<boolean>;
 }

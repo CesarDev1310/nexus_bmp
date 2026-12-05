@@ -16,6 +16,7 @@ const TITULO: Record<string, string> = {
   vencimiento: 'Plazo vencido',
   cierre: 'Cierre',
   modificacion_cerrada: 'Modificación de solicitud cerrada',
+  rendicion: 'Rendición de gastos',
 };
 
 /** Línea de tiempo (HU-021 CA1). */

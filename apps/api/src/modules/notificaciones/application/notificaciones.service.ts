@@ -25,7 +25,11 @@ export interface Aviso {
   /** Identifica el hecho: repetirlo no vuelve a avisar (HU-041 CA3). */
   claveEvento: string;
   titulo: string;
-  solicitudId: string;
+  /** Asunto del correo cuando el título lleva nombres que no deben salir (RN-009). */
+  asunto?: string;
+  /** La solicitud del aviso, o `enlace` cuando nace de otra cosa. */
+  solicitudId?: string;
+  enlace?: string;
   /** RN-009: el correo solo lleva código, tipo, estado y enlace. */
   correo: { codigo: string; tipoSolicitud: string; estado: string };
 }
@@ -48,6 +52,7 @@ export class NotificacionesService {
     if (aviso.destinatarios.length === 0) return;
     const estados = await this.cuentas.estados(trx);
     const { codigo, tipoSolicitud, estado } = aviso.correo;
+    const destino = aviso.enlace ?? `/solicitudes/${aviso.solicitudId}`;
     for (const usuarioId of new Set(aviso.destinatarios)) {
       const cuenta = estados.get(usuarioId);
       // HU-041 CA4.
@@ -59,7 +64,8 @@ export class NotificacionesService {
           usuarioId,
           tipo: aviso.tipo,
           titulo: aviso.titulo,
-          solicitudId: aviso.solicitudId,
+          solicitudId: aviso.solicitudId ?? null,
+          enlace: aviso.enlace ?? null,
           claveEvento: aviso.claveEvento,
           creada: this.reloj.ahora(),
         });
@@ -71,13 +77,13 @@ export class NotificacionesService {
         empresaId: aviso.empresaId,
         operativo: true,
         destinatario: cuenta.correo,
-        asunto: `NEXUS: ${aviso.titulo}`,
+        asunto: `NEXUS: ${aviso.asunto ?? aviso.titulo}`,
         texto: [
           `Código: ${codigo}`,
           `Tipo: ${tipoSolicitud}`,
           `Estado: ${estado}`,
           '',
-          `${this.configuracion.urlWeb}/solicitudes/${aviso.solicitudId}`,
+          `${this.configuracion.urlWeb}${destino}`,
         ].join('\n'),
       });
     }
