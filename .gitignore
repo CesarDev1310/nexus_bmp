@@ -10,3 +10,4 @@ playwright-report/
 *.log
 # Respaldos locales (HU-074)
 respaldos/
+respaldos-replica/

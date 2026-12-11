@@ -57,7 +57,7 @@ interface EnvioRegistrado {
             <label class="flex min-h-11 items-center gap-2 self-end">
               <input
                 type="checkbox"
-                class="size-5"
+                class="size-6"
                 [name]="'activo-' + regla.evento"
                 [(ngModel)]="regla.activo"
               />

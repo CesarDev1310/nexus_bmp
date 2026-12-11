@@ -4,6 +4,7 @@ import type { ValidationError } from 'class-validator';
 import { FiltroErrores } from './http/filtro-errores';
 import { ProteccionGuard } from './http/proteccion.guard';
 import { AccesosModule } from './modules/accesos';
+import { AsistenteModule } from './modules/asistente';
 import { AdministracionModule } from './modules/administracion';
 import { AuditoriaModule } from './modules/auditoria';
 import { AutomatizacionesModule } from './modules/automatizaciones';
@@ -56,6 +57,7 @@ function errorDeValidacion(errores: ValidationError[]): ErrorValidacion {
     AutomatizacionesModule,
     IntegracionesModule,
     AnaliticaModule,
+    AsistenteModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ProteccionGuard },

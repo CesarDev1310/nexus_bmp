@@ -128,6 +128,22 @@ export type Accion =
   | 'activo.modificacion'
   | 'activo.estado'
   | 'activo.mantenimiento'
+  | 'ia.configuracion'
+  | 'ia.consulta'
+  | 'ia.resumen'
+  | 'ia.registro_consulta'
+  | 'ia.analisis'
+  | 'anomalia.deteccion'
+  | 'anomalia.revision'
+  | 'pago.creacion'
+  | 'pago.confirmacion'
+  | 'pago.fallo'
+  | 'pago.reintento'
+  | 'pago.metodo'
+  | 'pago.renovacion_automatica'
+  | 'pago.suspension'
+  | 'pago.reactivacion'
+  | 'pago.webhook_rechazado'
   | 'acceso.denegado';
 
 export type Resultado = 'exito' | 'fallo' | 'denegado';

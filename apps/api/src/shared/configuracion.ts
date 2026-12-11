@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { SecretsProvider } from './secretos';
 
 export type Entorno = 'development' | 'test' | 'production';
@@ -38,6 +39,17 @@ export interface Configuracion {
     microsoft: ClienteOauth | null;
     google: ClienteOauth | null;
   };
+  /** HU-044 CA5: el proveedor de IA va detrás de una abstracción y se elige por entorno. */
+  ia: {
+    proveedor: 'simulado' | 'anthropic' | 'ninguno';
+    modelo: string;
+    claveApi: string | null;
+    urlApi: string;
+    /** Consultas por persona y por hora. */
+    consultasPorHora: number;
+  };
+  /** HU-071: `ninguno` mientras no se contrate una pasarela. */
+  pagos: { proveedor: 'simulado' | 'ninguno'; secretoWebhook: Buffer };
 }
 
 export interface ClienteOauth {
@@ -103,6 +115,28 @@ export function cargarConfiguracion(
     return { clientId, clientSecret: secretos.obtener(`OFICINA_${nombre}_CLIENT_SECRET`) };
   };
 
+  const iaDefecto = produccionReal ? 'ninguno' : 'simulado';
+  const iaProveedor = env.IA_PROVEEDOR || iaDefecto;
+  if (!['simulado', 'anthropic', 'ninguno'].includes(iaProveedor)) {
+    throw new Error(`IA_PROVEEDOR no reconocido: ${iaProveedor}`);
+  }
+  if (produccionReal && iaProveedor === 'simulado') {
+    throw new Error('El asistente simulado no se admite en producción.');
+  }
+  const urlApiIa = env.IA_API_URL?.replace(/\/+$/, '');
+  if (urlApiIa && produccionReal) {
+    throw new Error('IA_API_URL solo se admite fuera de producción.');
+  }
+
+  const pagosProveedor = env.PAGOS_PROVEEDOR || (produccionReal ? 'ninguno' : 'simulado');
+  if (pagosProveedor !== 'simulado' && pagosProveedor !== 'ninguno') {
+    throw new Error(`PAGOS_PROVEEDOR no reconocido: ${pagosProveedor}`);
+  }
+  if (produccionReal && pagosProveedor === 'simulado') {
+    throw new Error('La pasarela de pagos simulada no se admite en producción.');
+  }
+  const claveCifrado = clave32(secretos.obtener('APP_ENCRYPTION_KEY'), 'APP_ENCRYPTION_KEY');
+
   return {
     entorno,
     puerto: entero(env.API_PORT, 3000),
@@ -128,7 +162,7 @@ export function cargarConfiguracion(
     },
     correo: {
       host: smtpHost,
-      puerto: entero(env.SMTP_PORT, 51025),
+      puerto: entero(env.SMTP_PORT, 2525),
       usuario: env.SMTP_USER || null,
       password: env.SMTP_USER ? secretos.obtener('SMTP_PASSWORD') : null,
       remitente: env.CORREO_REMITENTE || 'NEXUS <no-responder@nexus.test>',
@@ -140,7 +174,7 @@ export function cargarConfiguracion(
       puerto: entero(env.CLAMAV_PORT, 53310),
     },
     sms,
-    claveCifrado: clave32(secretos.obtener('APP_ENCRYPTION_KEY'), 'APP_ENCRYPTION_KEY'),
+    claveCifrado,
     tokenMetricas: secretos.obtener('METRICS_TOKEN'),
     tareas: {
       activas: env.TAREAS_ACTIVAS !== '0' && entorno !== 'test',
@@ -150,6 +184,18 @@ export function cargarConfiguracion(
       simulador,
       microsoft: clienteOauth('MICROSOFT'),
       google: clienteOauth('GOOGLE'),
+    },
+    ia: {
+      proveedor: iaProveedor as Configuracion['ia']['proveedor'],
+      modelo: env.IA_MODELO || 'claude-haiku-5-5',
+      claveApi: iaProveedor === 'anthropic' ? secretos.obtener('ANTHROPIC_API_KEY') : null,
+      urlApi: urlApiIa || 'https://api.anthropic.com',
+      consultasPorHora: entero(env.IA_CONSULTAS_POR_HORA, 30),
+    },
+    pagos: {
+      proveedor: pagosProveedor,
+      // El simulador firma con una clave derivada de la de la aplicación: no hay otro secreto.
+      secretoWebhook: createHmac('sha256', claveCifrado).update('pagos-simulador').digest(),
     },
   };
 }

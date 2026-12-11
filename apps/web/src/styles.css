@@ -1,49 +1,107 @@
 @import 'tailwindcss';
 
+/*
+ * Sistema de diseño corporativo de NEXUS.
+ * La escala `blue` se redefine con el azul marino de la marca: así todas las pantallas que ya
+ * usan `blue-*` adoptan la paleta sin tocarlas. Los contrastes cumplen WCAG 2.2 AA (700 sobre
+ * blanco: 9:1; blanco sobre 700 y 800: 9:1 y 11:1).
+ */
+@theme {
+  --font-sans:
+    'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+
+  --color-blue-50: #f1f5fb;
+  --color-blue-100: #dfe8f5;
+  --color-blue-200: #c0d1ea;
+  --color-blue-300: #93b0da;
+  --color-blue-400: #5f8bc6;
+  --color-blue-500: #3a6dad;
+  --color-blue-600: #28559a;
+  --color-blue-700: #1d4580;
+  --color-blue-800: #163668;
+  --color-blue-900: #102a52;
+  --color-blue-950: #0b1d3a;
+
+  --shadow-tarjeta: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-elevada: 0 10px 30px -8px rgb(15 23 42 / 0.25);
+}
+
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
+    @apply min-h-screen bg-slate-100 font-sans text-[15px] leading-relaxed text-slate-900 antialiased;
   }
 
   /* Foco visible en toda la interfaz (WCAG 2.2 AA). */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-blue-700;
+    @apply outline-2 outline-offset-2 outline-blue-600;
+  }
+
+  /* Casillas y opciones con el color de la marca y el tamaño táctil mínimo (24 px, WCAG 2.2). */
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply accent-blue-700;
   }
 
   a:not([class]) {
-    @apply text-blue-800 underline underline-offset-2;
+    @apply text-blue-700 underline underline-offset-2 hover:text-blue-900;
+  }
+
+  /* Encabezados sin clase propia: jerarquía coherente en todas las pantallas. */
+  h2:not([class]) {
+    @apply text-lg font-semibold text-slate-900;
+  }
+
+  h3:not([class]) {
+    @apply text-base font-semibold text-slate-800;
+  }
+
+  /* Quien prefiere menos movimiento no ve transiciones. */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }
 
 @utility boton {
-  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 @utility boton-primario {
-  @apply boton bg-blue-700 text-white hover:bg-blue-800;
+  @apply boton bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900;
 }
 
 @utility boton-secundario {
-  @apply boton border border-slate-400 bg-white text-slate-800 hover:bg-slate-100;
+  @apply boton border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50;
 }
 
 @utility boton-peligro {
-  @apply boton border border-red-700 bg-white text-red-800 hover:bg-red-50;
+  @apply boton border border-red-300 bg-white text-red-700 hover:border-red-400 hover:bg-red-50;
 }
 
 @utility campo {
-  @apply min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 py-2 aria-invalid:border-red-700 disabled:bg-slate-100;
+  @apply min-h-11 w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 hover:border-slate-600 focus:border-blue-600 aria-invalid:border-red-700 disabled:bg-slate-100;
 }
 
 @utility tarjeta {
-  @apply rounded-lg border border-slate-300 bg-white p-4;
+  @apply rounded-xl border border-slate-200 bg-white p-5 shadow-tarjeta;
 }
 
 @utility titulo {
-  @apply text-2xl font-semibold break-words;
+  @apply text-2xl font-semibold tracking-tight break-words text-slate-900;
 }
 
 /* La tabla se desplaza dentro de su contenedor: la página nunca desborda a 360 px. */
 @utility tabla {
-  @apply w-full border-collapse text-left text-sm [&_td]:border-t [&_td]:border-slate-200 [&_td]:p-2 [&_td]:align-top [&_th]:p-2 [&_th]:font-semibold;
+  @apply w-full border-collapse text-left text-sm [&_td]:border-t [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-top [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-semibold [&_th]:tracking-wide [&_th]:text-slate-600 [&_th]:uppercase [&_tbody_tr:hover]:bg-slate-50/70;
+}
+
+/* Etiqueta pequeña de estado o categoría. */
+@utility insignia {
+  @apply inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700;
 }

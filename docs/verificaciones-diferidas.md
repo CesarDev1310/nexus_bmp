@@ -1,7 +1,10 @@
 # Verificaciones diferidas (sección 10 del catálogo)
 
-La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al construir R3
-(2026-12-05).
+La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al construir R4
+(2026-12-06).
+
+> Para la demostración, cada punto de esta tabla tiene un supuesto que lo cubre con simuladores
+> (`demostracion.md`). Eso no cierra la verificación: sigue pendiente para producción.
 
 ## Bloquean el lanzamiento
 
@@ -21,6 +24,9 @@ La historia que completa cada fila no se cierra sin ejecutarla. Actualizado al c
 | HU-049 CA1 y CA2 | Conectores contra Microsoft 365 y Google Workspace reales | Falta registrar una aplicación OAuth en cada proveedor; solo probados contra un simulador |
 | HU-068 CA1 | Entorno de pruebas de la API pública | Requiere un despliegue |
 | HU-048 CA1 | Secretos en un gestor de secretos | Mismo motivo que HU-077 CA5; las claves se guardan resumidas y los secretos cifrados |
+| HU-044 CA5 | Proveedor de IA real y su garantía de no entrenar con datos de la empresa | No se eligió proveedor; el adaptador de Anthropic solo se probó contra un servidor local simulado y la garantía es contractual |
+| HU-071 CA1 | Pasarela de pagos real y captura de la tarjeta en su página | No se eligió proveedor; solo probado el simulador, que sirve la página de pago de prueba |
+| HU-071 CA2 | Webhook firmado por un proveedor real | La firma HMAC y la idempotencia se probaron con eventos del simulador |
 | TC-174 | Flujo en Firefox y Safari | No se descargaron esos navegadores |
 | TC-174 | Revisión manual de accesibilidad | Solo reglas automáticas (axe) en las pantallas recorridas |
 
@@ -207,6 +213,27 @@ De R3:
     emitidas; una etapa cuenta en el mes en que empezó. Por defecto son 12 meses, y cada serie
     aparece si el módulo está habilitado y se puede consultar. El PDF muestra lo mismo que la
     pantalla.
+69. El asistente de IA es opcional por empresa: la administración lo habilita en
+    Configuración. Consulta solo lo que la persona puede ver y no ejecuta acciones. Los documentos
+    se consultan solo por sus datos (título, tipo, vencimiento), no por su contenido.
+70. El rol Auditor ve las anomalías, pero no las revisa. Las anomalías son informativas: la
+    revisión es humana y no cambia el registro señalado.
+71. No hay proveedor de IA elegido: existe un puerto, un simulador y un adaptador de Anthropic
+    verificado solo contra un servidor local. Las respuestas se limpian (sin enlaces, imágenes ni
+    marcado) y solo pueden citar fuentes que el sistema entregó.
+72. El registro de interacciones guarda 5 años y lo ve solo quien tiene permiso de auditoría; la
+    purga por retención alcanza las tablas nuevas.
+73. Pagos: el simulador es una página servida por la API fuera de producción. La tarjeta termina
+    en 0002 para simular un rechazo. La renovación automática cobra desde 3 días antes del fin;
+    los reintentos son a los 3, 7 y 11 días del primer fallo y la gracia de 15 días se cuenta desde
+    ese primer fallo.
+74. Una suspensión por falta de pago queda a nombre de quien guardó el método de pago. Una empresa
+    suspendida no puede iniciar sesión para pagar: se reactiva con el webhook de un pago o por
+    la superadministración.
+75. Un pago duplicado se registra y se avisa, pero no se aplica dos veces. Un pago que ya no puede
+    aplicarse queda auditado con `aplicado: false`.
+76. Los enlaces a `/documentos?id=` que cita el asistente se abren en la lista: la pantalla de
+    documentos aún no abre un registro por identificador.
 
 ## Excepción de seguridad abierta (2026-12-03)
 

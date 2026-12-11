@@ -4618,6 +4618,294 @@
         ]
       }
     },
+    "/api/v1/empresa/plan/pagos": {
+      "get": {
+        "operationId": "PagosController_estado",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoPagosDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      },
+      "post": {
+        "operationId": "PagosController_iniciar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InicioPagoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionPagoDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/v1/empresa/plan/pagos/renovacion-automatica": {
+      "put": {
+        "operationId": "PagosController_renovacion",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenovacionAutomaticaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/v1/empresa/plan/pagos/metodo/quitar": {
+      "put": {
+        "operationId": "PagosController_quitar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/v1/pagos/webhooks/{proveedor}": {
+      "post": {
+        "operationId": "WebhookPagosController_recibir",
+        "parameters": [
+          {
+            "name": "proveedor",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "procesado, duplicado o ignorado"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/v1/pagos/simulador/{sesion}": {
+      "get": {
+        "operationId": "SimuladorPagosController_pagina",
+        "parameters": [
+          {
+            "name": "sesion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página HTML de pago de demostración"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      },
+      "post": {
+        "operationId": "SimuladorPagosController_resolver",
+        "parameters": [
+          {
+            "name": "sesion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolucionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
     "/api/v1/exportaciones/{id}": {
       "get": {
         "operationId": "ExportacionesController_estado",
@@ -13324,6 +13612,602 @@
           "reportes"
         ]
       }
+    },
+    "/api/v1/ia/estado": {
+      "get": {
+        "operationId": "AsistenteController_estado",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoIADto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/configuracion": {
+      "put": {
+        "operationId": "AsistenteController_configurar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracionIADto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/consultas": {
+      "post": {
+        "operationId": "AsistenteController_consultar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/resumenes": {
+      "post": {
+        "operationId": "AsistenteController_resumir",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/mis-interacciones": {
+      "get": {
+        "operationId": "AsistenteController_propias",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InteraccionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/interacciones": {
+      "get": {
+        "operationId": "InteraccionesController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "consulta",
+                "resumen"
+              ]
+            }
+          },
+          {
+            "name": "resultado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "respondida",
+                "sin_informacion",
+                "rechazada",
+                "error"
+              ]
+            }
+          },
+          {
+            "name": "desde",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasta",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InteraccionDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/interacciones/{id}": {
+      "get": {
+        "operationId": "InteraccionesController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteraccionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/anomalias": {
+      "get": {
+        "operationId": "AnomaliasController_listar",
+        "parameters": [
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tamano",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "buscar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pendiente",
+                "confirmada",
+                "descartada"
+              ]
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "elementos",
+                    "total",
+                    "pagina",
+                    "tamano"
+                  ],
+                  "properties": {
+                    "elementos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AnomaliaDto"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "pagina": {
+                      "type": "integer"
+                    },
+                    "tamano": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/anomalias/analisis": {
+      "post": {
+        "operationId": "AnomaliasController_analizar",
+        "parameters": [
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
+    },
+    "/api/v1/ia/anomalias/{id}/revision": {
+      "put": {
+        "operationId": "AnomaliasController_revisar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-nexus-csrf",
+            "in": "header",
+            "required": false,
+            "description": "Obligatoria con valor 1 en POST, PUT, PATCH y DELETE.",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionAnomaliaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "asistente"
+        ]
+      }
     }
   },
   "info": {
@@ -14809,6 +15693,21 @@
           "activo": {
             "type": "boolean"
           },
+          "precio": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true,
+            "example": "PEN"
+          },
+          "meses": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 36
+          },
           "version": {
             "type": "number"
           },
@@ -14862,6 +15761,21 @@
           },
           "activo": {
             "type": "boolean"
+          },
+          "precio": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true,
+            "example": "PEN"
+          },
+          "meses": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 36
           }
         },
         "required": [
@@ -14908,6 +15822,21 @@
           },
           "activo": {
             "type": "boolean"
+          },
+          "precio": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "moneda": {
+            "type": "string",
+            "nullable": true,
+            "example": "PEN"
+          },
+          "meses": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 36
           },
           "version": {
             "type": "number"
@@ -15470,6 +16399,105 @@
           "correo",
           "irreversible"
         ]
+      },
+      "EstadoPagosDto": {
+        "type": "object",
+        "properties": {
+          "disponible": {
+            "type": "boolean"
+          },
+          "demostracion": {
+            "type": "boolean"
+          },
+          "suscripcion": {
+            "type": "object",
+            "nullable": true
+          },
+          "precio": {
+            "type": "object",
+            "nullable": true
+          },
+          "puedePagar": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string",
+            "nullable": true
+          },
+          "metodo": {
+            "type": "object",
+            "nullable": true
+          },
+          "renovacionAutomatica": {
+            "type": "boolean"
+          },
+          "graciaHasta": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "disponible",
+          "demostracion",
+          "suscripcion",
+          "precio",
+          "puedePagar",
+          "motivo",
+          "metodo",
+          "renovacionAutomatica",
+          "graciaHasta",
+          "pagos"
+        ]
+      },
+      "InicioPagoDto": {
+        "type": "object",
+        "properties": {
+          "guardarMetodo": {
+            "type": "boolean",
+            "description": "Guardar la referencia de cobro que entrega el proveedor."
+          }
+        },
+        "required": [
+          "guardarMetodo"
+        ]
+      },
+      "SesionPagoDto": {
+        "type": "object",
+        "properties": {
+          "pagoId": {
+            "type": "string"
+          },
+          "urlPago": {
+            "type": "string",
+            "description": "Página del proveedor donde se captura la tarjeta."
+          }
+        },
+        "required": [
+          "pagoId",
+          "urlPago"
+        ]
+      },
+      "RenovacionAutomaticaDto": {
+        "type": "object",
+        "properties": {
+          "activar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activar"
+        ]
+      },
+      "ResolucionDto": {
+        "type": "object",
+        "properties": {}
       },
       "ExportacionDto": {
         "type": "object",
@@ -16530,42 +17558,26 @@
       "ResumenDto": {
         "type": "object",
         "properties": {
-          "pendientes": {
-            "type": "number"
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "solicitud",
+              "documento",
+              "orden",
+              "gasto",
+              "tarea",
+              "producto",
+              "reporte"
+            ]
           },
-          "observadas": {
-            "type": "number"
-          },
-          "aprobadas": {
-            "type": "number"
-          },
-          "rechazadas": {
-            "type": "number"
-          },
-          "vencidas": {
-            "type": "number",
-            "description": "Marca sobre las pendientes; no se suma al total."
-          },
-          "total": {
-            "type": "number"
-          },
-          "porAprobar": {
-            "type": "number"
-          },
-          "actualizado": {
-            "format": "date-time",
-            "type": "string"
+          "id": {
+            "type": "string",
+            "description": "Identificador del registro; para un reporte, el módulo (por ejemplo, gastos)."
           }
         },
         "required": [
-          "pendientes",
-          "observadas",
-          "aprobadas",
-          "rechazadas",
-          "vencidas",
-          "total",
-          "porAprobar",
-          "actualizado"
+          "tipo",
+          "id"
         ]
       },
       "IndicadorDto": {
@@ -21917,6 +22929,335 @@
           "periodos",
           "series",
           "areas"
+        ]
+      },
+      "EstadoIADto": {
+        "type": "object",
+        "properties": {
+          "habilitado": {
+            "type": "boolean"
+          },
+          "disponible": {
+            "type": "boolean"
+          },
+          "proveedor": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "demostracion": {
+            "type": "boolean"
+          },
+          "consultasPorHora": {
+            "type": "number"
+          },
+          "consultasRestantes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "habilitado",
+          "disponible",
+          "proveedor",
+          "modelo",
+          "demostracion",
+          "consultasPorHora",
+          "consultasRestantes"
+        ]
+      },
+      "ConfiguracionIADto": {
+        "type": "object",
+        "properties": {
+          "habilitado": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "habilitado"
+        ]
+      },
+      "ConsultaDto": {
+        "type": "object",
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "pregunta"
+        ]
+      },
+      "FuenteDto": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "number"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "enlace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "tipo",
+          "id",
+          "titulo",
+          "enlace"
+        ]
+      },
+      "RespuestaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "respuesta": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "respondida",
+              "sin_informacion"
+            ]
+          },
+          "fuentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuenteDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "respuesta",
+          "resultado",
+          "fuentes"
+        ]
+      },
+      "FuenteRegistradaDto": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "number"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "enlace": {
+            "type": "string"
+          },
+          "citada": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "n",
+          "tipo",
+          "id",
+          "titulo",
+          "enlace",
+          "citada"
+        ]
+      },
+      "InteraccionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "usuario": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "fecha": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "consulta",
+              "resumen"
+            ]
+          },
+          "consulta": {
+            "type": "string"
+          },
+          "respuesta": {
+            "type": "string"
+          },
+          "fuentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuenteRegistradaDto"
+            }
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "respondida",
+              "sin_informacion",
+              "rechazada",
+              "error"
+            ]
+          },
+          "proveedor": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "tokensEntrada": {
+            "type": "number"
+          },
+          "tokensSalida": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "usuario",
+          "fecha",
+          "tipo",
+          "consulta",
+          "respuesta",
+          "fuentes",
+          "resultado",
+          "proveedor",
+          "modelo",
+          "tokensEntrada",
+          "tokensSalida"
+        ]
+      },
+      "AnomaliaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "regla": {
+            "type": "string"
+          },
+          "modulo": {
+            "type": "string"
+          },
+          "entidadTipo": {
+            "type": "string"
+          },
+          "entidadId": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "criterio": {
+            "type": "string",
+            "description": "Por qué se señaló, en palabras."
+          },
+          "valor": {
+            "type": "number"
+          },
+          "referencia": {
+            "type": "number"
+          },
+          "moneda": {
+            "type": "object",
+            "nullable": true
+          },
+          "enlace": {
+            "type": "string"
+          },
+          "detectada": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "confirmada",
+              "descartada"
+            ]
+          },
+          "revisadaPor": {
+            "type": "object",
+            "nullable": true
+          },
+          "revisadaEn": {
+            "type": "object",
+            "nullable": true
+          },
+          "nota": {
+            "type": "object",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "puedeRevisar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "regla",
+          "modulo",
+          "entidadTipo",
+          "entidadId",
+          "titulo",
+          "criterio",
+          "valor",
+          "referencia",
+          "moneda",
+          "enlace",
+          "detectada",
+          "estado",
+          "revisadaPor",
+          "revisadaEn",
+          "nota",
+          "version",
+          "puedeRevisar"
+        ]
+      },
+      "RevisionAnomaliaDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "confirmada",
+              "descartada"
+            ]
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "estado",
+          "version"
         ]
       }
     }

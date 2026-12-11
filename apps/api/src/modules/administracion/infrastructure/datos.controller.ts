@@ -31,6 +31,8 @@ import {
   Max,
   MaxLength,
   Min,
+  IsNumber,
+  IsOptional,
   ValidateIf,
 } from 'class-validator';
 import { Fecha, Recortar, Texto } from '../../../shared/dto';
@@ -100,6 +102,25 @@ class PlanNuevoDto {
   @ApiProperty()
   @IsBoolean()
   activo!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 0, required: false })
+  @ValidateIf((_, v) => v != null)
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Ingrese un precio con hasta dos decimales.' })
+  @Min(0)
+  @Max(10_000_000)
+  precio?: number | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'PEN', required: false })
+  @ValidateIf((_, v) => v != null)
+  @IsIn(['PEN', 'USD'], { message: 'Moneda no admitida.' })
+  moneda?: string | null;
+
+  @ApiProperty({ minimum: 1, maximum: 36, required: false })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(36)
+  meses?: number;
 }
 
 class PlanEdicionDto extends PlanNuevoDto {

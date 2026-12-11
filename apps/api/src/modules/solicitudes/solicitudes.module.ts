@@ -38,6 +38,7 @@ import { RepositorioSolicitudesKysely } from './infrastructure/repositorio-solic
 import { RepositorioTiposKysely } from './infrastructure/repositorio-tipos.kysely';
 import { SolicitudesController } from './infrastructure/solicitudes.controller';
 import { TiposController } from './infrastructure/tipos.controller';
+import { FuenteSolicitudesIA } from './application/fuente-ia';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { TiposController } from './infrastructure/tipos.controller';
     IndicadoresService,
   ],
   providers: [
+    FuenteSolicitudesIA,
     TiposService,
     SolicitudesService,
     DecisionesService,

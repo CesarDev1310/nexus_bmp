@@ -28,6 +28,8 @@ const EVENTOS: Record<string, string> = {
   stock_minimo: 'Stock mínimo',
   documento_por_vencer: 'Documento por vencer',
   consumo_plan: 'Consumo del plan',
+  anomalia: 'Anomalías por revisar',
+  pago: 'Pagos del plan',
   automatizacion: 'Reglas de automatización',
   invitacion: 'Invitación a la plataforma',
   recuperacion: 'Recuperación de contraseña',
@@ -64,7 +66,7 @@ const EVENTOS: Record<string, string> = {
                   <td>
                     <input
                       type="checkbox"
-                      class="size-5"
+                      class="size-6"
                       [attr.aria-label]="nombre(p.evento) + ': en NEXUS'"
                       [disabled]="p.obligatorio"
                       [ngModelOptions]="{ standalone: true }"
@@ -74,7 +76,7 @@ const EVENTOS: Record<string, string> = {
                   <td>
                     <input
                       type="checkbox"
-                      class="size-5"
+                      class="size-6"
                       [attr.aria-label]="nombre(p.evento) + ': correo'"
                       [disabled]="p.obligatorio"
                       [ngModelOptions]="{ standalone: true }"

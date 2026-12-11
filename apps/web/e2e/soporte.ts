@@ -130,3 +130,38 @@ export async function anularDelegaciones(correo: string): Promise<void> {
     await db.query('COMMIT');
   });
 }
+
+/**
+ * Deja a la empresa de la cuenta con un plan que tiene precio y una suscripción que vence en
+ * `dias` días, para poder pagar su renovación (HU-071). Quita lo que haya de pruebas anteriores.
+ */
+export async function prepararPlanPagable(correo: string, dias: number): Promise<void> {
+  await comoMigrador(async (db) => {
+    const { rows } = await db.query<{ usuario_id: string; empresa_id: string }>(
+      'SELECT usuario_id, empresa_id FROM identidad.cuenta WHERE correo = $1',
+      [correo],
+    );
+    const { usuario_id: usuario, empresa_id: empresa } = rows[0];
+    const nombre = 'Plan E2E con precio';
+    await db.query('BEGIN');
+    await db.query(`SELECT set_config('app.empresa_id', $1, true)`, [empresa]);
+    // Con los módulos que la empresa ya tiene, para que el plan no le quite ninguno.
+    await db.query(
+      `INSERT INTO operacion.plan (id, nombre, modulos, activo, precio, moneda, meses, creado_por)
+       SELECT gen_random_uuid(), $1, modulos, true, 100, 'PEN', 12, $3 FROM empresa WHERE id = $2
+       ON CONFLICT (lower(nombre)) DO NOTHING`,
+      [nombre, empresa, usuario],
+    );
+    await db.query(
+      `UPDATE suscripcion SET situacion = 'Cancelada' WHERE situacion IS DISTINCT FROM 'Cancelada'`,
+    );
+    await db.query('DELETE FROM metodo_pago');
+    await db.query(
+      `INSERT INTO suscripcion (id, empresa_id, plan_id, plan, inicio, fin, creado_por)
+       SELECT gen_random_uuid(), $1, id, nombre, current_date - 300, current_date + $2::int, $3
+       FROM operacion.plan WHERE nombre = $4`,
+      [empresa, dias, usuario, nombre],
+    );
+    await db.query('COMMIT');
+  });
+}

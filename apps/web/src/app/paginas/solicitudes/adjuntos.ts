@@ -122,7 +122,7 @@ const tamano = (bytes: number): string =>
           />
         </label>
         <label class="flex min-h-11 items-center gap-2">
-          <input type="checkbox" class="size-5" [(ngModel)]="sensible" />
+          <input type="checkbox" class="size-6" [(ngModel)]="sensible" />
           Es sensible
         </label>
       </div>

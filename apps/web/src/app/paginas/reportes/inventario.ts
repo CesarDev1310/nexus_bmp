@@ -147,7 +147,7 @@ const sinFiltro = (): Filtro => ({
       }
       @if (admite('bajoMinimo')) {
         <label class="flex min-h-11 items-center gap-2 self-end">
-          <input type="checkbox" class="size-5" name="bajoMinimo" [(ngModel)]="filtro.bajoMinimo" />
+          <input type="checkbox" class="size-6" name="bajoMinimo" [(ngModel)]="filtro.bajoMinimo" />
           Solo bajo el mínimo
         </label>
       }

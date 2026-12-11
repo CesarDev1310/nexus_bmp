@@ -26,11 +26,13 @@ export class SimuladorOficina {
     readonly url: string,
   ) {}
 
-  static async abrir(): Promise<SimuladorOficina> {
+  /** `puerto` fijo para la demostración; 0 deja que el sistema elija uno libre. */
+  static async abrir(puerto = 0): Promise<SimuladorOficina> {
     const servidor = createServer();
-    await new Promise<void>((listo) => servidor.listen(0, '127.0.0.1', listo));
+    await new Promise<void>((listo) => servidor.listen(puerto, '127.0.0.1', listo));
     const { port } = servidor.address() as AddressInfo;
     const simulador = new SimuladorOficina(servidor, `http://127.0.0.1:${port}`);
+    const url = simulador.url;
     servidor.on('request', (peticion, respuesta) => {
       let cuerpo = '';
       peticion.on('data', (parte) => (cuerpo += parte));
@@ -42,6 +44,18 @@ export class SimuladorOficina {
           autorizacion: peticion.headers.authorization ?? null,
         };
         simulador.llamadas.push(llamada);
+        // Pantalla de consentimiento del proveedor, solo para recorrerla en un navegador: acepta
+        // sola y vuelve a la aplicación con el código y el estado, como lo haría el proveedor real.
+        if (peticion.method === 'GET' && peticion.url?.includes('/autorizar?')) {
+          const destino = new URL(`${url}${peticion.url}`);
+          const { codigo, estado } = simulador.consentir(destino.toString());
+          const retorno = new URL(destino.searchParams.get('redirect_uri')!);
+          retorno.searchParams.set('code', codigo);
+          retorno.searchParams.set('state', estado);
+          respuesta.writeHead(302, { Location: retorno.toString(), Connection: 'close' });
+          respuesta.end();
+          return;
+        }
         const [estado, datos] = simulador.atender(llamada);
         respuesta.writeHead(estado, { 'Content-Type': 'application/json', Connection: 'close' });
         respuesta.end(datos ? JSON.stringify(datos) : undefined);

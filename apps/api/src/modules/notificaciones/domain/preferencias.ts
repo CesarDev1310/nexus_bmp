@@ -25,6 +25,9 @@ export const TIPOS_AVISO = [
   'documento_por_vencer',
   'consumo_plan',
   'automatizacion',
+  // R4.
+  'anomalia',
+  'pago',
 ] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 

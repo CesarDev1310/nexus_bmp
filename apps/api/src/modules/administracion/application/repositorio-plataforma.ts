@@ -32,6 +32,11 @@ export interface Plan {
   maxAlmacenamientoMb: number | null;
   modulos: Modulo[];
   activo: boolean;
+  /** HU-071: sin precio, el plan no se paga en línea. */
+  precio: number | null;
+  moneda: string | null;
+  /** Meses de vigencia que cubre un pago. */
+  meses: number;
   version: number;
 }
 

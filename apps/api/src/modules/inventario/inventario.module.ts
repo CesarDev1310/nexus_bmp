@@ -15,6 +15,7 @@ import { InventarioController } from './infrastructure/inventario.controller';
 import { ReporteInventarioController } from './infrastructure/reporte.controller';
 import { RepositorioActivosKysely } from './infrastructure/repositorio-activos.kysely';
 import { RepositorioInventarioKysely } from './infrastructure/repositorio-inventario.kysely';
+import { FuenteInventarioIA } from './application/fuente-ia';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { RepositorioInventarioKysely } from './infrastructure/repositorio-invent
   ],
   controllers: [InventarioController, ReporteInventarioController, ActivosController],
   providers: [
+    FuenteInventarioIA,
     CatalogoInventarioService,
     MovimientosService,
     ActivosService,

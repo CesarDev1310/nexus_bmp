@@ -1,7 +1,7 @@
 // Respaldo cifrado (HU-074): WAL archivado, copia base diaria y archivos nuevos.
 // Prográmelo cada 15 minutos para cumplir el RPO de 1 h. `--base` fuerza una copia base.
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { cp, mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { GetObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import { cifrar } from './cifrado.mjs';
@@ -150,13 +150,29 @@ async function alertar(error) {
   }
 }
 
+/**
+ * HU-074 CA2: copia lo nuevo a una segunda ubicación (`RESPALDO_REPLICA_DIR`), que en producción
+ * es otro disco, otro servidor o un bucket de otra región. En la demostración es otra carpeta.
+ */
+async function replicar({ destino }) {
+  const replica = process.env.RESPALDO_REPLICA_DIR;
+  if (!replica) return null;
+  const destinoReplica = resolve(RAIZ, replica);
+  if (destinoReplica === destino) throw new Error('La réplica debe ser otra ubicación.');
+  await mkdir(destinoReplica, { recursive: true });
+  // Solo agrega lo que falta: los respaldos ya cifrados no se reescriben.
+  await cp(destino, destinoReplica, { recursive: true, force: false, errorOnExist: false });
+  return destinoReplica;
+}
+
 export async function respaldar({ forzarBase = false } = {}) {
   const opciones = configuracion();
   const base = await respaldarBase(opciones, forzarBase);
   const segmentos = await respaldarWal(opciones);
   const archivos = await respaldarArchivos(opciones);
   await depurar(opciones);
-  return { base, segmentos, archivos };
+  const replica = await replicar(opciones);
+  return { base, segmentos, archivos, replica };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).at(-1))) {

@@ -54,7 +54,7 @@ services:
   correo:
     image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
-      - '127.0.0.1:${SMTP_PORT:-51025}:1025'
+      - '127.0.0.1:${SMTP_PORT:-2525}:1025'
       - '127.0.0.1:${CORREO_WEB_PORT:-58025}:8025'
 
   # Antimalware (HU-034 CA4). La primera vez descarga las firmas y tarda varios minutos.

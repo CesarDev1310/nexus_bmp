@@ -42,7 +42,7 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
               <label class="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
-                  class="size-5"
+                  class="size-6"
                   [checked]="calendario.diasLaborables.includes(i + 1)"
                   (change)="alternar(calendario, i + 1)"
                 />

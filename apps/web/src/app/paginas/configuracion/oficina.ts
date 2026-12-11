@@ -77,11 +77,11 @@ interface Estado {
             <fieldset>
               <legend class="font-medium">Qué conectar</legend>
               <label class="flex min-h-11 items-center gap-2">
-                <input type="checkbox" class="size-5" name="calendario" [(ngModel)]="calendario" />
+                <input type="checkbox" class="size-6" name="calendario" [(ngModel)]="calendario" />
                 Calendario
               </label>
               <label class="flex min-h-11 items-center gap-2">
-                <input type="checkbox" class="size-5" name="correo" [(ngModel)]="correo" />
+                <input type="checkbox" class="size-6" name="correo" [(ngModel)]="correo" />
                 Correo
               </label>
               @if (envio.errorDe('calendario'); as error) {

@@ -114,7 +114,7 @@ const nueva = () => ({
             <label class="mr-4 inline-flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                class="size-5"
+                class="size-6"
                 [name]="alcance"
                 [(ngModel)]="datos.alcances[alcance]"
               />

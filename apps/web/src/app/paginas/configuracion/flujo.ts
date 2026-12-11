@@ -73,7 +73,7 @@ const copiar = (etapas: Etapa[]): Etapa[] => etapas.map((e) => ({ ...e }));
                   <label class="flex min-h-11 items-center gap-2">
                     <input
                       type="checkbox"
-                      class="size-5"
+                      class="size-6"
                       [checked]="ruta.areaIds.includes(area.id)"
                       (change)="alternar(ruta, area.id)"
                     />

@@ -10,6 +10,21 @@ module.exports = {
       to: { path: '^src/modules/([^/]+)/', pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/index\\.ts$'] },
     },
     {
+      name: 'asistente-solo-lectura',
+      severity: 'error',
+      comment:
+        'HU-044 CA3: el asistente no depende de ningún módulo que apruebe, rechace o ejecute ' +
+        'operaciones. Lee los datos solo por las fuentes que cada módulo registra en shared/ia.',
+      from: { path: '^src/modules/asistente/' },
+      to: {
+        path: '^src/modules/',
+        pathNot: [
+          '^src/modules/asistente/',
+          '^src/modules/(accesos|auditoria|empresas|organizacion|notificaciones)/index\\.ts$',
+        ],
+      },
+    },
+    {
       name: 'dominio-independiente',
       severity: 'error',
       comment: 'El dominio no depende de otras capas ni del framework.',

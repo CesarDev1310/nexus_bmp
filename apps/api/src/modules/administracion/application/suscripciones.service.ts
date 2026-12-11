@@ -24,6 +24,7 @@ import {
   type EstadoSuscripcion,
   permitida,
   restarDias,
+  sumarMeses,
 } from '../domain/suscripcion';
 import {
   type AccionHistorial,
@@ -121,21 +122,55 @@ export class SuscripcionesService implements OnModuleInit {
     fin: string,
     origen: OrigenPeticion,
   ): Promise<void> {
-    return this.transicion(empresaId, id, version, 'renovar', async (trx, actual, hoy) => {
-      this.exigirOrden(actual.inicio, fin);
-      if (fin <= hoy) throw new ErrorValidacion('La nueva fecha de fin debe ser futura.', 'fin');
-      await this.guardar(trx, actual, version, { fin, situacion: null }, actorId);
-      await this.anotar(trx, empresaId, actorId, 'renovacion', { ...actual, fin });
-      await this.auditar(
-        trx,
-        empresaId,
-        actorId,
-        'suscripcion.renovacion',
-        id,
-        diferencias<Suscripcion>(actual, { ...actual, fin, situacion: null }, ['fin', 'situacion']),
-        origen,
-      );
-    });
+    return this.transicion(empresaId, id, version, 'renovar', (trx, actual, hoy) =>
+      this.aplicarRenovacion(trx, actorId, empresaId, actual, fin, hoy, origen),
+    );
+  }
+
+  /**
+   * La misma renovación dentro de una transacción de la empresa (HU-071: un pago confirmado).
+   * Devuelve el nuevo fin, o nulo si la suscripción ya no admite renovarse.
+   */
+  async renovarEn(
+    trx: Transaccion,
+    actorId: string,
+    empresaId: string,
+    id: string,
+    meses: number,
+    origen: OrigenPeticion,
+  ): Promise<string | null> {
+    const empresa = await this.empresa(trx, empresaId);
+    const actual = (await this.repositorio.deEmpresa(trx)).find((s) => s.id === id);
+    if (!actual) return null;
+    const hoy = diaEn(empresa.zonaHoraria, this.reloj.ahora());
+    if (!permitida('renovar', estadoDe(actual, hoy))) return null;
+    const fin = sumarMeses(actual.fin > hoy ? actual.fin : hoy, meses);
+    await this.aplicarRenovacion(trx, actorId, empresaId, actual, fin, hoy, origen);
+    return fin;
+  }
+
+  private async aplicarRenovacion(
+    trx: Transaccion,
+    actorId: string,
+    empresaId: string,
+    actual: Suscripcion,
+    fin: string,
+    hoy: string,
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    this.exigirOrden(actual.inicio, fin);
+    if (fin <= hoy) throw new ErrorValidacion('La nueva fecha de fin debe ser futura.', 'fin');
+    await this.guardar(trx, actual, actual.version, { fin, situacion: null }, actorId);
+    await this.anotar(trx, empresaId, actorId, 'renovacion', { ...actual, fin });
+    await this.auditar(
+      trx,
+      empresaId,
+      actorId,
+      'suscripcion.renovacion',
+      actual.id,
+      diferencias<Suscripcion>(actual, { ...actual, fin, situacion: null }, ['fin', 'situacion']),
+      origen,
+    );
   }
 
   cambiarSituacion(

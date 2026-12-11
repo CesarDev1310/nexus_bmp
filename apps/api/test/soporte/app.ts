@@ -36,7 +36,10 @@ export async function crearApp(
     .overrideProvider(SalidaRegistro)
     .useValue(new RegistroEnMemoria());
   const modulo = await ajustar(constructor).compile();
-  const app = modulo.createNestApplication<NestExpressApplication>({ logger: false });
+  const app = modulo.createNestApplication<NestExpressApplication>({
+    logger: false,
+    rawBody: true,
+  });
   configurarApp(app);
   await app.init();
   return app;

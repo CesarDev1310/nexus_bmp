@@ -13,6 +13,7 @@ import { GastosDeRendicion } from '../gastos/rendicion';
 import { ResumenGasto } from '../gastos/resumen';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
+import { ResumenIA } from '../../ui/resumen-ia';
 import { Adjuntos } from './adjuntos';
 import { Autoguardado } from './autoguardado';
 import { CamposSolicitud } from './campos';
@@ -44,6 +45,7 @@ const ESPERA_ANALISIS_MS = 5000;
     Historial,
     ResumenGasto,
     GastosDeRendicion,
+    ResumenIA,
   ],
   template: `
     <p><a routerLink="/solicitudes">Volver a solicitudes</a></p>
@@ -57,6 +59,7 @@ const ESPERA_ANALISIS_MS = 5000;
 
     @if (solicitud(); as actual) {
       <h1 class="titulo mt-2">{{ actual.codigo ?? 'Borrador' }} · {{ actual.tipo.nombre }}</h1>
+      <app-resumen-ia tipo="solicitud" [objetoId]="actual.id" />
       <p class="mt-1 break-words">
         Estado: <strong data-testid="estado">{{ actual.estado }}</strong> · Solicitante:
         {{ actual.solicitante.nombre }}

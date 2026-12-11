@@ -225,7 +225,7 @@ const fichaVacia = (): Ficha => ({ nombre: '', categoria: '', etiquetas: '', sen
             </app-campo>
           }
           <label class="flex min-h-11 items-center gap-2">
-            <input type="checkbox" class="size-5" name="sensible" [(ngModel)]="ficha.sensible" />
+            <input type="checkbox" class="size-6" name="sensible" [(ngModel)]="ficha.sensible" />
             Es sensible
           </label>
         </div>
