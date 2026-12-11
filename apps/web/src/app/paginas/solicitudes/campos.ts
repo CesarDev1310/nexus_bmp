@@ -49,7 +49,7 @@ import { type Edicion, esTotalDeGastos, esTotalDeLineas } from './valores';
             <label class="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                class="size-5"
+                class="size-6"
                 [ngModel]="valores()[campo.id]"
                 (ngModelChange)="valores()[campo.id] = $event"
                 [attr.aria-invalid]="error()?.campo === campo.id"

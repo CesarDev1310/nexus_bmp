@@ -42,7 +42,7 @@ import type { Documento } from './modelos';
               <label class="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
-                  class="size-5 shrink-0"
+                  class="size-6 shrink-0"
                   [checked]="responsables.has(persona.id)"
                   (change)="alternar(persona.id, $event)"
                 />

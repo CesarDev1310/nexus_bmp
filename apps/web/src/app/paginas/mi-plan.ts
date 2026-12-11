@@ -1,4 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { AccesoService } from '../nucleo/acceso.service';
 import type { Modulo } from '../nucleo/acceso.service';
 import { Api } from '../nucleo/api';
 import { Envio } from '../nucleo/envio';
@@ -22,6 +25,39 @@ interface MiPlan {
   corte: string;
 }
 
+interface VistaPago {
+  id: string;
+  plan: string;
+  monto: number;
+  moneda: string;
+  meses: number;
+  origen: 'manual' | 'automatico';
+  estado: 'pendiente' | 'pagado' | 'fallido' | 'expirado';
+  fecha: string;
+  ultimoError: string | null;
+}
+
+/** HU-071: lo que la empresa puede pagar y lo que ya pagó. */
+interface EstadoPagos {
+  disponible: boolean;
+  demostracion: boolean;
+  suscripcion: { id: string; plan: string; fin: string; estado: string } | null;
+  precio: { monto: number; moneda: string; meses: number } | null;
+  puedePagar: boolean;
+  motivo: string | null;
+  metodo: { etiqueta: string; fecha: string } | null;
+  renovacionAutomatica: boolean;
+  graciaHasta: string | null;
+  pagos: VistaPago[];
+}
+
+const ESTADO_PAGO: Record<VistaPago['estado'], string> = {
+  pendiente: 'Pendiente',
+  pagado: 'Pagado',
+  fallido: 'Fallido',
+  expirado: 'No completado',
+};
+
 interface Medidor {
   nombre: string;
   texto: string;
@@ -36,7 +72,7 @@ const dia = (valor: string): string => valor.split('-').reverse().join('/');
 /** Plan contratado y consumo de la propia empresa (HU-051). */
 @Component({
   selector: 'app-mi-plan',
-  imports: [FechaPipe, Mensajes],
+  imports: [FechaPipe, FormsModule, Mensajes],
   template: `
     <h1 class="titulo">Mi plan</h1>
     <app-mensajes [envio]="envio" />
@@ -53,6 +89,116 @@ const dia = (valor: string): string => valor.split('-').reverse().join('/');
         }
         <p class="mt-1 text-sm text-slate-600">Calculado el {{ plan.corte | fecha }}.</p>
       </section>
+
+      @if (pagos(); as p) {
+        <section class="tarjeta mt-4" aria-labelledby="t-pagos">
+          <h2 id="t-pagos" class="text-lg font-semibold">Pagos y renovación</h2>
+          @if (resultadoPago() === 'ok') {
+            <p class="mt-2 font-medium text-green-800" role="status" data-testid="pago-ok">
+              Recibimos su pago. Si no ve su plan renovado, actualice la página en unos segundos.
+            </p>
+          } @else if (resultadoPago() === 'fallido') {
+            <p class="mt-2 font-medium text-red-800" role="alert" data-testid="pago-fallido">
+              El pago no se completó. No se hizo ningún cobro; puede intentarlo de nuevo.
+            </p>
+          }
+          @if (p.demostracion) {
+            <p class="mt-2 text-sm text-amber-900" role="note">
+              Pasarela de demostración: no se hace ningún cobro real.
+            </p>
+          }
+          @if (p.graciaHasta) {
+            <p class="mt-2 font-medium text-red-800" role="alert" data-testid="gracia">
+              ⚠ No se pudo cobrar la renovación automática. Regularice el pago antes del
+              {{ p.graciaHasta | fecha: false }} para evitar la suspensión de la empresa.
+            </p>
+          }
+          @if (p.precio; as precio) {
+            <p class="mt-2">
+              Renovación por {{ precio.meses }} meses:
+              <strong>{{ precio.moneda }} {{ precio.monto.toFixed(2) }}</strong>
+            </p>
+          }
+          @if (p.puedePagar && puedeEditar()) {
+            <div class="mt-3">
+              <label class="flex min-h-11 items-center gap-2">
+                <input type="checkbox" name="guardar" [(ngModel)]="guardarMetodo" />
+                Guardar la tarjeta en el proveedor de pagos para renovar automáticamente
+              </label>
+              <p class="text-sm text-slate-600">
+                La tarjeta se escribe en la página del proveedor. NEXUS no la recibe ni la guarda.
+              </p>
+              <button
+                type="button"
+                class="boton-primario mt-2"
+                [disabled]="pago.ocupado()"
+                (click)="pagar()"
+              >
+                {{ pago.ocupado() ? 'Abriendo el pago…' : 'Pagar la renovación' }}
+              </button>
+            </div>
+          } @else if (p.motivo) {
+            <p class="mt-2 text-slate-700" data-testid="motivo-pago">{{ p.motivo }}</p>
+          }
+          <app-mensajes [envio]="pago" />
+
+          @if (p.metodo; as metodo) {
+            <div class="mt-4" aria-labelledby="t-metodo" role="group">
+              <h3 id="t-metodo" class="font-semibold">Método de pago guardado</h3>
+              <p data-testid="metodo">{{ metodo.etiqueta }}</p>
+              @if (puedeEditar()) {
+                <label class="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="renovacion"
+                    [ngModel]="p.renovacionAutomatica"
+                    (ngModelChange)="renovacionAutomatica($event)"
+                  />
+                  Renovar automáticamente unos días antes del vencimiento
+                </label>
+                <button
+                  type="button"
+                  class="boton-secundario"
+                  [disabled]="pago.ocupado()"
+                  (click)="quitarMetodo()"
+                >
+                  Quitar el método guardado
+                </button>
+              }
+            </div>
+          }
+
+          @if (p.pagos.length > 0) {
+            <div class="mt-4 overflow-x-auto" tabindex="0">
+              <table class="tabla">
+                <caption class="sr-only">
+                  Pagos del plan
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Plan</th>
+                    <th scope="col">Monto</th>
+                    <th scope="col">Cobro</th>
+                    <th scope="col">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of p.pagos; track fila.id) {
+                    <tr>
+                      <td>{{ fila.fecha | fecha }}</td>
+                      <td class="break-words">{{ fila.plan }}</td>
+                      <td>{{ fila.moneda }} {{ fila.monto.toFixed(2) }}</td>
+                      <td>{{ fila.origen === 'automatico' ? 'Automático' : 'Manual' }}</td>
+                      <td>{{ estadoPago(fila.estado) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
 
       <section class="tarjeta mt-4" aria-labelledby="t-consumo">
         <h2 id="t-consumo" class="text-lg font-semibold">Consumo</h2>
@@ -94,8 +240,16 @@ const dia = (valor: string): string => valor.split('-').reverse().join('/');
 export class PaginaMiPlan {
   private readonly api = inject(Api);
 
+  private readonly ruta = inject(ActivatedRoute);
+  protected readonly acceso = inject(AccesoService);
+
   protected readonly envio = new Envio();
+  protected readonly pago = new Envio();
   protected readonly datos = signal<MiPlan | null>(null);
+  protected readonly pagos = signal<EstadoPagos | null>(null);
+  protected readonly resultadoPago = signal<string | null>(null);
+  protected guardarMetodo = false;
+  protected readonly estadoPago = (estado: VistaPago['estado']): string => ESTADO_PAGO[estado];
   protected readonly fecha = dia;
 
   protected readonly medidores = computed<Medidor[]>(() => {
@@ -137,7 +291,45 @@ export class PaginaMiPlan {
   constructor() {
     void this.envio.ejecutar(async () => {
       this.datos.set(await this.api.get<MiPlan>('/empresa/plan'));
+      this.resultadoPago.set(this.ruta.snapshot.queryParamMap.get('pago'));
+      this.pagos.set(await this.api.get<EstadoPagos>('/empresa/plan/pagos'));
     });
+  }
+
+  protected puedeEditar(): boolean {
+    return this.acceso.puede('configuracion', 'editar');
+  }
+
+  /** La tarjeta se captura en la página del proveedor: hacia allá se lleva a la persona. */
+  protected async pagar(): Promise<void> {
+    await this.pago.ejecutar(async () => {
+      const { urlPago } = await this.api.post<{ urlPago: string }>('/empresa/plan/pagos', {
+        guardarMetodo: this.guardarMetodo,
+      });
+      window.location.assign(urlPago);
+    });
+  }
+
+  protected async renovacionAutomatica(activar: boolean): Promise<void> {
+    const hecho = await this.pago.ejecutar(
+      () => this.api.put('/empresa/plan/pagos/renovacion-automatica', { activar }),
+      activar ? 'Renovación automática activada.' : 'Renovación automática desactivada.',
+    );
+    await this.recargarPagos(hecho);
+  }
+
+  protected async quitarMetodo(): Promise<void> {
+    const hecho = await this.pago.ejecutar(
+      () => this.api.put('/empresa/plan/pagos/metodo/quitar', {}),
+      'Se quitó el método guardado.',
+    );
+    await this.recargarPagos(hecho);
+  }
+
+  private async recargarPagos(hecho: boolean): Promise<void> {
+    // Si falló, el estado en pantalla puede no coincidir con el del servidor: se vuelve a leer.
+    void hecho;
+    this.pagos.set(await this.api.get<EstadoPagos>('/empresa/plan/pagos'));
   }
 
   protected nombres(modulos: Modulo[]): string {

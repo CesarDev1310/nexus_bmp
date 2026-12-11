@@ -46,7 +46,7 @@ type Filtros = Partial<Record<(typeof FILTROS)[number], string>>;
   template: `
     @if (sesion.sesion(); as actual) {
       <h1 class="titulo">Hola, {{ actual.usuario.nombres }} {{ actual.usuario.apellidos }}</h1>
-      <p class="mt-1 break-words text-slate-700">{{ actual.usuario.correo }}</p>
+      <p class="mt-1 break-words text-slate-600">Este es el resumen de su espacio de trabajo.</p>
     }
     <app-mensajes [envio]="envio" />
 
@@ -60,9 +60,9 @@ type Filtros = Partial<Record<(typeof FILTROS)[number], string>>;
     @if (!acceso.tiene('solicitudes')) {
       <p class="tarjeta mt-6">Todavía no hay módulos disponibles.</p>
     } @else {
-      <h2 class="mt-6 text-lg font-semibold">Solicitudes</h2>
+      <h2 class="mt-8 text-lg font-semibold">Solicitudes</h2>
       <form
-        class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-5"
+        class="tarjeta mt-2 grid grid-cols-2 gap-3 lg:grid-cols-5"
         role="search"
         aria-label="Filtros del panel"
         (ngSubmit)="aplicar()"
@@ -115,12 +115,14 @@ type Filtros = Partial<Record<(typeof FILTROS)[number], string>>;
           @for (tarjeta of tarjetas(cifras); track tarjeta.titulo) {
             <li>
               <a
-                class="tarjeta block h-full hover:bg-slate-100"
+                class="tarjeta block h-full transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
                 routerLink="/solicitudes"
                 [queryParams]="tarjeta.filtro"
               >
-                <span class="block text-sm text-slate-700">{{ tarjeta.titulo }}</span>
-                <span class="block text-3xl font-semibold tabular-nums">{{ tarjeta.valor }}</span>
+                <span class="block text-sm font-medium text-slate-600">{{ tarjeta.titulo }}</span>
+                <span class="mt-1 block text-3xl font-semibold text-blue-900 tabular-nums">
+                  {{ tarjeta.valor }}
+                </span>
                 @if (tarjeta.nota) {
                   <span class="block text-sm text-slate-600">{{ tarjeta.nota }}</span>
                 }

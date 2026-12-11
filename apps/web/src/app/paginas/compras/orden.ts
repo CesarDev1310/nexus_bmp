@@ -9,6 +9,7 @@ import { FechaPipe } from '../../nucleo/formato';
 import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
+import { ResumenIA } from '../../ui/resumen-ia';
 import { RepositorioDocumentos } from '../documentos/repositorio';
 import type { CompraDisponible, Orden, Proveedor } from './modelos';
 import { totalDe, totalDeLinea } from './montos';
@@ -37,6 +38,7 @@ interface LineaPedida {
     Mensajes,
     RepositorioDocumentos,
     RecepcionesDeOrden,
+    ResumenIA,
   ],
   template: `
     <p><a routerLink="/ordenes-compra">Volver a órdenes de compra</a></p>
@@ -44,6 +46,7 @@ interface LineaPedida {
 
     @if (orden(); as actual) {
       <h1 class="titulo mt-2">{{ actual.codigo }}</h1>
+      <app-resumen-ia tipo="orden" [objetoId]="actual.id" />
       <p class="mt-1 break-words">
         Estado: <strong data-testid="estado">{{ actual.estado }}</strong> · Proveedor:
         {{ actual.proveedor.nombre }} ({{ actual.proveedor.identificador }}) · Solicitud:
@@ -212,7 +215,7 @@ interface LineaPedida {
                 <label class="flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
-                    class="size-5"
+                    class="size-6"
                     [name]="'incluida-' + i"
                     [(ngModel)]="linea.incluida"
                   />

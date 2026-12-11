@@ -11,6 +11,7 @@ import { RepositorioTareas } from './application/repositorio-tareas';
 import { TareasService } from './application/tareas.service';
 import { RepositorioTareasKysely } from './infrastructure/repositorio-tareas.kysely';
 import { TareasController } from './infrastructure/tareas.controller';
+import { FuenteTareasIA } from './application/fuente-ia';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { TareasController } from './infrastructure/tareas.controller';
   ],
   controllers: [TareasController],
   providers: [
+    FuenteTareasIA,
     TareasService,
     AvisosDeTareas,
     ReporteTareas,

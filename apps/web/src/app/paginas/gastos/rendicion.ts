@@ -30,7 +30,7 @@ import { dia, type DetalleRendicion, type Gasto } from './modelos';
             <label class="flex min-h-11 items-start gap-2 py-2">
               <input
                 type="checkbox"
-                class="mt-1 size-5 shrink-0"
+                class="mt-1 size-6 shrink-0"
                 [checked]="seleccion().includes(gasto.id)"
                 (change)="alternar(gasto.id, $event)"
               />

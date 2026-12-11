@@ -6,6 +6,7 @@ import { Envio } from '../../nucleo/envio';
 import { type Barra, Barras } from '../../ui/barras';
 import { Campo } from '../../ui/campo';
 import { Mensajes } from '../../ui/mensajes';
+import { ResumenIA } from '../../ui/resumen-ia';
 
 interface Total {
   nombre: string;
@@ -29,9 +30,12 @@ interface Compra {
 /** Gasto aprobado y órdenes de compra en moneda base (HU-015). */
 @Component({
   selector: 'app-indicadores-gerenciales',
-  imports: [FormsModule, Barras, Campo, Mensajes],
+  imports: [FormsModule, Barras, Campo, Mensajes, ResumenIA],
   template: `
     <h1 class="titulo">Gastos y compras</h1>
+    @if (acceso.puede('gastos')) {
+      <app-resumen-ia tipo="reporte" objetoId="gastos" />
+    }
     <app-mensajes [envio]="envio" />
 
     <form class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3" (ngSubmit)="cargar()" role="search">
@@ -80,7 +84,7 @@ interface Compra {
 })
 export class IndicadoresGerenciales {
   private readonly api = inject(Api);
-  private readonly acceso = inject(AccesoService);
+  protected readonly acceso = inject(AccesoService);
 
   protected readonly envio = new Envio();
   protected readonly gastos = signal<Gasto | null>(null);

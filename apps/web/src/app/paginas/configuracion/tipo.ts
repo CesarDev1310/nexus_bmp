@@ -68,7 +68,7 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
               <input class="campo" name="nombre" maxlength="150" [(ngModel)]="nombre" />
             </app-campo>
             <label class="flex min-h-11 items-center gap-2 self-end">
-              <input type="checkbox" class="size-5" name="activo" [(ngModel)]="activo" />
+              <input type="checkbox" class="size-6" name="activo" [(ngModel)]="activo" />
               Admite solicitudes nuevas
             </label>
           </div>
@@ -134,7 +134,7 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
                 <label class="flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
-                    class="size-5"
+                    class="size-6"
                     [name]="'obligatorio-' + campo.id"
                     [(ngModel)]="campo.obligatorio"
                   />
@@ -144,7 +144,7 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
                   <label class="flex min-h-11 items-center gap-2">
                     <input
                       type="checkbox"
-                      class="size-5"
+                      class="size-6"
                       [name]="'principal-' + campo.id"
                       [(ngModel)]="campo.principal"
                     />
@@ -194,7 +194,7 @@ const limite = (campo: CampoEditable, valor: unknown): number | string | null =>
               <label class="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
-                  class="size-5"
+                  class="size-6"
                   [name]="'exigido-' + adjunto.id"
                   [(ngModel)]="adjunto.obligatorio"
                 />

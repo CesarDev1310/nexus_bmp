@@ -46,6 +46,11 @@ export class Configuracion {
             detalle: 'Frecuencia de recordatorios y registro de correos.',
           },
           {
+            ruta: 'asistente',
+            texto: 'Asistente de IA',
+            detalle: 'Habilitar consultas, resúmenes y anomalías.',
+          },
+          {
             ruta: 'integraciones',
             texto: 'Integraciones',
             detalle: 'Calendario y correo, API, webhooks y su registro.',

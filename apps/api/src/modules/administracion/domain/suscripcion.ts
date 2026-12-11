@@ -38,3 +38,12 @@ const DESDE: Record<AccionSuscripcion, readonly EstadoSuscripcion[]> = {
 export function permitida(accion: AccionSuscripcion, estado: EstadoSuscripcion): boolean {
   return DESDE[accion].includes(estado);
 }
+
+/** Suma meses de calendario; si el día no existe en el mes de llegada, queda el último. */
+export function sumarMeses(dia: string, meses: number): string {
+  const [anio, mes, d] = dia.split('-').map(Number);
+  const destino = new Date(Date.UTC(anio, mes - 1 + meses, 1));
+  const ultimo = new Date(Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0));
+  destino.setUTCDate(Math.min(d, ultimo.getUTCDate()));
+  return destino.toISOString().slice(0, 10);
+}

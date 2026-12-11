@@ -102,7 +102,7 @@ const nueva = (): Edicion => ({
             </select>
           </app-campo>
           <label class="flex min-h-11 items-center gap-2">
-            <input type="checkbox" class="size-5" name="activa" [(ngModel)]="edicion.activa" />
+            <input type="checkbox" class="size-6" name="activa" [(ngModel)]="edicion.activa" />
             Activa
           </label>
           <div class="flex flex-wrap gap-2">

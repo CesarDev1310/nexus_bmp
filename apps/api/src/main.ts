@@ -11,6 +11,8 @@ async function arrancar(): Promise<void> {
   cargarArchivoEnv();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: new RegistroNest(),
+    // HU-071 CA2: la firma del webhook se calcula sobre los bytes exactos que llegan.
+    rawBody: true,
   });
   configurarApp(app);
   const { puerto, entorno } = app.get<Configuracion>(CONFIGURACION);

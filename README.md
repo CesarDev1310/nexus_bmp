@@ -1,9 +1,10 @@
 # NEXUS Business Management Platform
 
 Plataforma SaaS multiempresa. Los requerimientos y las historias de usuario están en `proyecto/`.
-Estado: **fases R0 a R3** construidas. Lo que falta comprobar está en
-`docs/verificaciones-diferidas.md`; los resultados, en `docs/resultados-r2.md` y
-`docs/resultados-r3.md`. La API pública se describe en `docs/api-publica.md`.
+Estado: **fases R0 a R4** construidas. Lo que falta comprobar está en
+`docs/verificaciones-diferidas.md`; los resultados, en `docs/resultados-r2.md`,
+`docs/resultados-r3.md` y `docs/resultados-r4.md`. La API pública se describe en `docs/api-publica.md`. Para presentar el sistema completo,
+vea `docs/demostracion.md`.
 
 ## Qué incluye
 
@@ -23,6 +24,10 @@ Estado: **fases R0 a R3** construidas. Lo que falta comprobar está en
 - Integraciones: credenciales, API pública, webhooks y conectores de Microsoft 365 y Google
   Workspace (probados solo contra un simulador).
 - Reportes de compras, gastos, tareas e inventario, y tendencias en PDF.
+- Asistente de IA con permisos y fuentes, registro de interacciones, resúmenes y anomalías
+  (solo contra un simulador; sin proveedor elegido).
+- Pagos del plan: pasarela con página de pago del proveedor, webhooks firmados e idempotentes,
+  renovación automática, reintentos y gracia de 15 días (solo contra un simulador).
 - Operación: salud, métricas, alertas y respaldos cifrados.
 
 ## Requisitos

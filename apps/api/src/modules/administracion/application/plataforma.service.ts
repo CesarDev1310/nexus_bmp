@@ -149,40 +149,52 @@ export class PlataformaService {
     motivo: string,
     origen: OrigenPeticion,
   ): Promise<void> {
-    await this.db.enEmpresa(id, async (trx) => {
-      const actual = await this.buscar(trx, id, true);
-      if (!transicionPermitida(actual.estado, estado)) {
-        throw new Conflicto(
-          'TRANSICION_INVALIDA',
-          `Una empresa ${actual.estado} no puede pasar a ${estado}.`,
-        );
-      }
-      if (actual.depuradaEn) throw depurada();
-      const ahora = this.reloj.ahora();
-      const pausadaDesde = estado === 'Activa' ? null : (actual.pausadaDesde ?? ahora);
-      await this.empresas.actualizar(
-        trx,
-        id,
-        actual.version,
-        { estado, pausadaDesde, desactivadaEn: estado === 'Desactivada' ? ahora : null },
-        actorId,
-        ahora,
+    await this.db.enEmpresa(id, (trx) =>
+      this.cambiarEstadoEn(trx, actorId, id, estado, motivo, origen),
+    );
+  }
+
+  /** La misma transición dentro de una transacción de la empresa (HU-071: suspender por falta de pago). */
+  async cambiarEstadoEn(
+    trx: Transaccion,
+    actorId: string,
+    id: string,
+    estado: EstadoEmpresa,
+    motivo: string,
+    origen: OrigenPeticion,
+  ): Promise<void> {
+    const actual = await this.buscar(trx, id, true);
+    if (!transicionPermitida(actual.estado, estado)) {
+      throw new Conflicto(
+        'TRANSICION_INVALIDA',
+        `Una empresa ${actual.estado} no puede pasar a ${estado}.`,
       );
-      if (estado !== 'Activa') {
-        await this.cuentas.revocarSesionesEmpresa(trx, `empresa_${estado.toLowerCase()}`);
-      } else if (actual.pausadaDesde) {
-        await this.procesos.reanudar(trx, actual.pausadaDesde, ahora);
-      }
-      await this.auditar(
-        trx,
-        id,
-        actorId,
-        'empresa.estado',
-        origen,
-        { desde: actual.estado, hacia: estado, motivo },
-        diferencias({ estado: actual.estado }, { estado }, ['estado']),
-      );
-    });
+    }
+    if (actual.depuradaEn) throw depurada();
+    const ahora = this.reloj.ahora();
+    const pausadaDesde = estado === 'Activa' ? null : (actual.pausadaDesde ?? ahora);
+    await this.empresas.actualizar(
+      trx,
+      id,
+      actual.version,
+      { estado, pausadaDesde, desactivadaEn: estado === 'Desactivada' ? ahora : null },
+      actorId,
+      ahora,
+    );
+    if (estado !== 'Activa') {
+      await this.cuentas.revocarSesionesEmpresa(trx, `empresa_${estado.toLowerCase()}`);
+    } else if (actual.pausadaDesde) {
+      await this.procesos.reanudar(trx, actual.pausadaDesde, ahora);
+    }
+    await this.auditar(
+      trx,
+      id,
+      actorId,
+      'empresa.estado',
+      origen,
+      { desde: actual.estado, hacia: estado, motivo },
+      diferencias({ estado: actual.estado }, { estado }, ['estado']),
+    );
   }
 
   /** HU-006 CA3: incluye los procesos abiertos para avisar antes de deshabilitar. */

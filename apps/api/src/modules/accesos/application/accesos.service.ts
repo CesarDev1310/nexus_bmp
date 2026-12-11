@@ -152,6 +152,25 @@ export class AccesosService {
     return (await this.elegibles(trx, [usuarioId])).has(usuarioId);
   }
 
+  /**
+   * Usuarios activos con todos esos permisos sobre toda la empresa. Los roles de otro alcance
+   * no cuentan: sirve para avisar de lo que solo ven quienes ven la empresa completa.
+   */
+  async conPermisoEnEmpresa(
+    trx: Transaccion,
+    requisitos: readonly (readonly [Modulo, Operacion])[],
+  ): Promise<string[]> {
+    const estados = await this.cuentas.estados(trx);
+    const asignaciones = await this.repositorio.asignaciones(trx);
+    return [...asignaciones]
+      .filter(([usuarioId, roles]) => {
+        if (estados.get(usuarioId)?.estado !== 'Activo') return false;
+        const { permisos } = combinar(roles);
+        return requisitos.every(([m, o]) => permisos.get(clavePermiso(m, o)) === 'empresa');
+      })
+      .map(([usuarioId]) => usuarioId);
+  }
+
   /** Usuarios con el rol asignado, en cualquier estado. */
   async usuariosConRol(trx: Transaccion, rolId: string): Promise<string[]> {
     const asignaciones = await this.repositorio.asignaciones(trx);

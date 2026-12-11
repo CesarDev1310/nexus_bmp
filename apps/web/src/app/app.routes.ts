@@ -191,6 +191,24 @@ const empresa: Routes = [
     title: titulo('Auditoría'),
   },
   {
+    path: 'auditoria/ia',
+    canActivate: [deEmpresa('auditoria')],
+    loadComponent: () => import('./paginas/asistente/registro').then((m) => m.RegistroIA),
+    title: titulo('Consultas al asistente'),
+  },
+  {
+    path: 'asistente',
+    canActivate: [deEmpresa()],
+    loadComponent: () => import('./paginas/asistente/asistente').then((m) => m.Asistente),
+    title: titulo('Asistente'),
+  },
+  {
+    path: 'reportes/anomalias',
+    canActivate: [deEmpresa('reportes')],
+    loadComponent: () => import('./paginas/asistente/anomalias').then((m) => m.Anomalias),
+    title: titulo('Anomalías'),
+  },
+  {
     path: 'configuracion',
     canActivate: [deEmpresa('configuracion')],
     children: [
@@ -198,6 +216,15 @@ const empresa: Routes = [
         path: '',
         loadComponent: () => import('./paginas/configuracion/indice').then((m) => m.Configuracion),
         title: titulo('Configuración'),
+      },
+      {
+        path: 'asistente',
+        canActivate: [deEmpresa('configuracion', 'editar')],
+        loadComponent: () =>
+          import('./paginas/asistente/configuracion-asistente').then(
+            (m) => m.ConfiguracionAsistente,
+          ),
+        title: titulo('Asistente de IA'),
       },
       {
         path: 'automatizaciones',

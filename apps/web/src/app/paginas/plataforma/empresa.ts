@@ -85,7 +85,7 @@ const ACCIONES: Record<Empresa['estado'], { estado: Empresa['estado']; texto: st
                 <label class="flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
-                    class="size-5"
+                    class="size-6"
                     [name]="item.modulo"
                     [disabled]="item.modulo === 'configuracion'"
                     [(ngModel)]="item.habilitado"

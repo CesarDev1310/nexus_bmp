@@ -5,6 +5,7 @@ import { Antivirus, crearAntivirus } from './antivirus';
 import { TenantDb } from './base-de-datos';
 import { cargarConfiguracion, CONFIGURACION } from './configuracion';
 import { EventosDeNegocio } from './eventos-negocio';
+import { DetectoresDeAnomalias, FuentesIA } from './ia';
 import { Registro, SalidaEstandar, SalidaRegistro } from './registro';
 import { Reloj, RelojSistema } from './reloj';
 import { EnvSecretsProvider, SecretsProvider } from './secretos';
@@ -23,6 +24,8 @@ import { Planificador } from './tareas';
     Planificador,
     TenantDb,
     EventosDeNegocio,
+    FuentesIA,
+    DetectoresDeAnomalias,
   ],
   exports: [
     SecretsProvider,
@@ -35,6 +38,8 @@ import { Planificador } from './tareas';
     Planificador,
     TenantDb,
     EventosDeNegocio,
+    FuentesIA,
+    DetectoresDeAnomalias,
   ],
 })
 export class CompartidoModule {}

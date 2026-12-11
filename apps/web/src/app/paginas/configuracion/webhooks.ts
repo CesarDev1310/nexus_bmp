@@ -107,7 +107,7 @@ const nuevo = () => ({
             <label class="mr-4 inline-flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                class="size-5"
+                class="size-6"
                 [name]="evento"
                 [(ngModel)]="edicion.eventos[evento]"
               />
@@ -119,7 +119,7 @@ const nuevo = () => ({
           }
         </fieldset>
         <label class="flex min-h-11 items-center gap-2">
-          <input type="checkbox" class="size-5" name="activo" [(ngModel)]="edicion.activo" />
+          <input type="checkbox" class="size-6" name="activo" [(ngModel)]="edicion.activo" />
           Activo
         </label>
         <div class="flex flex-wrap gap-2 sm:col-span-2">

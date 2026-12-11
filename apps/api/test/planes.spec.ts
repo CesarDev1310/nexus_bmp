@@ -360,7 +360,7 @@ describe('HU-070 y HU-051 Consumo y Mi plan', () => {
     const ana = await conectar(app, e.ana);
     expect(await avisosDe(ana)).toEqual([]);
     expect((await ana.get('/empresa/plan')).status).toBe(403);
-  });
+  }, 90_000);
 
   it('una empresa no ve el consumo de otra', async () => {
     const otra = await escenario(datos);

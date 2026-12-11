@@ -157,7 +157,7 @@ const vacia = (): Edicion => ({
             <label class="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
-                class="size-5"
+                class="size-6"
                 [name]="especial.clave"
                 [ngModel]="edicion.especiales.has(especial.clave)"
                 (ngModelChange)="marcar(especial.clave, $event)"

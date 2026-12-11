@@ -131,14 +131,14 @@ const TEXTOS = [
           </app-campo>
           <div>
             <label class="flex min-h-11 items-center gap-2">
-              <input type="checkbox" class="size-5" name="activo" [(ngModel)]="edicion.activo" />
+              <input type="checkbox" class="size-6" name="activo" [(ngModel)]="edicion.activo" />
               Activo
             </label>
             @if (edicion.cuentaActual) {
               <label class="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
-                  class="size-5"
+                  class="size-6"
                   name="quitarCuenta"
                   [(ngModel)]="edicion.quitarCuenta"
                 />

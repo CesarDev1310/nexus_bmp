@@ -8,11 +8,13 @@ import { RepositorioDocumentos } from './application/repositorio';
 import { VencimientosService } from './application/vencimientos.service';
 import { DocumentosController } from './infrastructure/documentos.controller';
 import { RepositorioDocumentosKysely } from './infrastructure/repositorio.kysely';
+import { FuenteDocumentosIA } from './application/fuente-ia';
 
 @Module({
   imports: [EmpresasModule, AccesosModule, OrganizacionModule, NotificacionesModule],
   controllers: [DocumentosController],
   providers: [
+    FuenteDocumentosIA,
     DocumentosService,
     VencimientosService,
     { provide: RepositorioDocumentos, useClass: RepositorioDocumentosKysely },

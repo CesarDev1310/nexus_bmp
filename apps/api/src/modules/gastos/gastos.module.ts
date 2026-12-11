@@ -23,6 +23,8 @@ import { RepositorioPresupuestosKysely } from './infrastructure/repositorio-pres
 import { RepositorioRendicionesKysely } from './infrastructure/repositorio-rendiciones.kysely';
 import { RepositorioCatalogoGastoKysely } from './infrastructure/repositorio-catalogo.kysely';
 import { RepositorioGastosKysely } from './infrastructure/repositorio-gastos.kysely';
+import { FuenteGastosIA } from './application/fuente-ia';
+import { DetectorGastosAtipicos } from './application/detector-anomalias';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { RepositorioGastosKysely } from './infrastructure/repositorio-gastos.kys
   controllers: [GastosController, CatalogoGastoController, PresupuestosController],
   exports: [GastosService],
   providers: [
+    DetectorGastosAtipicos,
+    FuenteGastosIA,
     GastosService,
     CatalogoGastoService,
     ReporteGastos,

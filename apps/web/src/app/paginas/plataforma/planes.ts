@@ -15,6 +15,9 @@ export interface Plan {
   maxAlmacenamientoMb: number | null;
   modulos: Modulo[];
   activo: boolean;
+  precio: number | null;
+  moneda: string | null;
+  meses: number;
   version: number;
 }
 
@@ -24,6 +27,9 @@ const planNuevo = () => ({
   maxAlmacenamientoMb: null as number | null,
   modulos: ['configuracion'] as Modulo[],
   activo: true,
+  precio: null as number | null,
+  moneda: null as string | null,
+  meses: 12,
 });
 
 /** Catálogo de planes y sus límites (HU-050). */
@@ -71,6 +77,37 @@ const planNuevo = () => ({
             name="maxAlmacenamientoMb"
             min="1"
             [(ngModel)]="datos.maxAlmacenamientoMb"
+          />
+        </app-campo>
+        <app-campo
+          etiqueta="Precio de la renovación"
+          ayuda="Vacío: el plan no se paga en línea."
+          [error]="envio.errorDe('precio')"
+        >
+          <input
+            class="campo"
+            type="number"
+            name="precio"
+            min="0"
+            step="0.01"
+            [(ngModel)]="datos.precio"
+          />
+        </app-campo>
+        <app-campo etiqueta="Moneda" [error]="envio.errorDe('moneda')">
+          <select class="campo" name="moneda" [(ngModel)]="datos.moneda">
+            <option [ngValue]="null">Sin precio</option>
+            <option value="PEN">PEN (soles)</option>
+            <option value="USD">USD (dólares)</option>
+          </select>
+        </app-campo>
+        <app-campo etiqueta="Meses que cubre un pago" [error]="envio.errorDe('meses')">
+          <input
+            class="campo"
+            type="number"
+            name="meses"
+            min="1"
+            max="36"
+            [(ngModel)]="datos.meses"
           />
         </app-campo>
         <fieldset class="min-w-0 sm:col-span-3">
@@ -152,7 +189,11 @@ export class Planes {
     const espacio = plan.maxAlmacenamientoMb
       ? tamanoLegible(plan.maxAlmacenamientoMb * 1024 * 1024)
       : 'sin límite';
-    return `${usuarios} · Almacenamiento: ${espacio}`;
+    const precio =
+      plan.precio !== null && plan.moneda
+        ? ` · ${plan.moneda} ${plan.precio.toFixed(2)} por ${plan.meses} meses`
+        : '';
+    return `${usuarios} · Almacenamiento: ${espacio}${precio}`;
   }
 
   protected incluidos(plan: Plan): string {
@@ -168,8 +209,18 @@ export class Planes {
   protected editar(plan: Plan): void {
     this.envio.limpiar();
     this.editando.set(plan);
-    const { nombre, maxUsuarios, maxAlmacenamientoMb, modulos, activo } = plan;
-    this.datos = { nombre, maxUsuarios, maxAlmacenamientoMb, modulos: [...modulos], activo };
+    const { nombre, maxUsuarios, maxAlmacenamientoMb, modulos, activo, precio, moneda, meses } =
+      plan;
+    this.datos = {
+      nombre,
+      maxUsuarios,
+      maxAlmacenamientoMb,
+      modulos: [...modulos],
+      activo,
+      precio,
+      moneda,
+      meses,
+    };
   }
 
   protected descartar(): void {
@@ -180,15 +231,22 @@ export class Planes {
 
   protected async guardar(): Promise<void> {
     const actual = this.editando();
+    // El precio y la moneda van juntos: sin precio no hay moneda, y con precio la omitida es soles.
+    const precio = this.datos.precio;
+    const cuerpo = {
+      ...this.datos,
+      precio,
+      moneda: precio === null ? null : (this.datos.moneda ?? 'PEN'),
+    };
     await this.envio.ejecutar(
       async () => {
         if (actual) {
           await this.api.put(`/plataforma/planes/${actual.id}`, {
-            ...this.datos,
+            ...cuerpo,
             version: actual.version,
           });
         } else {
-          await this.api.post('/plataforma/planes', this.datos);
+          await this.api.post('/plataforma/planes', cuerpo);
         }
         this.editando.set(null);
         this.datos = planNuevo();

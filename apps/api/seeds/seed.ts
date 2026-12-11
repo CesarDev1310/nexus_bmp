@@ -5,6 +5,7 @@ import { ROLES_PREDEFINIDOS } from '../src/modules/accesos/domain/permisos';
 import { cargarArchivoEnv } from '../src/shared/entorno';
 import { EnvSecretsProvider } from '../src/shared/secretos';
 import { EMPRESAS, SUPERADMINS } from './datos';
+import { activarFactoresDemo } from './mfa-demo';
 
 type Empresa = (typeof EMPRESAS)[number];
 
@@ -186,6 +187,7 @@ async function sembrar(): Promise<void> {
   try {
     await sembrarSuperadmins(db, hash);
     for (const empresa of EMPRESAS) await sembrarEmpresa(db, empresa, hash);
+    await activarFactoresDemo(db, Buffer.from(secretos.obtener('APP_ENCRYPTION_KEY'), 'hex'));
     console.log('Datos de prueba cargados.');
   } finally {
     await db.end();

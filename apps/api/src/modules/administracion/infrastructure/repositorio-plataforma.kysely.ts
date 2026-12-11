@@ -248,7 +248,7 @@ export class RepositorioPaquetesKysely extends RepositorioPaquetes {
 
 const COLUMNAS_PLAN = sql.raw(`
   id, nombre, max_usuarios as "maxUsuarios", max_almacenamiento_mb as "maxAlmacenamientoMb",
-  modulos, activo, version`);
+  modulos, activo, precio::float8 as precio, moneda, meses, version`);
 
 const COLUMNAS_CONSUMO = sql.raw(`
   empresa_id as "empresaId", usuarios_activos as "usuariosActivos",
@@ -272,9 +272,9 @@ export class RepositorioPlanesKysely extends RepositorioPlanes {
   async insertar(trx: Transaccion, p: Plan, actorId: string): Promise<boolean> {
     const { numAffectedRows } = await sql`
       insert into operacion.plan (id, nombre, max_usuarios, max_almacenamiento_mb, modulos,
-        activo, creado_por)
+        activo, precio, moneda, meses, creado_por)
       values (${p.id}, ${p.nombre}, ${p.maxUsuarios}, ${p.maxAlmacenamientoMb}, ${p.modulos},
-        ${p.activo}, ${actorId})
+        ${p.activo}, ${p.precio}, ${p.moneda}, ${p.meses}, ${actorId})
       on conflict (lower(nombre)) do nothing`.execute(trx);
     return numAffectedRows === 1n;
   }
@@ -293,7 +293,8 @@ export class RepositorioPlanesKysely extends RepositorioPlanes {
       update operacion.plan
       set nombre = ${p.nombre}, max_usuarios = ${p.maxUsuarios},
           max_almacenamiento_mb = ${p.maxAlmacenamientoMb}, modulos = ${p.modulos},
-          activo = ${p.activo}, modificado_por = ${actorId}, fecha_modificacion = ${ahora},
+          activo = ${p.activo}, precio = ${p.precio}, moneda = ${p.moneda}, meses = ${p.meses},
+          modificado_por = ${actorId}, fecha_modificacion = ${ahora},
           version = version + 1
       where id = ${p.id} and version = ${p.version}`.execute(trx);
     return numAffectedRows === 1n ? 'ok' : 'version';

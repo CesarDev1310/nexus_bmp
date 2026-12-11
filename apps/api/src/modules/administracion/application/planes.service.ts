@@ -38,7 +38,8 @@ const VIGENCIA_FOTO_MS = 55 * 60 * 1000;
 export type DatosPlan = Pick<
   Plan,
   'nombre' | 'maxUsuarios' | 'maxAlmacenamientoMb' | 'modulos' | 'activo'
->;
+> &
+  Partial<Pick<Plan, 'precio' | 'moneda' | 'meses'>>;
 
 export interface ConsumoEmpresa {
   empresaId: string;
@@ -294,11 +295,16 @@ export class PlanesService implements OnModuleInit {
     };
   }
 
-  private revisar(datos: DatosPlan): DatosPlan {
+  private revisar(datos: DatosPlan): Omit<Plan, 'id' | 'version'> {
     if (!datos.modulos.includes('configuracion')) {
       throw new ErrorValidacion('Todo plan incluye el módulo de configuración.', 'modulos');
     }
-    return datos;
+    const precio = datos.precio ?? null;
+    const moneda = datos.moneda ?? null;
+    if ((precio === null) !== (moneda === null)) {
+      throw new ErrorValidacion('El precio y la moneda se indican juntos.', 'precio');
+    }
+    return { ...datos, precio, moneda, meses: datos.meses ?? 12 };
   }
 
   private cambios(antes: Partial<Plan>, despues: Plan): Cambio[] {
@@ -308,6 +314,9 @@ export class PlanesService implements OnModuleInit {
       'maxAlmacenamientoMb',
       'modulos',
       'activo',
+      'precio',
+      'moneda',
+      'meses',
     ]);
   }
 

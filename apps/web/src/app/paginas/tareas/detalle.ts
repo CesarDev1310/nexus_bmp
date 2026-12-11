@@ -8,6 +8,7 @@ import { FechaPipe } from '../../nucleo/formato';
 import { Campo } from '../../ui/campo';
 import { ConfirmacionService } from '../../ui/confirmacion';
 import { Mensajes } from '../../ui/mensajes';
+import { ResumenIA } from '../../ui/resumen-ia';
 import { dia } from '../gastos/modelos';
 import { CamposTarea } from './formulario';
 import { cuerpoDeTarea, type DetalleTarea, type OpcionesTarea, tareaNueva } from './modelos';
@@ -25,13 +26,14 @@ const ACCIONES: { accion: Accion; texto: string }[] = [
 /** Una tarea: estados, edición y comentarios (HU-036). */
 @Component({
   selector: 'app-tarea',
-  imports: [FormsModule, RouterLink, FechaPipe, Campo, Mensajes, CamposTarea],
+  imports: [FormsModule, RouterLink, FechaPipe, Campo, Mensajes, CamposTarea, ResumenIA],
   template: `
     <p><a routerLink="/tareas">Volver a tareas</a></p>
     <app-mensajes [envio]="envio" />
 
     @if (tarea(); as actual) {
       <h1 class="titulo mt-2">{{ actual.titulo }}</h1>
+      <app-resumen-ia tipo="tarea" [objetoId]="actual.id" />
       <section class="tarjeta mt-3">
         <dl class="grid gap-3 break-words sm:grid-cols-2">
           <div>

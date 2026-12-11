@@ -31,7 +31,8 @@
     "restaurar:archivos": "node scripts/respaldo/restaurar-archivos.mjs",
     "respaldo:simulacro": "node scripts/respaldo/simulacro.mjs",
     "openapi:check": "npm run openapi:check -w apps/api",
-    "verify": "npm run format:check && npm run lint && npm run boundaries && npm run build && npm run openapi:check && npm test"
+    "verify": "npm run format:check && npm run lint && npm run boundaries && npm run build && npm run openapi:check && npm test",
+    "respaldo:programar": "node scripts/respaldo/programar.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.0"

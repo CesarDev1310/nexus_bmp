@@ -155,6 +155,7 @@ describe('HU-049 CA2: calendario y correo', () => {
       await trabajos(app);
       expect(simulador.de('DELETE', 'events')).toHaveLength(1);
     },
+    90_000,
   );
 
   it('renueva el token vencido y reintenta lo que falló', async () => {

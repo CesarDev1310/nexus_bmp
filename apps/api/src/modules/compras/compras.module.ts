@@ -23,6 +23,8 @@ import { ProveedoresController } from './infrastructure/proveedores.controller';
 import { RepositorioCotizacionesKysely } from './infrastructure/repositorio-cotizaciones.kysely';
 import { RepositorioOrdenesKysely } from './infrastructure/repositorio-ordenes.kysely';
 import { RepositorioProveedoresKysely } from './infrastructure/repositorio-proveedores.kysely';
+import { FuenteComprasIA } from './application/fuente-ia';
+import { DetectorOrdenesAtipicas } from './application/detector-anomalias';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { RepositorioProveedoresKysely } from './infrastructure/repositorio-prove
   controllers: [ProveedoresController, OrdenesController, CotizacionesController],
   exports: [ReporteComprasService],
   providers: [
+    DetectorOrdenesAtipicas,
+    FuenteComprasIA,
     ProveedoresService,
     OrdenesService,
     CotizacionesService,

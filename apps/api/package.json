@@ -14,7 +14,11 @@
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "openapi": "ts-node scripts/openapi.ts",
     "openapi:check": "ts-node scripts/openapi.ts --check",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "demo:reiniciar": "ts-node seeds/reiniciar.ts",
+    "demo:datos": "ts-node seeds/demostracion.ts",
+    "demo:codigo": "ts-node seeds/codigo.ts",
+    "demo:oficina": "ts-node seeds/simulador-oficina.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
